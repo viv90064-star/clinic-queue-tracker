@@ -40,3 +40,21 @@ exports.bookAppointment = onCall(async request => {
     return token;
   });
 });
+
+exports.cancelAppointment = onCall(async request => {
+  const {db,queueRef,bookingRef} = bookingContext(request);
+  await db.runTransaction(async tx => {
+    const [queue,booking] = await tx.getAll(queueRef,bookingRef);
+    const visit = booking.data();
+    if (!visit || visit.reference !== request.data.reference) throw new HttpsError("not-found","Visit not found.");
+    if (visit.status === "cancelled") return;
+    const state = queue.data();
+    const token = state?.tokens?.find(t => t.booking_ref === visit.reference);
+    if (token?.status !== "waiting") throw new HttpsError("failed-precondition","Visit is no longer waiting.");
+    token.status = "cancelled";
+    const waiting = state.tokens.filter(t => t.status === "waiting");
+    tx.update(queueRef,{tokens:state.tokens,next_token:waiting[0]?.token_id || "None",total_waiting:waiting.length,last_updated:new Date().toISOString()});
+    tx.update(bookingRef,{status:"cancelled"});
+  });
+  return true;
+});

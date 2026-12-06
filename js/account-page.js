@@ -41,6 +41,15 @@ function renderVisits() {
     const here = visit.doctor === doctorId && visit.day === ClinicBooking.today();
     const token = here && QueueService.getQueueState().tokens.find(t => t.booking_ref === visit.reference);
     row.textContent = [visit.day,msg("doctor"+visit.doctor),"#"+visit.token,msg(token?.status || visit.status)].join(" · ");
+    if (here && token?.status === "waiting") {
+      row.append(" ",button("cancel",async () => {
+        if (confirm(msg("confirmCancel"))) {
+          await ClinicBooking.cancel(visit);
+          selectedToken = "";
+          notice = "cancelled";
+        }
+      }));
+    }
     if (visit.day === ClinicBooking.today() && visit.status !== "cancelled") {
       const track = document.createElement("a");
       const url = new URL("account.html",location.href);

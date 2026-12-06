@@ -51,5 +51,27 @@ const ClinicBooking = (() => {
       return token;
     });
   }
-  return {reserve,list,today};
+  async function cancel(visit) {
+    const user = await ClinicAccounts.current();
+    if (user?.role !== "patient" || visit.doctor !== doctorId || visit.day !== today()) throw Error("invalid");
+    const fb = await FirebaseBridge.initializeFirebase();
+    if (fb.isLive) {
+      const {getFunctions,httpsCallable} = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js");
+      await httpsCallable(getFunctions(fb.app),"cancelAppointment")({doctor:doctorId,reference:visit.reference});
+      return;
+    }
+    await navigator.locks.request("clinic-queue-write",() => {
+      if (localStorage.getItem(bookingKey(user.uid)) !== visit.reference) throw Error("invalid");
+      const state = QueueService.getQueueState();
+      const token = state.tokens.find(t => t.booking_ref === visit.reference);
+      if (token?.status !== "waiting") throw Error("failure");
+      token.status = "cancelled";
+      const waiting = state.tokens.filter(t => t.status === "waiting");
+      state.total_waiting = waiting.length;
+      state.next_token = waiting[0]?.token_id || "None";
+      QueueService.saveQueueState(state);
+      remember(user.uid,{...visit,status:"cancelled"});
+    });
+  }
+  return {reserve,list,cancel,today};
 })();
