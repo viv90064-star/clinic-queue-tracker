@@ -31,7 +31,7 @@
         <span aria-hidden="true">☰</span>
       </button>
 
-      <span class="brand-product-chip" data-i18n="brand_tag">CliniqQ</span>
+      <span class="brand-product-chip" data-i18n="brand_tag">ClinicQueue</span>
       <span class="portal-clinic-title" data-i18n="clinic_name">Patna Outpatient Clinic</span>
 
       <span id="headerServingChip" class="header-serving-pill" aria-live="polite">
@@ -84,7 +84,7 @@
 
     <aside id="appSidebar" class="app-sidebar" aria-label="Patient Desk Navigation">
       <div class="sidebar-mobile-header">
-        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">CliniqQ</span>
+        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">ClinicQueue</span>
         <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
           ✕
         </button>
@@ -218,6 +218,8 @@
              VIEW A: Valid Queue Status View (3 Horizontal KPI Cards)
              ============================================================ -->
         <div id="queueStatusView" class="dashboard-surface-card" style="display: none;">
+          <div id="qsDoctorBanner" class="doctor-banner-card" aria-live="polite"></div>
+
           <div class="section-badge" data-i18n="step_place_in_line">02 / Your place in line</div>
           <h1 class="page-title" data-i18n="status_heading">Your Queue Status</h1>
           <p id="queueStatusSubtitle" class="page-subtitle" data-i18n="status_sub_registered">You're registered. We'll take it from here.</p>
@@ -384,6 +386,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/enhancements.js"></script>
+  <script src="js/ui-components.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/queue-status.js"></script>

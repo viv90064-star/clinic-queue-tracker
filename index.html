@@ -33,7 +33,7 @@
         <span aria-hidden="true">☰</span>
       </button>
 
-      <span class="brand-product-chip" data-i18n="brand_tag">CliniqQ</span>
+      <span class="brand-product-chip" data-i18n="brand_tag">ClinicQueue</span>
       <span class="portal-clinic-title" data-i18n="clinic_name">Patna Outpatient Clinic</span>
 
       <span id="headerServingChip" class="header-serving-pill" aria-live="polite">
@@ -94,7 +94,7 @@
 
     <aside id="appSidebar" class="app-sidebar" aria-label="Workspace Navigation">
       <div class="sidebar-mobile-header">
-        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">CliniqQ</span>
+        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">ClinicQueue</span>
         <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
           ✕
         </button>
@@ -301,6 +301,9 @@
               </div>
             </div>
           </div>
+
+          <!-- Doctor Information & Live Availability Banner -->
+          <div id="patientDoctorBanner" class="doctor-banner-card" aria-live="polite"></div>
 
           <!-- SUBVIEW 1A: Patient Token Lookup (2-Column Desktop/Tablet, 1-Col Mobile) -->
           <div id="patientLookupSubView" class="patient-subview active-subview">
@@ -592,14 +595,24 @@
                 </form>
               </div>
 
-              <!-- Right Column: My Booked Appointments List Card -->
+              <!-- Right Column: Upcoming Active Appointments & History -->
               <section class="dashboard-surface-card appointments-section" style="margin-top: 0; border-top: none;" aria-label="My Booked Appointments">
                 <div class="appointments-header-row">
-                  <h2 class="appointments-title" data-i18n="my_appointments_heading">My Booked Appointments</h2>
+                  <h2 class="appointments-title" data-i18n="my_upcoming_heading">Upcoming &amp; Active Appointments</h2>
                   <span id="myAppointmentsCountBadge" class="waiting-badge">0</span>
                 </div>
                 <div id="myAppointmentsList" class="appointments-list">
                   <!-- Dynamically populated by unified-portal.js -->
+                </div>
+
+                <div class="appointments-history-block">
+                  <div class="appointments-header-row">
+                    <h3 class="appointments-title" style="font-size: 0.98rem;" data-i18n="my_history_heading">Previous &amp; Cancelled History</h3>
+                    <span id="historyAppointmentsCountBadge" class="waiting-badge">0</span>
+                  </div>
+                  <div id="historyAppointmentsList" class="appointments-list">
+                    <!-- Dynamically populated completed & cancelled records -->
+                  </div>
                 </div>
               </section>
             </div>
@@ -629,7 +642,31 @@
 
             <div id="receptionAlert" class="alert-box" style="margin-bottom: 20px;"></div>
 
-            <!-- 3 Top Metric Cards (Desktop 3-col, Tablet 2-col, Mobile 1-col) -->
+            <!-- Doctor Availability & Quick Action Toolbar -->
+            <div class="reception-toolbar-top">
+              <div class="doctor-banner-left">
+                <span class="doctor-avatar-badge" aria-hidden="true">🩺</span>
+                <div>
+                  <div id="recDoctorName" class="doctor-name-title">Dr. Arvind Sharma</div>
+                  <div id="recDoctorRoomMeta" class="doctor-meta-sub">MBBS, MD (General Medicine) • Room 1</div>
+                </div>
+              </div>
+
+              <div class="doctor-avail-control">
+                <label for="doctorAvailabilitySelect" class="doctor-avail-label" data-i18n="label_doctor_status">Doctor Status:</label>
+                <select id="doctorAvailabilitySelect" class="doctor-avail-select">
+                  <option value="available" data-i18n="doc_avail_available">Available</option>
+                  <option value="in_consultation" data-i18n="doc_avail_in_consultation">In Consultation</option>
+                  <option value="on_break" data-i18n="doc_avail_on_break">On Break</option>
+                  <option value="off_duty" data-i18n="doc_avail_off_duty">Off Duty</option>
+                </select>
+                <button type="button" id="completeCurrentBtn" class="btn-table-action complete">
+                  <span aria-hidden="true">✔</span> <span data-i18n="btn_complete_consult">Complete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3 Top Summary Metric Cards -->
             <div class="reception-metrics-grid">
               <div class="reception-card highlight">
                 <span class="rc-label" data-i18n="card_current_token">Current Token</span>
@@ -650,20 +687,61 @@
               </div>
             </div>
 
-            <!-- Patient Queue Table Section -->
+            <!-- 4 Secondary Admin Analytics Strip -->
+            <div class="admin-secondary-metrics">
+              <div class="admin-stat-mini">
+                <span class="admin-stat-label" data-i18n="card_today_registered">Today's Registered</span>
+                <span id="rcTodayRegistered" class="admin-stat-val">05</span>
+              </div>
+              <div class="admin-stat-mini">
+                <span class="admin-stat-label" data-i18n="card_completed_count">Completed</span>
+                <span id="rcCompletedCount" class="admin-stat-val">00</span>
+              </div>
+              <div class="admin-stat-mini">
+                <span class="admin-stat-label" data-i18n="card_cancelled_count">Cancelled</span>
+                <span id="rcCancelledCount" class="admin-stat-val">00</span>
+              </div>
+              <div class="admin-stat-mini">
+                <span class="admin-stat-label" data-i18n="card_avg_wait">Avg Waiting Time</span>
+                <span id="rcAvgWait" class="admin-stat-val">15m</span>
+              </div>
+            </div>
+
+            <!-- Patient Queue & Appointments Table Section -->
             <section id="receptionQueueTableSection" class="queue-table-section">
               <div class="table-header-bar">
                 <h2 class="table-title" data-i18n="table_title">Patient queue</h2>
                 <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
               </div>
 
+              <div class="table-filter-toolbar">
+                <input
+                  type="search"
+                  id="queueSearchInput"
+                  class="table-search-input"
+                  placeholder="Search token #, name, or ref..."
+                  data-i18n-placeholder="search_queue_placeholder"
+                  aria-label="Search queue and appointments"
+                >
+                <div id="queueStatusFilters" class="filter-chips-row" role="group" aria-label="Filter by appointment status">
+                  <button type="button" class="filter-chip active" data-filter-status="all" data-i18n="filter_all">All</button>
+                  <button type="button" class="filter-chip" data-filter-status="waiting" data-i18n="status_waiting">Waiting</button>
+                  <button type="button" class="filter-chip" data-filter-status="in_consultation" data-i18n="status_in_consultation">In Consultation</button>
+                  <button type="button" class="filter-chip" data-filter-status="confirmed" data-i18n="status_confirmed">Confirmed</button>
+                  <button type="button" class="filter-chip" data-filter-status="completed" data-i18n="status_completed">Completed</button>
+                  <button type="button" class="filter-chip" data-filter-status="cancelled" data-i18n="status_cancelled">Cancelled</button>
+                  <button type="button" class="filter-chip" data-filter-status="no_show" data-i18n="status_no_show">No Show</button>
+                </div>
+              </div>
+
               <div class="table-responsive-scroll">
-                <table class="patient-table" aria-label="Waiting patients queue table">
+                <table class="patient-table" aria-label="Waiting patients and appointments table">
                   <thead>
                     <tr>
-                      <th scope="col" style="width: 25%;" data-i18n="th_token_number">Token Number</th>
-                      <th scope="col" style="width: 40%;" data-i18n="th_status">Status</th>
-                      <th scope="col" class="col-action" style="width: 35%;" data-i18n="th_action">Action</th>
+                      <th scope="col" style="width: 16%;" data-i18n="th_token_number">Token Number</th>
+                      <th scope="col" style="width: 34%;" data-i18n="th_patient_info">Patient / Visit Details</th>
+                      <th scope="col" style="width: 22%;" data-i18n="th_status">Status</th>
+                      <th scope="col" class="col-action" style="width: 28%;" data-i18n="th_action">Action</th>
                     </tr>
                   </thead>
                   <tbody id="queueTableBody">
@@ -684,8 +762,8 @@
                   ↺ Reset Demo Queue
                 </button>
 
-                <button type="button" id="updateQueueBtn" class="btn-update-queue" data-i18n="btn_update_queue">
-                  Update Queue
+                <button type="button" id="updateQueueBtn" class="btn-update-queue" data-i18n="btn_next_patient">
+                  Next Patient
                 </button>
               </div>
             </footer>
@@ -729,10 +807,54 @@
     </main>
   </div>
 
+  <!-- Shared Accessible Cancellation Confirmation Modal -->
+  <div id="cancelConfirmModal" class="confirm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="confirm-modal-card">
+      <h2 id="cancelModalTitle" class="confirm-modal-title" data-i18n="modal_cancel_title">Cancel Appointment?</h2>
+      <p class="confirm-modal-subtitle" data-i18n="modal_cancel_subtitle">
+        Your queue token and slot will be released immediately so another waiting patient can be seen sooner.
+      </p>
+
+      <div id="cancelModalDetails" class="confirm-modal-details"></div>
+
+      <div id="cancelModalErrorAlert" class="alert-box alert-error" role="alert" aria-live="polite" style="margin-bottom: 0;"></div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="cancelReasonSelect" class="form-label" data-i18n="label_cancel_reason">Reason for Cancellation (Optional)</label>
+        <select id="cancelReasonSelect" class="form-input book-select">
+          <option value="" data-i18n="reason_none">Select a reason (optional)</option>
+          <option value="reason_schedule" data-i18n="reason_schedule">Schedule conflict</option>
+          <option value="reason_reschedule" data-i18n="reason_reschedule">Need to book a different time</option>
+          <option value="reason_better" data-i18n="reason_better">Symptoms improved / resolved</option>
+          <option value="reason_wait" data-i18n="reason_wait">Waiting time too long</option>
+          <option value="reason_other" data-i18n="reason_other">Other reason</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="cancelCustomReasonInput" class="form-label" data-i18n="label_cancel_custom_note">Additional Notes (Optional)</label>
+        <input
+          type="text"
+          id="cancelCustomReasonInput"
+          class="form-input book-input"
+          maxlength="140"
+          data-i18n-placeholder="placeholder_cancel_note"
+          placeholder="Optional details..."
+        >
+      </div>
+
+      <div class="confirm-modal-actions">
+        <button type="button" id="keepAppointmentBtn" class="btn-modal-keep" data-i18n="btn_keep_apt">Keep Appointment</button>
+        <button type="button" id="confirmCancelSubmitBtn" class="btn-danger-solid" data-i18n="btn_confirm_cancel">Confirm Cancellation</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Application Scripts -->
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/enhancements.js"></script>
+  <script src="js/ui-components.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/unified-portal.js"></script>

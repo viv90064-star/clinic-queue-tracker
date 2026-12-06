@@ -71,6 +71,7 @@ const autofillDemoBtn = document.getElementById("autofillDemoBtn");
 
 // Patient Desk Views & Elements
 const patientDeskAccountTag = document.getElementById("patientDeskAccountTag");
+const patientDoctorBanner = document.getElementById("patientDoctorBanner");
 const patientNavTrackBtn = document.getElementById("patientNavTrackBtn");
 const patientNavBookBtn = document.getElementById("patientNavBookBtn");
 const quickBookLinkBtn = document.getElementById("quickBookLinkBtn");
@@ -93,6 +94,8 @@ const trackNewBookedTokenBtn = document.getElementById("trackNewBookedTokenBtn")
 const trackNewBookedTokenLabel = document.getElementById("trackNewBookedTokenLabel");
 const myAppointmentsCountBadge = document.getElementById("myAppointmentsCountBadge");
 const myAppointmentsList = document.getElementById("myAppointmentsList");
+const historyAppointmentsCountBadge = document.getElementById("historyAppointmentsCountBadge");
+const historyAppointmentsList = document.getElementById("historyAppointmentsList");
 
 const tokenForm = document.getElementById("tokenForm");
 const tokenInput = document.getElementById("tokenInput");
@@ -135,14 +138,33 @@ const approachingRoomDisplay = document.getElementById("approachingRoomDisplay")
 // Receptionist Desk Elements
 const staffUserEmail = document.getElementById("staffUserEmail");
 const signOutBtn = document.getElementById("signOutBtn");
+const recDoctorName = document.getElementById("recDoctorName");
+const recDoctorRoomMeta = document.getElementById("recDoctorRoomMeta");
+const doctorAvailabilitySelect = document.getElementById("doctorAvailabilitySelect");
+const completeCurrentBtn = document.getElementById("completeCurrentBtn");
 const rcCurrentToken = document.getElementById("rcCurrentToken");
 const rcNextToken = document.getElementById("rcNextToken");
 const rcTotalWaiting = document.getElementById("rcTotalWaiting");
+const rcTodayRegistered = document.getElementById("rcTodayRegistered");
+const rcCompletedCount = document.getElementById("rcCompletedCount");
+const rcCancelledCount = document.getElementById("rcCancelledCount");
+const rcAvgWait = document.getElementById("rcAvgWait");
 const rcWaitingBadge = document.getElementById("rcWaitingBadge");
+const queueSearchInput = document.getElementById("queueSearchInput");
+const queueStatusFilters = document.getElementById("queueStatusFilters");
 const queueTableBody = document.getElementById("queueTableBody");
 const receptionAlert = document.getElementById("receptionAlert");
 const updateQueueBtn = document.getElementById("updateQueueBtn");
 const resetDemoBtn = document.getElementById("resetDemoBtn");
+
+// Cancellation Confirmation Modal Elements
+const cancelConfirmModal = document.getElementById("cancelConfirmModal");
+const cancelModalDetails = document.getElementById("cancelModalDetails");
+const cancelModalErrorAlert = document.getElementById("cancelModalErrorAlert");
+const cancelReasonSelect = document.getElementById("cancelReasonSelect");
+const cancelCustomReasonInput = document.getElementById("cancelCustomReasonInput");
+const keepAppointmentBtn = document.getElementById("keepAppointmentBtn");
+const confirmCancelSubmitBtn = document.getElementById("confirmCancelSubmitBtn");
 
 // Access Denied Elements
 const accessDeniedTitle = document.getElementById("accessDeniedTitle");
@@ -157,6 +179,11 @@ let activeLoginFormTab = "patient"; // "patient" | "reception"
 let activePatientDeskTab = "track"; // "track" | "book"
 let lastBookedAppointment = null;
 let currentDeniedTargetRole = null;
+let activeAdminStatusFilter = "all";
+let activeAdminSearchQuery = "";
+let pendingCancelContext = null;
+let isSubmittingBooking = false;
+let isSubmittingCancel = false;
 
 // ==========================================================================
 // 4. Login Gateway Tab Switching (Before Login ONLY)
@@ -410,6 +437,7 @@ function handleAuthChange(user) {
       if (!bookDate.value) bookDate.value = todayISO;
     }
 
+    renderDoctorBanner();
     renderPilotTokensBanner();
     renderMyAppointments();
 
@@ -494,14 +522,39 @@ function switchPatientDeskMode(mode) {
   renderRoleFilteredSidebar(currentUser);
 }
 
+function renderDoctorBanner() {
+  if (!patientDoctorBanner || !window.QueueService) return;
+  const deptKey = (bookDepartment && activePatientDeskTab === "book") ? bookDepartment.value : "dept_general";
+  const doc = window.QueueService.getDoctorInfo(deptKey);
+  const availHtml = window.ClinicUI
+    ? window.ClinicUI.renderDoctorAvailabilityHtml(doc.availability)
+    : `<span>${escapeHtml(doc.availability)}</span>`;
+  const roomDisplay = doc.room === "Room 1" ? t("room_name") : doc.room;
+
+  patientDoctorBanner.innerHTML = `
+    <div class="doctor-banner-left">
+      <span class="doctor-avatar-badge" aria-hidden="true">🩺</span>
+      <div>
+        <div class="doctor-name-title">${escapeHtml(doc.name)}</div>
+        <div class="doctor-meta-sub">${escapeHtml(doc.credentials)} • ${t("consultation_room_label", { room: escapeHtml(roomDisplay) })} • ${escapeHtml(doc.shiftHours)}</div>
+      </div>
+    </div>
+    <div>
+      ${availHtml}
+    </div>
+  `;
+}
+
 function renderPilotTokensBanner() {
   if (!pilotTokensBox) return;
   const state = window.QueueService.getQueueState();
-  const activeTokens = state.tokens.filter(item => item.status === "calling" || item.status === "waiting");
+  const activeTokens = state.tokens.filter(item =>
+    item.status === "in_consultation" || item.status === "calling" || item.status === "waiting"
+  );
   const chipsHtml = activeTokens.map((item) => {
-    const isCalling = item.status === "calling";
+    const isCalling = item.status === "in_consultation" || item.status === "calling";
     const suffix = isCalling ? ` <span data-i18n="pill_calling_suffix">${t("pill_calling_suffix")}</span>` : "";
-    return `<span class="active-token-pill ${isCalling ? "calling" : ""}">#${item.token_id}${suffix}</span>`;
+    return `<span class="active-token-pill ${isCalling ? "in_consultation" : ""}">#${item.token_id}${suffix}</span>`;
   }).join(" ");
   pilotTokensBox.innerHTML = `<strong data-i18n="pilot_queue_label">${t("pilot_queue_label")}</strong> ${chipsHtml}`;
 }
@@ -581,24 +634,17 @@ function renderPatientStatus() {
   }
 
   tokenNumberDisplay.textContent = info.tokenId;
-  tokenStatusText.textContent = info.statusLabel;
-
-  if (info.status === "calling") {
-    tokenStatusPill.className = "status-pill calling";
-    tokenStatusPill.removeAttribute("style");
-  } else if (info.status === "completed") {
-    tokenStatusPill.className = "status-pill completed";
-    tokenStatusPill.removeAttribute("style");
-  } else {
-    tokenStatusPill.className = "status-pill waiting";
-    tokenStatusPill.removeAttribute("style");
+  if (window.ClinicUI) {
+    window.ClinicUI.applyStatusBadgeElement(tokenStatusPill, info.status, info.statusLabel);
+  } else if (tokenStatusText) {
+    tokenStatusText.textContent = info.statusLabel;
   }
 
   patientsAheadDisplay.textContent = info.patientsAheadDisplay;
   waitTimeDisplay.textContent = info.waitMinutesOnly;
   waitUnitDisplay.textContent = info.waitUnit;
 
-  renderPatientProgressBar(info.progressStep, info.status === "calling");
+  renderPatientProgressBar(info.progressStep, info.isYourTurn);
 
   const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
@@ -676,93 +722,259 @@ function renderBookingConfirmation(apt) {
   }
 }
 
+function formatReadableTime(isoStr) {
+  return window.ClinicUI ? window.ClinicUI.formatTimestamp(isoStr) : (isoStr || "");
+}
+
+function renderAppointmentCardNode(apt, isHistory) {
+  const deptText = t(apt.departmentKey);
+  const slotText = t(apt.timeSlotKey);
+  const liveInfo = (apt.inTodayQueue && apt.status !== "cancelled")
+    ? window.QueueService.getTokenQueueInfo(apt.tokenId)
+    : null;
+
+  const normalizedStatus = liveInfo ? liveInfo.status : (apt.status || "confirmed");
+  const canCancel = normalizedStatus === "confirmed" || normalizedStatus === "waiting";
+  const inProgressLocked = normalizedStatus === "in_consultation";
+
+  const statusHtml = window.ClinicUI
+    ? window.ClinicUI.renderStatusBadgeHtml(normalizedStatus)
+    : `<span class="status-pill ${normalizedStatus}">${normalizedStatus}</span>`;
+
+  let extraMetaHtml = "";
+  if (normalizedStatus === "cancelled") {
+    const timeLabel = apt.cancelledAt ? t("cancelled_on_meta", { time: formatReadableTime(apt.cancelledAt) }) : t("status_cancelled");
+    const reasonHtml = apt.cancellationReason
+      ? ` • <strong>${t("cancel_reason_prefix")}</strong> ${escapeHtml(apt.cancellationReason)}`
+      : "";
+    extraMetaHtml = `<div class="apt-audit-meta">${escapeHtml(timeLabel)}${reasonHtml}</div>`;
+  } else if (inProgressLocked) {
+    extraMetaHtml = `<div class="apt-locked-note">${t("err_cancel_in_progress")}</div>`;
+  }
+
+  const card = document.createElement("div");
+  card.className = `appointment-item-card ${normalizedStatus}`;
+  card.innerHTML = `
+    <div class="apt-card-top">
+      <div>
+        <span class="apt-token-chip">${t("apt_token_label")} #${apt.tokenId}</span>
+        <span class="apt-ref-code">${t("apt_ref_label")} ${apt.id}</span>
+      </div>
+      ${statusHtml}
+    </div>
+    <div class="apt-card-meta">
+      <strong>${escapeHtml(deptText)}</strong> • ${escapeHtml(apt.doctorName || "Dr. Arvind Sharma")} (${escapeHtml(apt.room || "Room 1")})<br>
+      <span>${escapeHtml(apt.date)} • ${escapeHtml(slotText)}</span><br>
+      <span class="apt-visitor-note">${escapeHtml(apt.visitorName)}${apt.notes ? " — " + escapeHtml(apt.notes) : ""}</span>
+    </div>
+    ${extraMetaHtml}
+    <div class="apt-card-actions">
+      ${liveInfo && !isHistory
+        ? `<button type="button" class="btn-apt-track" data-track-token="${apt.tokenId}">${t("btn_view_live_queue")}</button>`
+        : `<span></span>`}
+      ${canCancel
+        ? `<button type="button" class="btn-apt-cancel" data-cancel-id="${apt.id}">${t("btn_cancel_appointment")}</button>`
+        : ""}
+    </div>
+  `;
+  return card;
+}
+
 function renderMyAppointments() {
   if (!myAppointmentsList || !currentUser || currentUser.role !== "patient") return;
 
   const all = window.QueueService.getAppointments();
-  const mine = all.filter(a => a.bookedByEmail === currentUser.email);
-  myAppointmentsCountBadge.textContent = String(mine.length);
+  const mine = all.filter(a => (a.bookedByEmail || "").toLowerCase() === currentUser.email.toLowerCase());
 
-  if (mine.length === 0) {
-    myAppointmentsList.innerHTML = `<div class="appointments-empty-box">${t("appointments_empty")}</div>`;
-    return;
+  const activeItems = [];
+  const historyItems = [];
+  mine.forEach((apt) => {
+    const liveInfo = (apt.inTodayQueue && apt.status !== "cancelled")
+      ? window.QueueService.getTokenQueueInfo(apt.tokenId)
+      : null;
+    const effStatus = liveInfo ? liveInfo.status : (apt.status || "confirmed");
+    if (effStatus === "completed" || effStatus === "cancelled" || effStatus === "no_show") {
+      historyItems.push(apt);
+    } else {
+      activeItems.push(apt);
+    }
+  });
+
+  myAppointmentsCountBadge.textContent = String(activeItems.length);
+  if (historyAppointmentsCountBadge) {
+    historyAppointmentsCountBadge.textContent = String(historyItems.length);
   }
 
   myAppointmentsList.innerHTML = "";
-  mine.forEach((apt) => {
-    const deptText = t(apt.departmentKey);
-    const slotText = t(apt.timeSlotKey);
-    const liveInfo = apt.inTodayQueue ? window.QueueService.getTokenQueueInfo(apt.tokenId) : null;
+  if (activeItems.length === 0) {
+    myAppointmentsList.innerHTML = `<div class="appointments-empty-box">${t("appointments_empty")}</div>`;
+  } else {
+    activeItems.forEach((apt) => {
+      myAppointmentsList.appendChild(renderAppointmentCardNode(apt, false));
+    });
+  }
 
-    let statusClass = "waiting";
-    let statusText = t("apt_status_scheduled");
-    let canCancel = true;
+  if (historyAppointmentsList) {
+    historyAppointmentsList.innerHTML = "";
+    if (historyItems.length === 0) {
+      historyAppointmentsList.innerHTML = `<div class="appointments-empty-box">${t("history_empty")}</div>`;
+    } else {
+      historyItems.forEach((apt) => {
+        historyAppointmentsList.appendChild(renderAppointmentCardNode(apt, true));
+      });
+    }
+  }
+}
 
-    if (liveInfo) {
-      statusClass = liveInfo.status;
-      statusText = liveInfo.statusLabel;
-      canCancel = liveInfo.status === "waiting";
+function openCancelConfirmationModal(context, triggerEl) {
+  if (!cancelConfirmModal) return;
+  pendingCancelContext = { ...context, triggerEl };
+  if (cancelModalErrorAlert) {
+    cancelModalErrorAlert.textContent = "";
+    cancelModalErrorAlert.classList.remove("visible");
+  }
+  if (cancelReasonSelect) cancelReasonSelect.value = "";
+  if (cancelCustomReasonInput) cancelCustomReasonInput.value = "";
+  if (confirmCancelSubmitBtn) {
+    confirmCancelSubmitBtn.disabled = false;
+    confirmCancelSubmitBtn.textContent = t("btn_confirm_cancel");
+  }
+
+  if (cancelModalDetails) {
+    cancelModalDetails.innerHTML = `
+      <div><strong>${t("apt_token_label")} #${escapeHtml(context.tokenId)}</strong>${context.appointmentId ? ` • ${t("apt_ref_label")} <code>${escapeHtml(context.appointmentId)}</code>` : ""}</div>
+      <div>${escapeHtml(context.visitorName || "")} • ${escapeHtml(context.departmentLabel || "")}</div>
+      <div>${escapeHtml(context.date || "")}${context.slotLabel ? ` • ${escapeHtml(context.slotLabel)}` : ""}</div>
+    `;
+  }
+
+  cancelConfirmModal.classList.add("visible");
+  if (cancelReasonSelect) {
+    requestAnimationFrame(() => cancelReasonSelect.focus());
+  }
+}
+
+function closeCancelConfirmationModal() {
+  if (!cancelConfirmModal) return;
+  cancelConfirmModal.classList.remove("visible");
+  if (pendingCancelContext && pendingCancelContext.triggerEl && typeof pendingCancelContext.triggerEl.focus === "function") {
+    pendingCancelContext.triggerEl.focus();
+  }
+  pendingCancelContext = null;
+}
+
+async function handleConfirmCancelSubmit() {
+  if (!pendingCancelContext || isSubmittingCancel || !currentUser) return;
+
+  isSubmittingCancel = true;
+  if (cancelModalErrorAlert) {
+    cancelModalErrorAlert.textContent = "";
+    cancelModalErrorAlert.classList.remove("visible");
+  }
+  if (confirmCancelSubmitBtn) {
+    confirmCancelSubmitBtn.disabled = true;
+    confirmCancelSubmitBtn.textContent = t("btn_cancelling");
+  }
+
+  try {
+    const reasonKey = cancelReasonSelect ? cancelReasonSelect.value : "";
+    const reasonLabel = reasonKey ? t(reasonKey) : "";
+    const customNote = cancelCustomReasonInput ? cancelCustomReasonInput.value.trim() : "";
+    const combinedReason = [reasonLabel, customNote].filter(Boolean).join(" — ");
+
+    let res;
+    if (pendingCancelContext.type === "appointment") {
+      res = await window.QueueService.cancelAppointmentAsync(pendingCancelContext.appointmentId, {
+        reason: combinedReason,
+        actorEmail: currentUser.email,
+        actorUid: currentUser.uid,
+        actorRole: currentUser.role
+      });
+    } else {
+      res = window.QueueService.cancelQueueToken(pendingCancelContext.tokenId, {
+        reason: combinedReason,
+        actorEmail: currentUser.email,
+        actorRole: currentUser.role
+      });
     }
 
-    const card = document.createElement("div");
-    card.className = "appointment-item-card";
-    card.innerHTML = `
-      <div class="apt-card-top">
-        <div>
-          <span class="apt-token-chip">${t("apt_token_label")} #${apt.tokenId}</span>
-          <span class="apt-ref-code" style="margin-left: 6px;">${t("apt_ref_label")} ${apt.id}</span>
-        </div>
-        <span class="status-pill ${statusClass}" style="margin-top: 0;">
-          <span class="status-dot"></span>
-          ${statusText}
-        </span>
-      </div>
-      <div class="apt-card-meta">
-        <strong>${deptText}</strong> • ${apt.date} • ${slotText}<br>
-        <span class="apt-visitor-note">${escapeHtml(apt.visitorName)}${apt.notes ? " — " + escapeHtml(apt.notes) : ""}</span>
-      </div>
-      <div class="apt-card-actions">
-        ${liveInfo
-          ? `<button type="button" class="btn-apt-track" data-track-token="${apt.tokenId}">${t("btn_view_live_queue")}</button>`
-          : `<span></span>`}
-        ${canCancel
-          ? `<button type="button" class="btn-apt-cancel" data-cancel-id="${apt.id}">${t("btn_cancel_apt")}</button>`
-          : ""}
-      </div>
-    `;
-    myAppointmentsList.appendChild(card);
-  });
+    if (!res.success) {
+      if (cancelModalErrorAlert) {
+        cancelModalErrorAlert.textContent = res.i18nKey ? t(res.i18nKey) : (res.error || t("err_network_cancel"));
+        cancelModalErrorAlert.classList.add("visible");
+      }
+      return;
+    }
+
+    const cancelledId = pendingCancelContext.appointmentId || `#${pendingCancelContext.tokenId}`;
+    if (lastBookedAppointment && lastBookedAppointment.id === cancelledId) {
+      bookingSuccessCard.classList.remove("visible");
+      lastBookedAppointment = null;
+    }
+
+    closeCancelConfirmationModal();
+    renderMyAppointments();
+    renderPilotTokensBanner();
+    renderDoctorBanner();
+    updateLiveHeaderTicker();
+    if (currentActiveToken) renderPatientStatus();
+    if (currentUser.role === "receptionist") {
+      renderReceptionDashboard();
+      showReceptionAlert(t("toast_apt_cancelled", { id: cancelledId }));
+    }
+    if (window.ClinicToast) {
+      window.ClinicToast.show(t("toast_apt_cancelled", { id: cancelledId }), "info");
+    }
+  } finally {
+    isSubmittingCancel = false;
+    if (confirmCancelSubmitBtn) {
+      confirmCancelSubmitBtn.disabled = false;
+      confirmCancelSubmitBtn.textContent = t("btn_confirm_cancel");
+    }
+  }
 }
 
 function handleAppointmentSubmit(event) {
   event.preventDefault();
+  if (isSubmittingBooking) return;
   bookErrorAlert.textContent = "";
   bookErrorAlert.classList.remove("visible");
 
   if (!currentUser || currentUser.role !== "patient") return;
 
-  const result = window.QueueService.bookAppointment({
-    visitorName: bookVisitorName.value,
-    departmentKey: bookDepartment.value,
-    date: bookDate.value,
-    timeSlotKey: bookTimeSlot.value,
-    notes: bookVisitNote.value,
-    bookedByEmail: currentUser.email
-  });
+  isSubmittingBooking = true;
+  const confirmBtn = document.getElementById("confirmBookingBtn");
+  if (confirmBtn) confirmBtn.disabled = true;
 
-  if (!result.success) {
-    bookErrorAlert.textContent = result.i18nKey ? t(result.i18nKey, result.i18nParams) : result.error;
-    bookErrorAlert.classList.add("visible");
-    return;
-  }
+  try {
+    const result = window.QueueService.bookAppointment({
+      visitorName: bookVisitorName.value,
+      departmentKey: bookDepartment.value,
+      date: bookDate.value,
+      timeSlotKey: bookTimeSlot.value,
+      notes: bookVisitNote.value,
+      bookedByEmail: currentUser.email,
+      bookedByUid: currentUser.uid
+    });
 
-  bookVisitNote.value = "";
-  renderBookingConfirmation(result.appointment);
-  renderMyAppointments();
-  renderPilotTokensBanner();
-  updateLiveHeaderTicker();
-  if (window.ClinicToast) {
-    window.ClinicToast.show(`${t("booking_success_title")} (#${result.appointment.tokenId})`, "success");
+    if (!result.success) {
+      bookErrorAlert.textContent = result.i18nKey ? t(result.i18nKey, result.i18nParams) : result.error;
+      bookErrorAlert.classList.add("visible");
+      return;
+    }
+
+    bookVisitNote.value = "";
+    renderBookingConfirmation(result.appointment);
+    renderMyAppointments();
+    renderPilotTokensBanner();
+    renderDoctorBanner();
+    updateLiveHeaderTicker();
+    if (window.ClinicToast) {
+      window.ClinicToast.show(`${t("booking_success_title")} (#${result.appointment.tokenId})`, "success");
+    }
+  } finally {
+    isSubmittingBooking = false;
+    if (confirmBtn) confirmBtn.disabled = false;
   }
 }
 
@@ -771,7 +983,7 @@ function handleAppointmentSubmit(event) {
 // ==========================================================================
 function showReceptionAlert(message, type = "success") {
   receptionAlert.textContent = message;
-  receptionAlert.className = `alert-box visible ${type === "success" ? "status-pill calling" : "alert-error"}`;
+  receptionAlert.className = `alert-box visible ${type === "success" ? "alert-success" : "alert-error"}`;
   setTimeout(() => {
     receptionAlert.classList.remove("visible");
   }, 4000);
@@ -780,20 +992,54 @@ function showReceptionAlert(message, type = "success") {
 function renderReceptionDashboard() {
   if (!currentUser || currentUser.role !== "receptionist") return;
 
-  const state = window.QueueService.getQueueState();
+  const snap = window.QueueService.getAdministrativeSnapshot();
+  const m = snap.metrics;
 
-  rcCurrentToken.textContent = state.current_token || "---";
-  rcNextToken.textContent = (!state.next_token || state.next_token === "None") ? t("value_none") : state.next_token;
-  rcTotalWaiting.textContent = String(state.total_waiting).padStart(2, "0");
-  rcWaitingBadge.textContent = t("waiting_count_badge", { count: state.total_waiting });
+  rcCurrentToken.textContent = (!m.currentToken || m.currentToken === "None") ? t("value_none") : m.currentToken;
+  rcNextToken.textContent = (!m.nextToken || m.nextToken === "None") ? t("value_none") : m.nextToken;
+  rcTotalWaiting.textContent = String(m.waitingCount).padStart(2, "0");
+  rcWaitingBadge.textContent = t("waiting_count_badge", { count: m.waitingCount });
+
+  if (rcTodayRegistered) rcTodayRegistered.textContent = String(m.totalRegisteredToday).padStart(2, "0");
+  if (rcCompletedCount) rcCompletedCount.textContent = String(m.completedCount).padStart(2, "0");
+  if (rcCancelledCount) rcCancelledCount.textContent = String(m.cancelledCount).padStart(2, "0");
+  if (rcAvgWait) rcAvgWait.textContent = `${m.avgWaitMins}m`;
+
+  if (recDoctorName) recDoctorName.textContent = snap.doctor.name;
+  if (recDoctorRoomMeta) {
+    const roomStr = snap.doctor.room === "Room 1" ? t("room_name") : snap.doctor.room;
+    recDoctorRoomMeta.textContent = `${snap.doctor.credentials} • ${roomStr}`;
+  }
+  if (doctorAvailabilitySelect && doctorAvailabilitySelect.value !== m.doctorAvailability) {
+    doctorAvailabilitySelect.value = m.doctorAvailability;
+  }
+  if (completeCurrentBtn) {
+    completeCurrentBtn.disabled = !m.currentToken || m.currentToken === "None";
+  }
+
+  if (queueStatusFilters) {
+    queueStatusFilters.querySelectorAll("[data-filter-status]").forEach((chip) => {
+      chip.classList.toggle("active", chip.getAttribute("data-filter-status") === activeAdminStatusFilter);
+    });
+  }
+
+  const query = activeAdminSearchQuery.trim().toLowerCase();
+  const filteredRows = snap.rows.filter((r) => {
+    if (activeAdminStatusFilter !== "all" && r.status !== activeAdminStatusFilter) {
+      return false;
+    }
+    if (query) {
+      const hay = `${r.tokenId} ${r.visitorName} ${r.appointmentId || ""} ${t(r.departmentKey)}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
 
   queueTableBody.innerHTML = "";
-  const waitingTokens = state.tokens.filter(tItem => tItem.status === "waiting");
-
-  if (waitingTokens.length === 0) {
+  if (filteredRows.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
-      <td colspan="3" class="table-empty-cell">
+      <td colspan="4" class="table-empty-cell">
         ${t("empty_queue_msg")}
       </td>
     `;
@@ -801,33 +1047,62 @@ function renderReceptionDashboard() {
     return;
   }
 
-  waitingTokens.forEach((token) => {
-    const isNext = token.token_id === state.next_token;
+  filteredRows.forEach((item) => {
     const row = document.createElement("tr");
-    const aptBadge = token.isAppointment
-      ? `<div><span class="table-apt-tag">${t("apt_badge_tag", { slot: t(token.timeSlotKey || "slot_1000") })}</span></div>`
+    const deptText = t(item.departmentKey || "dept_general");
+    const slotText = item.timeSlotKey ? t(item.timeSlotKey) : "";
+    const aptTag = item.isAppointment
+      ? `<div><span class="table-apt-tag">${escapeHtml(item.appointmentId || "")} • ${escapeHtml(slotText)}</span></div>`
       : "";
+
+    const badgeHtml = window.ClinicUI
+      ? window.ClinicUI.renderStatusBadgeHtml(item.status)
+      : `<span class="status-pill ${item.status}">${item.status}</span>`;
+
+    const nextBadge = item.isNext
+      ? ` <span class="table-apt-tag">${t("status_next_in_line")}</span>`
+      : "";
+
+    let actionsHtml = "";
+    if (item.status === "waiting") {
+      actionsHtml = `
+        <div class="table-actions-group">
+          <button type="button" class="btn-call-patient" data-token="${item.tokenId}">${t("btn_call_patient")} →</button>
+          <button type="button" class="btn-table-action" data-noshow-token="${item.tokenId}">${t("btn_mark_noshow")}</button>
+          <button type="button" class="btn-table-danger" ${item.appointmentId ? `data-admin-cancel-apt="${item.appointmentId}"` : `data-admin-cancel-token="${item.tokenId}"`}>${t("btn_cancel_apt")}</button>
+        </div>
+      `;
+    } else if (item.status === "in_consultation") {
+      actionsHtml = `
+        <div class="table-actions-group">
+          <button type="button" class="btn-table-action complete" data-complete-current="1">✔ ${t("btn_complete_consult")}</button>
+          <button type="button" class="btn-table-action" data-noshow-token="${item.tokenId}">${t("btn_mark_noshow")}</button>
+        </div>
+      `;
+    } else if (item.status === "confirmed" && item.appointmentId) {
+      actionsHtml = `
+        <div class="table-actions-group">
+          <button type="button" class="btn-table-danger" data-admin-cancel-apt="${item.appointmentId}">${t("btn_cancel_apt")}</button>
+        </div>
+      `;
+    } else if (item.status === "cancelled") {
+      actionsHtml = `<span class="table-audit-note">${escapeHtml(item.cancellationReason || formatReadableTime(item.cancelledAt) || t("status_cancelled"))}</span>`;
+    } else {
+      actionsHtml = `<span class="table-audit-note">${escapeHtml(t(`status_${item.status}`))}</span>`;
+    }
 
     row.innerHTML = `
       <td>
-        <span class="token-cell-number">${token.token_id}</span>
-        ${aptBadge}
+        <span class="token-cell-number">#${item.tokenId}</span>
+        ${nextBadge}
       </td>
       <td>
-        <span class="status-pill ${isNext ? "next" : "waiting"}" style="margin-top: 0;">
-          <span class="status-dot"></span>
-          ${isNext ? t("status_next_in_line") : t("status_waiting")}
-        </span>
+        <strong>${escapeHtml(item.visitorName)}</strong>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(deptText)} • ${escapeHtml(item.date)}</div>
+        ${aptTag}
       </td>
-      <td class="col-action">
-        <button 
-          type="button" 
-          class="btn-call-patient" 
-          data-token="${token.token_id}"
-        >
-          ${t("btn_call_patient")} →
-        </button>
-      </td>
+      <td>${badgeHtml}</td>
+      <td class="col-action">${actionsHtml}</td>
     `;
     queueTableBody.appendChild(row);
   });
@@ -941,6 +1216,7 @@ function refreshDynamicViewsForLanguage() {
       return;
     }
     if (currentUser.role === "patient") {
+      renderDoctorBanner();
       renderPilotTokensBanner();
       renderMyAppointments();
       if (lastBookedAppointment) renderBookingConfirmation(lastBookedAppointment);
@@ -1022,7 +1298,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (quickBookLinkBtn) {
     quickBookLinkBtn.addEventListener("click", () => switchPatientDeskMode("book"));
   }
+  if (bookDepartment) {
+    bookDepartment.addEventListener("change", renderDoctorBanner);
+  }
   bookAppointmentForm.addEventListener("submit", handleAppointmentSubmit);
+
   if (myAppointmentsList) {
     myAppointmentsList.addEventListener("click", (e) => {
       const trackBtn = e.target.closest("[data-track-token]");
@@ -1035,22 +1315,38 @@ document.addEventListener("DOMContentLoaded", () => {
       const cancelBtn = e.target.closest("[data-cancel-id]");
       if (cancelBtn) {
         const aptId = cancelBtn.getAttribute("data-cancel-id");
-        const res = window.QueueService.cancelAppointment(aptId);
-        if (res.success) {
-          if (lastBookedAppointment && lastBookedAppointment.id === aptId) {
-            bookingSuccessCard.classList.remove("visible");
-            lastBookedAppointment = null;
-          }
-          renderMyAppointments();
-          renderPilotTokensBanner();
-          updateLiveHeaderTicker();
-          if (window.ClinicToast) {
-            window.ClinicToast.show(`${t("btn_cancel_apt")} (${aptId})`, "info");
-          }
-        }
+        const apt = window.QueueService.getAppointments().find(a => a.id === aptId);
+        if (!apt) return;
+        openCancelConfirmationModal({
+          type: "appointment",
+          appointmentId: apt.id,
+          tokenId: apt.tokenId,
+          visitorName: apt.visitorName,
+          departmentLabel: t(apt.departmentKey),
+          date: apt.date,
+          slotLabel: t(apt.timeSlotKey)
+        }, cancelBtn);
       }
     });
   }
+
+  if (keepAppointmentBtn) {
+    keepAppointmentBtn.addEventListener("click", closeCancelConfirmationModal);
+  }
+  if (confirmCancelSubmitBtn) {
+    confirmCancelSubmitBtn.addEventListener("click", handleConfirmCancelSubmit);
+  }
+  if (cancelConfirmModal) {
+    cancelConfirmModal.addEventListener("click", (e) => {
+      if (e.target === cancelConfirmModal) closeCancelConfirmationModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && cancelConfirmModal && cancelConfirmModal.classList.contains("visible")) {
+      e.preventDefault();
+      closeCancelConfirmationModal();
+    }
+  });
   trackNewBookedTokenBtn.addEventListener("click", () => {
     if (lastBookedAppointment && lastBookedAppointment.tokenId) {
       showPatientStatusView(lastBookedAppointment.tokenId);
@@ -1089,13 +1385,113 @@ document.addEventListener("DOMContentLoaded", () => {
     turnApproachingModal.classList.remove("visible");
   });
 
-  // 7. Receptionist Desk Controls (Delegated Table Actions)
+  // 7. Receptionist Desk Controls (Delegated Table Actions, Search, Filters, Doctor Status)
+  if (doctorAvailabilitySelect) {
+    doctorAvailabilitySelect.addEventListener("change", () => {
+      if (!currentUser || currentUser.role !== "receptionist") return;
+      const res = window.QueueService.setDoctorAvailability(doctorAvailabilitySelect.value, currentUser);
+      if (res.success) {
+        renderReceptionDashboard();
+        if (window.ClinicToast) {
+          window.ClinicToast.show(`${t("label_doctor_status")} ${t(`doc_avail_${res.availability}`)}`, "info");
+        }
+      }
+    });
+  }
+
+  if (completeCurrentBtn) {
+    completeCurrentBtn.addEventListener("click", () => {
+      if (!currentUser || currentUser.role !== "receptionist") return;
+      const res = window.QueueService.completeCurrentConsultation(currentUser);
+      if (res.success) {
+        renderReceptionDashboard();
+        updateLiveHeaderTicker();
+        if (window.ClinicToast) {
+          window.ClinicToast.show(`${t("status_completed")} (#${res.completedToken})`, "success");
+        }
+      } else {
+        showReceptionAlert(res.error, "error");
+      }
+    });
+  }
+
+  if (queueSearchInput) {
+    queueSearchInput.addEventListener("input", () => {
+      activeAdminSearchQuery = queueSearchInput.value || "";
+      renderReceptionDashboard();
+    });
+  }
+
+  if (queueStatusFilters) {
+    queueStatusFilters.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-filter-status]");
+      if (!chip) return;
+      activeAdminStatusFilter = chip.getAttribute("data-filter-status") || "all";
+      renderReceptionDashboard();
+    });
+  }
+
   if (queueTableBody) {
     queueTableBody.addEventListener("click", (e) => {
-      const btn = e.target.closest(".btn-call-patient");
-      if (!btn) return;
-      const tokenId = btn.getAttribute("data-token");
-      if (tokenId) callTokenAndSync(tokenId);
+      const callBtn = e.target.closest(".btn-call-patient");
+      if (callBtn) {
+        const tokenId = callBtn.getAttribute("data-token");
+        if (tokenId) callTokenAndSync(tokenId);
+        return;
+      }
+
+      const completeBtn = e.target.closest("[data-complete-current]");
+      if (completeBtn && completeCurrentBtn) {
+        completeCurrentBtn.click();
+        return;
+      }
+
+      const noShowBtn = e.target.closest("[data-noshow-token]");
+      if (noShowBtn && currentUser) {
+        const tokId = noShowBtn.getAttribute("data-noshow-token");
+        const res = window.QueueService.markNoShow(tokId, currentUser);
+        if (res.success) {
+          renderReceptionDashboard();
+          updateLiveHeaderTicker();
+          if (window.ClinicToast) {
+            window.ClinicToast.show(`#${tokId} — ${t("status_no_show")}`, "info");
+          }
+        }
+        return;
+      }
+
+      const cancelAptBtn = e.target.closest("[data-admin-cancel-apt]");
+      if (cancelAptBtn) {
+        const aptId = cancelAptBtn.getAttribute("data-admin-cancel-apt");
+        const apt = window.QueueService.getAppointments().find(a => a.id === aptId);
+        if (!apt) return;
+        openCancelConfirmationModal({
+          type: "appointment",
+          appointmentId: apt.id,
+          tokenId: apt.tokenId,
+          visitorName: apt.visitorName,
+          departmentLabel: t(apt.departmentKey),
+          date: apt.date,
+          slotLabel: t(apt.timeSlotKey)
+        }, cancelAptBtn);
+        return;
+      }
+
+      const cancelTokBtn = e.target.closest("[data-admin-cancel-token]");
+      if (cancelTokBtn) {
+        const tokId = cancelTokBtn.getAttribute("data-admin-cancel-token");
+        const snap = window.QueueService.getAdministrativeSnapshot();
+        const rowItem = snap.rows.find(r => r.tokenId === tokId);
+        openCancelConfirmationModal({
+          type: "token",
+          appointmentId: null,
+          tokenId: tokId,
+          visitorName: rowItem ? rowItem.visitorName : `Walk-in #${tokId}`,
+          departmentLabel: rowItem ? t(rowItem.departmentKey) : t("dept_general"),
+          date: window.QueueService.getTodayDateISO(),
+          slotLabel: ""
+        }, cancelTokBtn);
+      }
     });
   }
 
@@ -1119,6 +1515,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderReceptionDashboard();
     }
     if (currentUser && currentUser.role === "patient") {
+      renderDoctorBanner();
       renderPilotTokensBanner();
       renderMyAppointments();
       if (currentActiveToken) renderPatientStatus();
@@ -1142,6 +1539,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderReceptionDashboard();
       }
       if (currentUser && currentUser.role === "patient") {
+        renderDoctorBanner();
         renderPilotTokensBanner();
         renderMyAppointments();
         if (currentActiveToken) renderPatientStatus();

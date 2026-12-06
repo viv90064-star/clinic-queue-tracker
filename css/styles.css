@@ -47,26 +47,46 @@
   --accent-blue-soft-text: #1d4ed8;
   --focus-ring: #2563eb;
 
-  /* Status Colors */
+  /* 6 Standardized Accessible Status Indicators (WCAG Color + Icon + Label) */
+  --status-confirmed-bg: #eff6ff;
+  --status-confirmed-border: #93c5fd;
+  --status-confirmed-text: #1d4ed8;
+
   --status-waiting-bg: #fef3c7;
-  --status-waiting-border: #fde68a;
+  --status-waiting-border: #fcd34d;
   --status-waiting-text: #92400e;
 
-  --status-calling-bg: #dcfce7;
-  --status-calling-border: #86efac;
-  --status-calling-text: #166534;
+  --status-consult-bg: #f3e8ff;
+  --status-consult-border: #d8b4fe;
+  --status-consult-text: #6b21a8;
+
+  --status-calling-bg: #f3e8ff;
+  --status-calling-border: #d8b4fe;
+  --status-calling-text: #6b21a8;
+
+  --status-completed-bg: #dcfce7;
+  --status-completed-border: #86efac;
+  --status-completed-text: #166534;
+
+  --status-cancelled-bg: #fee2e2;
+  --status-cancelled-border: #fca5a5;
+  --status-cancelled-text: #b91c1c;
+
+  --status-noshow-bg: #f1f5f9;
+  --status-noshow-border: #cbd5e1;
+  --status-noshow-text: #475569;
 
   --status-next-bg: #eff6ff;
   --status-next-border: #bfdbfe;
   --status-next-text: #1d4ed8;
 
-  --status-completed-bg: #f1f5f9;
-  --status-completed-border: #cbd5e1;
-  --status-completed-text: #475569;
-
   --status-error-bg: #fef2f2;
   --status-error-border: #fca5a5;
   --status-error-text: #b91c1c;
+
+  /* Clinical Healthcare SaaS Primary Accent Tokens */
+  --accent-teal: #0d9488;
+  --accent-teal-hover: #0f766e;
 
   /* Component Specific Tokens */
   --progress-track-bg: #e2e8f0;
@@ -96,10 +116,10 @@
   --toast-bg: #0f172a;
   --toast-text: #f8fafc;
 
-  /* Wireframe Gradients */
+  /* Clean Clinical Card Gradients */
   --highlight-card-bg: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-  --wireframe-stripe: repeating-linear-gradient(-45deg, #1e293b, #1e293b 8px, #0f172a 8px, #0f172a 16px);
-  --wireframe-stripe-hover: repeating-linear-gradient(-45deg, #0f172a, #0f172a 8px, #020617 8px, #020617 16px);
+  --wireframe-stripe: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  --wireframe-stripe-hover: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
 
   /* Typography Stack (Windows + Android + 11 Indian Scripts) */
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Kohinoor Devanagari", "Helvetica Neue", Arial, sans-serif;
@@ -151,25 +171,44 @@
   --accent-blue-soft-text: #93c5fd;
   --focus-ring: #38bdf8;
 
+  --status-confirmed-bg: rgba(59, 130, 246, 0.18);
+  --status-confirmed-border: rgba(96, 165, 250, 0.45);
+  --status-confirmed-text: #93c5fd;
+
   --status-waiting-bg: rgba(245, 158, 11, 0.16);
   --status-waiting-border: rgba(251, 191, 36, 0.42);
   --status-waiting-text: #fcd34d;
 
-  --status-calling-bg: rgba(34, 197, 94, 0.18);
-  --status-calling-border: rgba(74, 222, 128, 0.45);
-  --status-calling-text: #86efac;
+  --status-consult-bg: rgba(168, 85, 247, 0.18);
+  --status-consult-border: rgba(192, 132, 252, 0.45);
+  --status-consult-text: #e9d5ff;
+
+  --status-calling-bg: rgba(168, 85, 247, 0.18);
+  --status-calling-border: rgba(192, 132, 252, 0.45);
+  --status-calling-text: #e9d5ff;
 
   --status-next-bg: rgba(59, 130, 246, 0.18);
   --status-next-border: rgba(96, 165, 250, 0.45);
   --status-next-text: #93c5fd;
 
-  --status-completed-bg: rgba(148, 163, 184, 0.16);
-  --status-completed-border: rgba(148, 163, 184, 0.35);
-  --status-completed-text: #cbd5e1;
+  --status-completed-bg: rgba(34, 197, 94, 0.18);
+  --status-completed-border: rgba(74, 222, 128, 0.45);
+  --status-completed-text: #86efac;
+
+  --status-cancelled-bg: rgba(239, 68, 68, 0.18);
+  --status-cancelled-border: rgba(248, 113, 113, 0.45);
+  --status-cancelled-text: #fca5a5;
+
+  --status-noshow-bg: rgba(148, 163, 184, 0.16);
+  --status-noshow-border: rgba(148, 163, 184, 0.35);
+  --status-noshow-text: #cbd5e1;
 
   --status-error-bg: rgba(239, 68, 68, 0.16);
   --status-error-border: rgba(248, 113, 113, 0.45);
   --status-error-text: #fca5a5;
+
+  --accent-teal: #14b8a6;
+  --accent-teal-hover: #0d9488;
 
   --progress-track-bg: #1e293b;
   --progress-fill-bg: #38bdf8;
@@ -199,8 +238,8 @@
   --toast-text: #e2e8f0;
 
   --highlight-card-bg: linear-gradient(135deg, #162032 0%, #1e293b 100%);
-  --wireframe-stripe: repeating-linear-gradient(-45deg, #1e3a8a, #1e3a8a 8px, #1d4ed8 8px, #1d4ed8 16px);
-  --wireframe-stripe-hover: repeating-linear-gradient(-45deg, #2563eb, #2563eb 8px, #1d4ed8 8px, #1d4ed8 16px);
+  --wireframe-stripe: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  --wireframe-stripe-hover: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
 
   --shadow-card: 0 14px 40px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-hover: 0 18px 46px rgba(0, 0, 0, 0.55);
@@ -525,16 +564,25 @@ body {
 /* 9. Feedback / Alert Banners */
 .alert-box {
   display: none;
+  max-width: 100%;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
+  font-weight: 500;
   margin-bottom: 18px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   animation: fadeIn 0.2s ease-out;
 }
 
 .alert-box.visible {
   display: block;
+}
+
+.alert-success {
+  background-color: var(--success-card-bg);
+  border: 1px solid var(--success-card-border);
+  color: var(--success-card-title);
 }
 
 .alert-error {

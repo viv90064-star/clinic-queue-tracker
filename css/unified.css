@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Clinic Queue Tracking System (CliniqQ) - Responsive SaaS App Shell CSS
+   Clinic Queue Tracking System (ClinicQueue) - Responsive SaaS App Shell CSS
    Author: Vivek Kumar (MSOT B.Tech CSE)
    Breakpoints:
      - Mobile: < 768px (Compact single column, hamburger slide-over drawer)
@@ -783,10 +783,11 @@ body.sidebar-collapsed .app-sidebar {
   margin: 3px 3px 3px 0;
 }
 
-.active-token-pill.calling {
-  background-color: var(--status-calling-bg);
-  color: var(--status-calling-text);
-  border: 1px solid var(--status-calling-border);
+.active-token-pill.calling,
+.active-token-pill.in_consultation {
+  background-color: var(--status-consult-bg);
+  color: var(--status-consult-text);
+  border: 1px solid var(--status-consult-border);
 }
 
 /* Reception Table Appointment Tag */
@@ -1189,4 +1190,186 @@ body.sidebar-collapsed .app-sidebar {
   .portal-live-pill {
     display: none;
   }
+}
+
+/* 8. Doctor Availability Card, Cancellation Modal & History Sections */
+.doctor-banner-card {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.doctor-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doctor-avatar-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: var(--accent-blue-soft-bg);
+  color: var(--accent-blue-soft-text);
+  border: 1px solid var(--accent-blue-soft-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.doctor-name-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.doctor-meta-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.appointments-history-block {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.appointment-item-card.cancelled {
+  border-color: var(--status-cancelled-border);
+  opacity: 0.92;
+}
+
+.appointment-item-card.completed {
+  border-color: var(--status-completed-border);
+}
+
+.apt-audit-meta {
+  font-size: 0.78rem;
+  color: var(--status-cancelled-text);
+  background-color: var(--status-cancelled-bg);
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.apt-locked-note {
+  font-size: 0.76rem;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+/* Confirmation Modal (Patient & Admin Cancellations) */
+.confirm-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: var(--modal-backdrop);
+  backdrop-filter: blur(5px);
+  z-index: 1300;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.confirm-modal-overlay.visible {
+  display: flex;
+  animation: fadeInPortal 0.2s ease-out;
+}
+
+.confirm-modal-card {
+  width: 100%;
+  max-width: 480px;
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-dark);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-hover);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.confirm-modal-title {
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.confirm-modal-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.confirm-modal-details {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  color: var(--text-main);
+  line-height: 1.55;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.btn-modal-keep {
+  flex: 1 1 150px;
+  min-height: 46px;
+  padding: 10px 16px;
+  background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.btn-modal-keep:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-dark);
+}
+
+.btn-danger-solid {
+  flex: 1 1 170px;
+  min-height: 46px;
+  padding: 10px 16px;
+  background-color: #dc2626;
+  border: none;
+  color: #ffffff;
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.btn-danger-solid:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }

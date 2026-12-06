@@ -116,6 +116,14 @@
 - [x] Expanded `js/i18n.js` to `238` keys per language across all 11 Indian languages for sidebar links, header live token chip, milestone steps, and auth summaries.
 - [x] Verified live rendering, zero horizontal overflow, zero overlapping KPI cards, role isolation, booking flow, and Light/Dark toggling across `360px`, `390px`, `768px`, `1024px`, `1280px`, `1440px`, and `1920px` viewports in headless Google Chrome (0 failures) and visually inspected captured screenshots.
 
+### Phase 12: Healthcare SaaS Architecture, Transactional Appointment Cancellation & Doctor/Admin Dashboard
+- [x] Established clean independent **ClinicQueue** healthcare SaaS styling across `css/styles.css`, `css/patient.css`, `css/reception.css`, and `css/unified.css`, replacing leftover diagonal hatching with clinical teal accents (`#0d9488 -> #0f766e`), adding Light/Dark tokens for 6 accessible statuses, adding responsive `.alert-success`/`.alert-error` wrapping on `360px` mobile screens, and creating `js/ui-components.js` (`window.ClinicUI`) for escaped multi-cue Color + Icon + Label badges (`Confirmed ✓`, `Waiting ⏳`, `In Consultation 🩺`, `Completed ✔`, `Cancelled ✕`, `No Show ⊘`).
+- [x] Implemented full Doctor Information & Live Availability (`Dr. Arvind Sharma`, `CLINIC_DOCTORS`, `getDoctorInfo()`, `setDoctorAvailability()`) across Patient Desk, Queue Status, and Receptionist/Doctor Admin views.
+- [x] Built transactional **Appointment Cancellation System** (`executeCancellationTransaction()`, `cancelAppointmentAsync()`, `cancelQueueToken()`, `completeCurrentConsultation()`, `markNoShow()`, `reconcileQueueMetadata()`) with concurrency locks, idempotent `requestId` checks, strict owner/staff RBAC validation, status guards blocking cancellation during `"in_consultation"`/`"completed"`/`"cancelled"`/`"no_show"`, atomic rollback on sync errors, permanent history preservation (`cancelledAt`, `cancelledByRole`, `cancellationReason`), PII scrubbing (`bookedByEmail` omitted from public `state.tokens`), automatic queue recalculation preserving existing token numbers, and immediate slot release for rebooking.
+- [x] Split Patient appointments into **Upcoming & Active** vs **Previous & Cancelled History**, wired the accessible confirmation modal (`#cancelConfirmModal` with appointment details, optional reason, `"Keep Appointment"`, and `"Confirm Cancellation"`), and upgraded the **Doctor & Receptionist Admin Dashboard** (`#doctorAvailabilitySelect`, `#completeCurrentBtn`, 7 metrics including Cancelled & Avg Wait Time, `#queueSearchInput`, status filter chips, and No Show/Cancel row actions).
+- [x] Hardened `firestore.rules` with schema validation, role (`isStaff()`) and ownership (`bookedByUid` / `bookedByEmail`) enforcement, status transition checks, permanent history delete protection, and default deny (CLI dry-run/emulator not run locally due to missing Java runtime).
+- [x] Expanded `js/i18n.js` to `290` keys across all 11 Indian regional languages (`100%` key parity) and verified everything via `verify_all.py` (static CSS/HTML/ID/brand checks + JavaScriptCore unit tests, `0` failures) and headless Chrome E2E across `360px`, `768px`, `1024px`, `1440px`, and `1920px` (`0` failures).
+
 ---
 
 ## Git Commit History
@@ -131,3 +139,4 @@
 10. `feat: add Book Appointment feature to Patient Desk with live queue sync and multi-language support`
 11. `feat: optimize responsiveness, add Light/Dark theme switcher, interactive UI polish, and WCAG a11y`
 12. `feat: redesign application into full-viewport responsive SaaS dashboard across mobile, tablet, and desktop`
+13. `feat: implement healthcare SaaS architecture, transactional cancellation system, and doctor admin analytics`

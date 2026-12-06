@@ -1,26 +1,546 @@
 rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model
+// ============================================================================
+//
+// This security rules file assumes the following Cloud Firestore structures
+// for the Clinic Queue Tracking System:
+//
+// 1. Collection: metadata
+//    Document ID: clinic_queue (or subdocuments under metadata/{document=**})
+//    Public Read: Yes (live waiting room display & unauthenticated queue ticker)
+//    Fields:
+//      - clinic_name: string (optional, 1..100 chars) - Clinic display name
+//      - current_token: string (required, 1..20 chars) - Active token or "None"
+//      - current_status: string (required, enum: Calling|calling|In Consultation|in_consultation|available|idle|waiting)
+//      - next_token: string (required, 1..20 chars) - Next token or "None"
+//      - total_waiting: int (required, 0..1000) - Count of waiting tokens
+//      - doctor_room: string (optional, 1..40 chars) - Consultation room label
+//      - doctor_availability: string (optional, enum: available|in_consultation|on_break|off_duty)
+//      - avg_mins_per_patient: number (required, > 0 && <= 120) - Wait estimate factor
+//      - last_updated: timestamp | ISO-8601 string (required) - Last update time
+//      - tokens: list (optional, max 200 items of token maps) - Live queue roster
+//    Security Note: Avoid storing patient PII (emails/phones) in metadata docs
+//    since metadata is publicly readable for waiting room displays.
+//
+// 2. Collection: tokens
+//    Document ID: {tokenId} (e.g., "021".."025", "026"+)
+//    Public Read: Yes (patients look up token status without mandatory login)
+//    Fields:
+//      - token_id: string (required, immutable, must equal {tokenId}, 1..20 chars)
+//      - order: int (required, 0..100000) - Queue sequence order
+//      - status: string (required, enum: waiting|calling|in_consultation|completed|cancelled|no_show|confirmed)
+//      - note: string (optional, 0..250 chars) - Queue display note
+//      - visitorName: string (optional, 1..60 chars) - Patient/visitor display name
+//      - departmentKey: string (optional, 1..40 chars) - Department identifier
+//      - timeSlotKey: string (optional, 1..40 chars) - Appointment time slot key
+//      - isAppointment: bool (optional) - True if linked to a booked appointment
+//      - appointmentId: string (optional, 1..40 chars) - Linked appointment ID
+//      - bookedByEmail: string (optional, valid email, <= 120 chars) - Owner email
+//      - bookedByUid: string (optional, 1..128 chars) - Owner Firebase Auth UID
+//      - created_at: timestamp | ISO-8601 string | null (optional, immutable)
+//      - called_at: timestamp | ISO-8601 string | null (optional)
+//      - completed_at: timestamp | ISO-8601 string | null (optional)
+//      - cancelled_at: timestamp | ISO-8601 string | null (optional)
+//      - no_show_at: timestamp | ISO-8601 string | null (optional)
+//      - cancellationReason: string (optional, 0..200 chars)
+//
+// 3. Collection: appointments
+//    Document ID: {appointmentId} (e.g., "APT-026")
+//    Read: Staff (all appointments) OR owning patient (bookedByUid / bookedByEmail)
+//    Delete: Strictly denied (false) to preserve audit history and analytics
+//    Fields:
+//      - id: string (required, immutable, must equal {appointmentId}, 1..40 chars)
+//      - tokenId: string (required, immutable, 1..20 chars)
+//      - visitorName: string (required, immutable by patient on update, 1..60 chars)
+//      - departmentKey: string (required, 1..40 chars)
+//      - doctorName: string (optional, 1..80 chars)
+//      - room: string (optional, 1..40 chars)
+//      - date: string (required, YYYY-MM-DD format, 10 chars)
+//      - timeSlotKey: string (required, 1..40 chars)
+//      - notes: string (optional, 0..300 chars)
+//      - bookedByEmail: string (required, immutable, valid email, <= 120 chars)
+//      - bookedByUid: string (required on patient create, immutable, 1..128 chars)
+//      - status: string (required, enum: confirmed|waiting|in_consultation|completed|cancelled|no_show)
+//      - inTodayQueue: bool (optional)
+//      - createdAt: timestamp | ISO-8601 string (required, immutable)
+//      - cancelledAt: timestamp | ISO-8601 string (required when cancelled)
+//      - cancelledBy: string (optional, 1..120 chars)
+//      - cancelledByRole: string (optional, enum: patient|receptionist|doctor)
+//      - cancellationReason: string (optional, 0..200 chars)
+//      - completedAt: timestamp | ISO-8601 string (optional)
+//      - noShowAt: timestamp | ISO-8601 string (optional)
+//      - calledAt: timestamp | ISO-8601 string (optional)
+//      - updatedAt: timestamp | ISO-8601 string (optional)
+//
+// ============================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function: Checks if the user is authenticated via Firebase Auth
+    // ========================================================================
+    // Helper Functions
+    // ========================================================================
+
+    // Check if the user is authenticated via Firebase Auth
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // 1. Metadata Collection (contains current_token, next_token, total_waiting)
-    // Patients can read queue status without login.
-    // ONLY logged-in clinic staff can update queue state.
-    match /metadata/{document=**} {
-      allow read: if true;
-      allow write: if isAuthenticated();
+    // Check if the authenticated user owns a specific UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // 2. Tokens Collection (contains individual patient token docs 021 to 025)
-    // Patients can look up their own token status.
-    // ONLY logged-in clinic staff can modify token statuses or advance queue.
+    // Check if the Auth token contains a non-empty email string
+    function hasValidAuthEmail() {
+      return isAuthenticated() &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() > 0;
+    }
+
+    // Check if the user is authorized clinic staff (receptionist or doctor).
+    // Supports Firebase custom claims (`role in ['receptionist', 'doctor']`)
+    // and the configured clinic staff email allowlist (`reception@clinic.com`,
+    // `admin@clinic.com`, `doctor@clinic.com`).
+    // NOTE: In production, prefer setting custom claims via Firebase Admin SDK
+    // and ensure public self-registration cannot claim allowlisted staff emails.
+    function isStaff() {
+      return isAuthenticated() && (
+        ('role' in request.auth.token &&
+         request.auth.token.role in ['receptionist', 'doctor']) ||
+        (hasValidAuthEmail() &&
+         request.auth.token.email in [
+           'reception@clinic.com',
+           'admin@clinic.com',
+           'doctor@clinic.com'
+         ])
+      );
+    }
+
+    // Verify ownership UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('bookedByUid' in request.resource.data) ||
+             request.resource.data.bookedByUid == request.auth.uid;
+    }
+
+    // Ensure ownership UID is not modified on update
+    function uidNotModified() {
+      return !('bookedByUid' in request.resource.data) ||
+             ('bookedByUid' in resource.data &&
+              request.resource.data.bookedByUid == resource.data.bookedByUid);
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not been added, removed, or changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string length on a field in a map
+    function validFieldStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field (if present, must be string within length bounds)
+    function isValidOptionalFieldString(data, field, minLen, maxLen) {
+      return !(field in data) || validFieldStringLength(data, field, minLen, maxLen);
+    }
+
+    // Validate email format with bounded length to prevent regex DoS
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 120 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate YYYY-MM-DD calendar date string format
+    function isValidCalendarDate(dateStr) {
+      return dateStr is string &&
+             dateStr.size() == 10 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Validate ISO 8601 date/time string format (supports optional fractional seconds and timezone)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    // Validate Firestore timestamp or ISO 8601 date string
+    function isValidTimestampOrIso(val) {
+      return val is timestamp || isValidDateString(val);
+    }
+
+    // Validate optional timestamp or ISO 8601 date string
+    function isValidOptionalTimestampOrIso(data, field) {
+      return !(field in data) || isValidTimestampOrIso(data[field]);
+    }
+
+    // Validate optional timestamp, ISO 8601 date string, or explicit null
+    function isValidOptionalTimestampOrIsoOrNull(data, field) {
+      return !(field in data) || data[field] == null || isValidTimestampOrIso(data[field]);
+    }
+
+    // ========================================================================
+    // Domain Validators
+    // ========================================================================
+
+    function isValidQueueMetadata(data) {
+      return hasOnlyAllowedFields([
+               'clinic_name',
+               'current_token',
+               'current_status',
+               'next_token',
+               'total_waiting',
+               'doctor_room',
+               'doctor_availability',
+               'avg_mins_per_patient',
+               'last_updated',
+               'tokens'
+             ]) &&
+             hasRequiredFields([
+               'current_token',
+               'current_status',
+               'next_token',
+               'total_waiting',
+               'avg_mins_per_patient',
+               'last_updated'
+             ]) &&
+             isValidOptionalFieldString(data, 'clinic_name', 1, 100) &&
+             validFieldStringLength(data, 'current_token', 1, 20) &&
+             data.current_status is string &&
+             data.current_status in [
+               'Calling', 'calling', 'In Consultation', 'in_consultation',
+               'available', 'idle', 'waiting'
+             ] &&
+             validFieldStringLength(data, 'next_token', 1, 20) &&
+             data.total_waiting is int &&
+             data.total_waiting >= 0 &&
+             data.total_waiting <= 1000 &&
+             isValidOptionalFieldString(data, 'doctor_room', 1, 40) &&
+             (!('doctor_availability' in data) ||
+              (data.doctor_availability is string &&
+               data.doctor_availability in ['available', 'in_consultation', 'on_break', 'off_duty'])) &&
+             data.avg_mins_per_patient is number &&
+             data.avg_mins_per_patient > 0 &&
+             data.avg_mins_per_patient <= 120 &&
+             isValidTimestampOrIso(data.last_updated) &&
+             (!('tokens' in data) ||
+              (data.tokens is list &&
+               data.tokens.size() <= 200 &&
+               (data.tokens.size() == 0 ||
+                (data.tokens[0] is map &&
+                 data.tokens[0].keys().hasAll(['token_id', 'order', 'status']) &&
+                 data.tokens[0].token_id is string &&
+                 data.tokens[0].order is int &&
+                 data.tokens[0].status is string))));
+    }
+
+    function isValidToken(data, tokenId) {
+      return hasOnlyAllowedFields([
+               'token_id',
+               'order',
+               'status',
+               'note',
+               'visitorName',
+               'departmentKey',
+               'timeSlotKey',
+               'isAppointment',
+               'appointmentId',
+               'bookedByEmail',
+               'bookedByUid',
+               'created_at',
+               'called_at',
+               'completed_at',
+               'cancelled_at',
+               'no_show_at',
+               'cancellationReason'
+             ]) &&
+             hasRequiredFields(['token_id', 'order', 'status']) &&
+             validFieldStringLength(data, 'token_id', 1, 20) &&
+             data.token_id == tokenId &&
+             data.order is int &&
+             data.order >= 0 &&
+             data.order <= 100000 &&
+             data.status is string &&
+             data.status in [
+               'waiting', 'calling', 'in_consultation',
+               'completed', 'cancelled', 'no_show', 'confirmed'
+             ] &&
+             isValidOptionalFieldString(data, 'note', 0, 250) &&
+             isValidOptionalFieldString(data, 'visitorName', 1, 60) &&
+             isValidOptionalFieldString(data, 'departmentKey', 1, 40) &&
+             isValidOptionalFieldString(data, 'timeSlotKey', 1, 40) &&
+             (!('isAppointment' in data) || data.isAppointment is bool) &&
+             isValidOptionalFieldString(data, 'appointmentId', 1, 40) &&
+             (!('bookedByEmail' in data) || isValidEmail(data.bookedByEmail)) &&
+             isValidOptionalFieldString(data, 'bookedByUid', 1, 128) &&
+             isValidOptionalTimestampOrIsoOrNull(data, 'created_at') &&
+             isValidOptionalTimestampOrIsoOrNull(data, 'called_at') &&
+             isValidOptionalTimestampOrIsoOrNull(data, 'completed_at') &&
+             isValidOptionalTimestampOrIsoOrNull(data, 'cancelled_at') &&
+             isValidOptionalTimestampOrIsoOrNull(data, 'no_show_at') &&
+             isValidOptionalFieldString(data, 'cancellationReason', 0, 200);
+    }
+
+    function isValidAppointment(data, appointmentId) {
+      return hasOnlyAllowedFields([
+               'id',
+               'tokenId',
+               'visitorName',
+               'departmentKey',
+               'doctorName',
+               'room',
+               'date',
+               'timeSlotKey',
+               'notes',
+               'bookedByEmail',
+               'bookedByUid',
+               'status',
+               'inTodayQueue',
+               'createdAt',
+               'cancelledAt',
+               'cancelledBy',
+               'cancelledByRole',
+               'cancellationReason',
+               'completedAt',
+               'noShowAt',
+               'calledAt',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'id',
+               'tokenId',
+               'visitorName',
+               'departmentKey',
+               'date',
+               'timeSlotKey',
+               'status',
+               'bookedByEmail',
+               'createdAt'
+             ]) &&
+             validFieldStringLength(data, 'id', 1, 40) &&
+             data.id == appointmentId &&
+             validFieldStringLength(data, 'tokenId', 1, 20) &&
+             validFieldStringLength(data, 'visitorName', 1, 60) &&
+             data.visitorName.trim().size() > 0 &&
+             validFieldStringLength(data, 'departmentKey', 1, 40) &&
+             isValidOptionalFieldString(data, 'doctorName', 1, 80) &&
+             isValidOptionalFieldString(data, 'room', 1, 40) &&
+             isValidCalendarDate(data.date) &&
+             validFieldStringLength(data, 'timeSlotKey', 1, 40) &&
+             isValidOptionalFieldString(data, 'notes', 0, 300) &&
+             isValidEmail(data.bookedByEmail) &&
+             isValidOptionalFieldString(data, 'bookedByUid', 1, 128) &&
+             data.status is string &&
+             data.status in [
+               'confirmed', 'waiting', 'in_consultation',
+               'completed', 'cancelled', 'no_show'
+             ] &&
+             (!('inTodayQueue' in data) || data.inTodayQueue is bool) &&
+             isValidTimestampOrIso(data.createdAt) &&
+             isValidOptionalTimestampOrIso(data, 'cancelledAt') &&
+             isValidOptionalFieldString(data, 'cancelledBy', 1, 120) &&
+             (!('cancelledByRole' in data) ||
+              (data.cancelledByRole is string &&
+               data.cancelledByRole in ['patient', 'receptionist', 'doctor'])) &&
+             isValidOptionalFieldString(data, 'cancellationReason', 0, 200) &&
+             isValidOptionalTimestampOrIso(data, 'completedAt') &&
+             isValidOptionalTimestampOrIso(data, 'noShowAt') &&
+             isValidOptionalTimestampOrIso(data, 'calledAt') &&
+             isValidOptionalTimestampOrIso(data, 'updatedAt');
+    }
+
+    // ========================================================================
+    // Collection-Specific Authorization Helpers
+    // ========================================================================
+
+    function isTokenOwner(data) {
+      return isAuthenticated() && (
+        ('bookedByUid' in data &&
+         data.bookedByUid is string &&
+         data.bookedByUid.size() > 0 &&
+         data.bookedByUid == request.auth.uid) ||
+        ('bookedByEmail' in data &&
+         data.bookedByEmail is string &&
+         data.bookedByEmail.size() > 0 &&
+         hasValidAuthEmail() &&
+         data.bookedByEmail == request.auth.token.email)
+      );
+    }
+
+    function isPatientCancellingOwnToken() {
+      return isTokenOwner(resource.data) &&
+             resource.data.status == 'waiting' &&
+             request.resource.data.status == 'cancelled' &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status', 'cancelled_at', 'cancellationReason', 'note'
+             ]) &&
+             areImmutableFieldsUnchanged([
+               'token_id', 'order', 'visitorName', 'departmentKey', 'timeSlotKey',
+               'isAppointment', 'appointmentId', 'bookedByEmail', 'bookedByUid',
+               'created_at', 'called_at', 'completed_at', 'no_show_at'
+             ]) &&
+             'cancelled_at' in request.resource.data &&
+             isValidTimestampOrIso(request.resource.data.cancelled_at);
+    }
+
+    // Ownership check compatible with both single-document reads and Firestore list queries
+    function isAppointmentOwner() {
+      return isAuthenticated() && (
+        resource.data.bookedByUid == request.auth.uid ||
+        (hasValidAuthEmail() && resource.data.bookedByEmail == request.auth.token.email)
+      );
+    }
+
+    function isValidPatientAppointmentCreate() {
+      return isAuthenticated() &&
+             'bookedByUid' in request.resource.data &&
+             request.resource.data.bookedByUid == request.auth.uid &&
+             uidUnchanged() &&
+             (!hasValidAuthEmail() ||
+              request.resource.data.bookedByEmail == request.auth.token.email) &&
+             request.resource.data.status in ['confirmed', 'waiting'] &&
+             !('cancelledAt' in request.resource.data) &&
+             !('cancelledBy' in request.resource.data) &&
+             !('cancelledByRole' in request.resource.data) &&
+             !('cancellationReason' in request.resource.data) &&
+             !('completedAt' in request.resource.data) &&
+             !('noShowAt' in request.resource.data) &&
+             !('calledAt' in request.resource.data);
+    }
+
+    function isValidPatientAppointmentCancel() {
+      return isAppointmentOwner() &&
+             uidNotModified() &&
+             resource.data.status in ['confirmed', 'waiting'] &&
+             request.resource.data.status == 'cancelled' &&
+             areImmutableFieldsUnchanged([
+               'id',
+               'tokenId',
+               'visitorName',
+               'departmentKey',
+               'doctorName',
+               'room',
+               'date',
+               'timeSlotKey',
+               'notes',
+               'bookedByEmail',
+               'bookedByUid',
+               'createdAt'
+             ]) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status',
+               'inTodayQueue',
+               'cancelledAt',
+               'cancelledBy',
+               'cancelledByRole',
+               'cancellationReason',
+               'updatedAt'
+             ]) &&
+             'cancelledAt' in request.resource.data &&
+             isValidTimestampOrIso(request.resource.data.cancelledAt) &&
+             (!('inTodayQueue' in request.resource.data) ||
+              request.resource.data.inTodayQueue == false) &&
+             (!('cancelledByRole' in request.resource.data) ||
+              request.resource.data.cancelledByRole == 'patient');
+    }
+
+    function isValidStaffAppointmentStatusTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'confirmed' &&
+              nextStatus in ['confirmed', 'waiting', 'in_consultation', 'cancelled', 'no_show']) ||
+             (prevStatus == 'waiting' &&
+              nextStatus in ['waiting', 'in_consultation', 'cancelled', 'no_show']) ||
+             (prevStatus == 'in_consultation' &&
+              nextStatus in ['in_consultation', 'completed', 'no_show']);
+    }
+
+    function isValidStaffAppointmentUpdate() {
+      return isStaff() &&
+             uidNotModified() &&
+             areImmutableFieldsUnchanged([
+               'id',
+               'tokenId',
+               'bookedByEmail',
+               'bookedByUid',
+               'createdAt'
+             ]) &&
+             isValidStaffAppointmentStatusTransition(
+               resource.data.status,
+               request.resource.data.status
+             ) &&
+             (request.resource.data.status != 'cancelled' ||
+              ('cancelledAt' in request.resource.data &&
+               isValidTimestampOrIso(request.resource.data.cancelledAt) &&
+               (!('inTodayQueue' in request.resource.data) ||
+                request.resource.data.inTodayQueue == false)));
+    }
+
+    // ========================================================================
+    // Collection Rules
+    // ========================================================================
+
+    // 1. Metadata Collection (live waiting room summary: current_token, next_token, total_waiting)
+    // Public read preserved so waiting room display & live ticker work without login.
+    // Writes strictly restricted to authenticated clinic staff with schema validation.
+    match /metadata/{document=**} {
+      allow read: if true;
+      allow create, update: if isStaff() && isValidQueueMetadata(request.resource.data);
+      allow delete: if isStaff();
+    }
+
+    // 2. Tokens Collection (individual queue token documents e.g. 021 to 025)
+    // Public read preserved so patients can check token status without mandatory login.
+    // Staff can manage tokens; patients may only cancel their own active 'waiting' token.
     match /tokens/{tokenId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow create: if isStaff() && isValidToken(request.resource.data, tokenId);
+      allow update: if isValidToken(request.resource.data, tokenId) && (
+        (isStaff() && areImmutableFieldsUnchanged(['token_id', 'created_at'])) ||
+        isPatientCancellingOwnToken()
+      );
+      allow delete: if isStaff();
+    }
+
+    // 3. Appointments Collection (patient bookings & audit-preserved cancellation history)
+    // Patients can read/create/cancel only their own records; staff can read and advance
+    // active workflow statuses. Deletes are permanently blocked to preserve audit history.
+    match /appointments/{appointmentId} {
+      allow read: if isStaff() || isAppointmentOwner();
+      allow create: if isValidAppointment(request.resource.data, appointmentId) && (
+        (isStaff() && request.resource.data.status in ['confirmed', 'waiting', 'in_consultation'] &&
+         !('cancelledAt' in request.resource.data) &&
+         !('completedAt' in request.resource.data) &&
+         !('noShowAt' in request.resource.data)) ||
+        isValidPatientAppointmentCreate()
+      );
+      allow update: if isValidAppointment(request.resource.data, appointmentId) && (
+        isValidStaffAppointmentUpdate() ||
+        isValidPatientAppointmentCancel()
+      );
+      allow delete: if false;
+    }
+
+    // Default deny for any unlisted collections or nested subcollections
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

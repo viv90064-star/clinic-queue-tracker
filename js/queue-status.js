@@ -32,6 +32,7 @@ const patientAccessDeniedView = document.getElementById("patientAccessDeniedView
 const qsDeniedDesc = document.getElementById("qsDeniedDesc");
 const qsDeniedSignOutBtn = document.getElementById("qsDeniedSignOutBtn");
 
+const qsDoctorBanner = document.getElementById("qsDoctorBanner");
 const queueStatusView = document.getElementById("queueStatusView");
 const invalidTokenView = document.getElementById("invalidTokenView");
 const invalidTokenDesc = document.getElementById("invalidTokenDesc");
@@ -122,12 +123,34 @@ function updateQsHeaderServing() {
   headerServingText.textContent = qsT("header_serving_now", { token: state.current_token || "021" });
 }
 
+function renderQsDoctorBanner() {
+  if (!qsDoctorBanner || !window.QueueService) return;
+  const doc = window.QueueService.getDoctorInfo("dept_general");
+  const esc = window.ClinicUI ? window.ClinicUI.escapeHtml : (s => String(s || ""));
+  const availHtml = window.ClinicUI
+    ? window.ClinicUI.renderDoctorAvailabilityHtml(doc.availability)
+    : `<span>${esc(doc.availability)}</span>`;
+  const roomDisplay = doc.room === "Room 1" ? qsT("room_name") : doc.room;
+
+  qsDoctorBanner.innerHTML = `
+    <div class="doctor-banner-left">
+      <span class="doctor-avatar-badge" aria-hidden="true">🩺</span>
+      <div>
+        <div class="doctor-name-title">${esc(doc.name)}</div>
+        <div class="doctor-meta-sub">${esc(doc.credentials)} • ${qsT("consultation_room_label", { room: esc(roomDisplay) })} • ${esc(doc.shiftHours)}</div>
+      </div>
+    </div>
+    <div>${availHtml}</div>
+  `;
+}
+
 function renderQueueStatus() {
   updateQsHeaderServing();
   if (!currentPatientUser || currentPatientUser.role !== "patient") {
     return;
   }
 
+  renderQsDoctorBanner();
   currentTokenId = getActiveTokenId();
 
   if (!currentTokenId) {
@@ -146,21 +169,17 @@ function renderQueueStatus() {
   invalidTokenView.classList.remove("visible");
 
   tokenNumberDisplay.textContent = info.tokenId;
-  tokenStatusText.textContent = info.statusLabel;
-
-  if (info.status === "calling") {
-    tokenStatusPill.className = "status-pill calling";
-  } else if (info.status === "completed") {
-    tokenStatusPill.className = "status-pill completed";
+  if (window.ClinicUI) {
+    window.ClinicUI.applyStatusBadgeElement(tokenStatusPill, info.status, info.statusLabel);
   } else {
-    tokenStatusPill.className = "status-pill waiting";
+    tokenStatusText.textContent = info.statusLabel;
   }
 
   patientsAheadDisplay.textContent = info.patientsAheadDisplay;
   waitTimeDisplay.textContent = info.waitMinutesOnly;
   waitUnitDisplay.textContent = info.waitUnit;
 
-  renderProgressBar(info.progressStep, info.status === "calling");
+  renderProgressBar(info.progressStep, info.isYourTurn);
 
   const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
