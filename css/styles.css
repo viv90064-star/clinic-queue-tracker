@@ -29,11 +29,11 @@
   --border-subtle: #e2e8f0;
   --border-dark: #334155;
 
-  /* Typography Hierarchy */
+  /* Typography Hierarchy (WCAG AA/AAA Contrast for Elderly Legibility) */
   --text-main: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --text-light: #64748b;
+  --text-secondary: #1e293b;
+  --text-muted: #334155;
+  --text-light: #475569;
   --text-heading-accent: #1d4ed8;
 
   /* Primary Actions & Accents */
@@ -135,9 +135,9 @@
   --border-subtle: #1e293b;
   --border-dark: #475569;
 
-  --text-main: #e2e8f0;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-main: #f1f5f9;
+  --text-secondary: #e2e8f0;
+  --text-muted: #cbd5e1;
   --text-light: #94a3b8;
   --text-heading-accent: #60a5fa;
 
@@ -225,6 +225,9 @@ html.theme-animating,
 html.theme-animating body,
 html.theme-animating .unified-wrapper,
 html.theme-animating .desktop-wrapper,
+html.theme-animating .dashboard-surface-card,
+html.theme-animating .app-sidebar,
+html.theme-animating .portal-topbar,
 html.theme-animating .reception-card,
 html.theme-animating .metric-box,
 html.theme-animating .token-hero-card,
@@ -241,14 +244,12 @@ body {
   background-image: var(--bg-page-gradient);
   background-position: 0 var(--ambient-parallax-y);
   color: var(--text-main);
+  font-size: 16px;
   line-height: 1.55;
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
+  width: 100%;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -300,18 +301,25 @@ body {
   top: 12px;
 }
 
-/* 3. Mobile Device Container */
+/* 3. Reusable Dashboard Card Surface */
+.dashboard-surface-card {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: clamp(18px, 2.5vw, 28px);
+}
+
 .mobile-wrapper {
   width: 100%;
-  max-width: var(--card-max-width);
   background-color: var(--bg-card);
-  border: 2px solid var(--border-dark);
+  border: 1.5px solid var(--border-dark);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 640px;
   position: relative;
 }
 
@@ -538,12 +546,12 @@ body {
 /* 10. Shared Authentication Card & Demo Hint Box (Unified across pages) */
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   background-color: var(--bg-card);
-  border: 2px solid var(--border-dark);
+  border: 1.5px solid var(--border-dark);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: 28px 24px;
+  padding: clamp(20px, 2.8vw, 28px);
 }
 
 .auth-title {

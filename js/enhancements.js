@@ -237,12 +237,105 @@
     });
   }
 
+  // =========================================================================
+  // 8. Responsive App Sidebar & Mobile/Tablet Slide-Over Drawer
+  // =========================================================================
+  function initResponsiveSidebar() {
+    if (typeof document === "undefined") return;
+    const toggleBtn = document.getElementById("sidebarToggleBtn");
+    const sidebar = document.getElementById("appSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    const closeBtn = document.getElementById("sidebarCloseBtn");
+    if (!toggleBtn || !sidebar) return;
+
+    const isDesktop = () =>
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(min-width: 1024px)").matches;
+
+    function closeDrawer() {
+      document.body.classList.remove("sidebar-open");
+      if (backdrop) backdrop.classList.remove("visible");
+      if (!isDesktop()) {
+        toggleBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function openDrawer() {
+      document.body.classList.add("sidebar-open");
+      if (backdrop) backdrop.classList.add("visible");
+      toggleBtn.setAttribute("aria-expanded", "true");
+      if (closeBtn) {
+        requestAnimationFrame(() => closeBtn.focus());
+      }
+    }
+
+    function syncAriaForViewport() {
+      if (isDesktop()) {
+        document.body.classList.remove("sidebar-open");
+        if (backdrop) backdrop.classList.remove("visible");
+        const isCollapsed = document.body.classList.contains("sidebar-collapsed");
+        toggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
+      } else {
+        toggleBtn.setAttribute("aria-expanded", String(document.body.classList.contains("sidebar-open")));
+      }
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (isDesktop()) {
+        const collapsed = document.body.classList.toggle("sidebar-collapsed");
+        toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+      } else if (document.body.classList.contains("sidebar-open")) {
+        closeDrawer();
+      } else {
+        openDrawer();
+      }
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        closeDrawer();
+        toggleBtn.focus();
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener("click", closeDrawer);
+    }
+
+    sidebar.addEventListener("click", (e) => {
+      const navEl = e.target && e.target.closest ? e.target.closest(".sidebar-nav-item") : null;
+      if (navEl && !isDesktop()) {
+        closeDrawer();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+        e.preventDefault();
+        closeDrawer();
+        toggleBtn.focus();
+      }
+    });
+
+    if (typeof window !== "undefined" && window.matchMedia) {
+      const desktopMq = window.matchMedia("(min-width: 1024px)");
+      if (desktopMq.addEventListener) {
+        desktopMq.addEventListener("change", syncAriaForViewport);
+      }
+    }
+
+    syncAriaForViewport();
+    window.ClinicLayout = { closeSidebarDrawer: closeDrawer };
+  }
+
   // Initialize safely after DOM loads
   if (typeof document !== "undefined") {
     document.addEventListener("DOMContentLoaded", () => {
       if (window.ThemeManager) {
         window.ThemeManager.initThemeControls();
       }
+      initResponsiveSidebar();
       bindTablistKeyboardSupport();
       bindDialogKeyboardSupport();
       initScrollReveals();

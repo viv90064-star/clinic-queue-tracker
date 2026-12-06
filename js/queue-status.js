@@ -19,6 +19,7 @@ function qsT(key, params) {
 const patientTopbarSession = document.getElementById("patientTopbarSession");
 const patientTopbarEmail = document.getElementById("patientTopbarEmail");
 const patientSignOutBtn = document.getElementById("patientSignOutBtn");
+const headerServingText = document.getElementById("headerServingText");
 
 const patientAuthGateView = document.getElementById("patientAuthGateView");
 const qsPatientLoginForm = document.getElementById("qsPatientLoginForm");
@@ -115,7 +116,14 @@ function showInvalidToken(message) {
   invalidTokenDesc.textContent = message;
 }
 
+function updateQsHeaderServing() {
+  if (!headerServingText || !window.QueueService) return;
+  const state = window.QueueService.getQueueState();
+  headerServingText.textContent = qsT("header_serving_now", { token: state.current_token || "021" });
+}
+
 function renderQueueStatus() {
+  updateQsHeaderServing();
   if (!currentPatientUser || currentPatientUser.role !== "patient") {
     return;
   }
@@ -187,6 +195,7 @@ function renderQueueStatus() {
 
 function handlePatientPageAuth(user) {
   currentPatientUser = user;
+  updateQsHeaderServing();
   patientAuthGateView.style.display = "none";
   patientAccessDeniedView.style.display = "none";
   queueStatusView.style.display = "none";

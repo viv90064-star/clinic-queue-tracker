@@ -29,6 +29,7 @@ const authErrorAlert = document.getElementById("authErrorAlert");
 const autofillDemoBtn = document.getElementById("autofillDemoBtn");
 const staffUserEmail = document.getElementById("staffUserEmail");
 const signOutBtn = document.getElementById("signOutBtn");
+const headerServingText = document.getElementById("headerServingText");
 
 const rcCurrentToken = document.getElementById("rcCurrentToken");
 const rcNextToken = document.getElementById("rcNextToken");
@@ -43,8 +44,15 @@ const resetDemoBtn = document.getElementById("resetDemoBtn");
 // 2. Authentication State Management
 let currentStaffUser = null;
 
+function updateRecHeaderServing() {
+  if (!headerServingText || !window.QueueService) return;
+  const state = window.QueueService.getQueueState();
+  headerServingText.textContent = recT("header_serving_now", { token: state.current_token || "021" });
+}
+
 function handleAuthChange(user) {
   currentStaffUser = user;
+  updateRecHeaderServing();
 
   if (!user) {
     authModal.classList.add("visible");
@@ -81,6 +89,7 @@ function showDashboardAlert(message, type = "success") {
 }
 
 function renderDashboard() {
+  updateRecHeaderServing();
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
 
   const state = window.QueueService.getQueueState();

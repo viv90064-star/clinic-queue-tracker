@@ -33,6 +33,8 @@ function t(key, params) {
 // 2. DOM Elements
 const unifiedWrapper = document.getElementById("unifiedWrapper");
 const headerLiveTicker = document.getElementById("headerLiveTicker");
+const headerServingText = document.getElementById("headerServingText");
+const sidebarNavContainer = document.getElementById("sidebarNavContainer");
 const topbarGuestLabel = document.getElementById("topbarGuestLabel");
 const topbarSessionBar = document.getElementById("topbarSessionBar");
 const topbarRoleBadge = document.getElementById("topbarRoleBadge");
@@ -184,6 +186,7 @@ function switchLoginFormTab(roleTab) {
     receptionLoginPanel.classList.add("active-login-panel");
     patientLoginPanel.classList.remove("active-login-panel");
   }
+  renderRoleFilteredSidebar(currentUser);
 }
 
 // ==========================================================================
@@ -197,22 +200,93 @@ function hideAllSections() {
 }
 
 function updateLiveHeaderTicker() {
-  if (!headerLiveTicker) return;
-
-  if (!currentUser) {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("system_online")}`;
-    return;
-  }
-
-  const state = window.QueueService.getQueueState();
+  const state = window.QueueService ? window.QueueService.getQueueState() : { current_token: "021", total_waiting: 4 };
   const current = state.current_token || "021";
   const waiting = state.total_waiting;
 
-  if (currentUser.role === "patient") {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("patient_view_ticker", { token: current })}`;
-  } else {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("staff_view_ticker", { token: current, waiting })}`;
+  if (headerServingText) {
+    headerServingText.textContent = t("header_serving_now", { token: current });
   }
+
+  if (!headerLiveTicker) return;
+
+  if (!currentUser) {
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot" aria-hidden="true"></span> ${t("system_online")}`;
+    return;
+  }
+
+  if (currentUser.role === "patient") {
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot" aria-hidden="true"></span> ${t("patient_view_ticker", { token: current })}`;
+  } else {
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot" aria-hidden="true"></span> ${t("staff_view_ticker", { token: current, waiting })}`;
+  }
+}
+
+function renderRoleFilteredSidebar(user) {
+  if (!sidebarNavContainer) return;
+
+  let workspaceHtml = "";
+  if (!user) {
+    workspaceHtml = `
+      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
+      <div class="sidebar-nav-list">
+        <button type="button" class="sidebar-nav-item ${activeLoginFormTab === "patient" ? "active" : ""}" data-sidebar-action="auth-patient">
+          <span aria-hidden="true">👤</span> <span>${t("nav_guest_patient")}</span>
+        </button>
+        <button type="button" class="sidebar-nav-item ${activeLoginFormTab === "reception" ? "active" : ""}" data-sidebar-action="auth-reception">
+          <span aria-hidden="true">👩‍💼</span> <span>${t("nav_guest_staff")}</span>
+        </button>
+      </div>
+    `;
+  } else if (user.role === "patient") {
+    const tokenParam = encodeURIComponent(currentActiveToken || DEFAULT_DEMO_TOKEN);
+    workspaceHtml = `
+      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
+      <div class="sidebar-nav-list">
+        <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "track" ? "active" : ""}" data-sidebar-action="patient-track">
+          <span aria-hidden="true">🎫</span> <span>${t("nav_patient_lookup")}</span>
+        </button>
+        <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "book" ? "active" : ""}" data-sidebar-action="patient-book">
+          <span aria-hidden="true">📅</span> <span>${t("nav_patient_book")}</span>
+        </button>
+        <a href="queue-status.html?token=${tokenParam}" class="sidebar-nav-item">
+          <span aria-hidden="true">📱</span> <span>${t("nav_patient_status_page")}</span>
+        </a>
+      </div>
+    `;
+  } else if (user.role === "receptionist") {
+    workspaceHtml = `
+      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
+      <div class="sidebar-nav-list">
+        <button type="button" class="sidebar-nav-item active" data-sidebar-action="rec-overview">
+          <span aria-hidden="true">🖥️</span> <span>${t("nav_reception_dashboard")}</span>
+        </button>
+        <a href="#receptionQueueTableSection" class="sidebar-nav-item">
+          <span aria-hidden="true">📋</span> <span>${t("nav_reception_table")}</span>
+        </a>
+        <a href="reception.html" class="sidebar-nav-item">
+          <span>${t("footer_standalone_reception")}</span>
+        </a>
+      </div>
+    `;
+  }
+
+  sidebarNavContainer.innerHTML = `
+    <div style="margin-bottom: 18px;">
+      ${workspaceHtml}
+    </div>
+    <div>
+      <div class="sidebar-section-label">${t("nav_section_links")}</div>
+      <div class="sidebar-nav-list">
+        <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
+          <span>${t("footer_report")}</span>
+        </a>
+        <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
+          <span>${t("footer_github")}</span>
+        </a>
+      </div>
+    </div>
+  `;
 }
 
 function updateTopbarRoleLabels(user) {
@@ -304,6 +378,7 @@ function handleAuthChange(user) {
 
     currentActiveToken = null;
     updateLiveHeaderTicker();
+    renderRoleFilteredSidebar(null);
     renderRoleFilteredFooter(null);
     return;
   }
@@ -360,6 +435,7 @@ function handleAuthChange(user) {
   }
 
   updateLiveHeaderTicker();
+  renderRoleFilteredSidebar(user);
   renderRoleFilteredFooter(user);
 }
 
@@ -415,6 +491,7 @@ function switchPatientDeskMode(mode) {
       patientLookupSubView.classList.add("active-subview");
     }
   }
+  renderRoleFilteredSidebar(currentUser);
 }
 
 function renderPilotTokensBanner() {
@@ -444,6 +521,7 @@ function showPatientLookupView() {
   currentActiveToken = null;
   sessionStorage.removeItem("clinic_current_token");
   renderPilotTokensBanner();
+  renderRoleFilteredSidebar(currentUser);
   renderRoleFilteredFooter(currentUser);
 }
 
@@ -462,6 +540,7 @@ function showPatientStatusView(tokenId) {
   patientStatusSubView.classList.add("active-subview");
 
   renderPatientStatus();
+  renderRoleFilteredSidebar(currentUser);
   renderRoleFilteredFooter(currentUser);
 }
 
@@ -853,6 +932,7 @@ async function handleGlobalLogout() {
 // ==========================================================================
 function refreshDynamicViewsForLanguage() {
   updateLiveHeaderTicker();
+  renderRoleFilteredSidebar(currentUser);
   renderRoleFilteredFooter(currentUser);
   if (currentUser) {
     updateTopbarRoleLabels(currentUser);
@@ -878,9 +958,33 @@ document.addEventListener("DOMContentLoaded", () => {
     window.I18n.onLanguageChange(refreshDynamicViewsForLanguage);
   }
 
-  // 1. Login Form Selector Tabs
+  // 1. Login Form Selector Tabs & Sidebar Navigation
   loginRoleTabPatient.addEventListener("click", () => switchLoginFormTab("patient"));
   loginRoleTabReception.addEventListener("click", () => switchLoginFormTab("reception"));
+
+  if (sidebarNavContainer) {
+    sidebarNavContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sidebar-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-sidebar-action");
+      if (action === "auth-patient") {
+        switchLoginFormTab("patient");
+        if (patientLoginEmailInput) patientLoginEmailInput.focus();
+      } else if (action === "auth-reception") {
+        switchLoginFormTab("reception");
+        if (staffEmailInput) staffEmailInput.focus();
+      } else if (action === "patient-track") {
+        switchPatientDeskMode("track");
+      } else if (action === "patient-book") {
+        switchPatientDeskMode("book");
+      } else if (action === "rec-overview") {
+        if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      if (window.ClinicLayout && window.ClinicLayout.closeSidebarDrawer) {
+        window.ClinicLayout.closeSidebarDrawer();
+      }
+    });
+  }
 
   // 2. Patient Auth Listeners
   patientLoginForm.addEventListener("submit", handlePatientLogin);
