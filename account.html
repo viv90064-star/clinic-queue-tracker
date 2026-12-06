@@ -8,13 +8,19 @@
   <script defer src="js/queue-service.js"></script>
   <script defer src="js/accounts.js"></script>
   <script defer src="js/clinic-language.js"></script>
+  <script defer src="vendor/qrcode.js"></script>
   <script defer src="js/booking.js"></script>
   <script defer src="js/account-page.js"></script>
 </head>
 <body><main>
 <header><strong data-msg="clinic">Patna Outpatient Clinic</strong><label><span data-msg="language">Language</span> <select id="language" aria-label="Language / भाषा"><option value="en">English</option></select></label></header>
+<section>
+<label><span data-msg="doctor">Doctor</span><select id="doctor"><option value="1" data-msg="doctor1"></option><option value="2" data-msg="doctor2"></option></select></label>
+<details><summary data-msg="share"></summary><div id="qr"></div><a id="bookingLink"></a></details>
+</section>
 <section id="authPanel">
 <h1 data-msg="welcome">Clinic sign-in</h1>
+<button id="guest" data-msg="guestBook"></button>
 <form id="loginForm">
 <label><span data-msg="role">Sign in as</span><select id="role"><option value="patient" data-msg="patient">Patient</option><option value="staff" data-msg="staff">Receptionist</option></select></label>
 <label><span data-msg="email">Email address</span><input id="email" type="email" required autocomplete="username"></label>
@@ -26,6 +32,7 @@
 <p id="staffDemo" hidden>reception@clinic.com / clinic123</p>
 </section>
 <section id="memberPanel" hidden><div class="heading"><h1 id="memberTitle"></h1><button class="secondary" id="logout" data-msg="logout">Sign out</button></div><p id="identity"></p><div id="memberActions"></div></section>
+<section id="visitsPanel" hidden><h2 data-msg="visits"></h2><div id="visits"></div></section>
 <div id="feedback" role="status" aria-live="polite"></div>
 <section id="lookupPanel"><h2 data-msg="lookup">Track a token</h2><form id="lookupForm"><label><span data-msg="token">Token number</span><input id="token" required inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="025"></label><button class="secondary" data-msg="check">Check queue</button></form><div id="result" aria-live="polite"></div></section>
 <footer><a href="index.html?view=queue" data-msg="original">Original queue dashboard (English)</a></footer>

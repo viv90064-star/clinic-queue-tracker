@@ -8,7 +8,9 @@
  * with automatic local storage fallback for offline/instant testing.
  */
 
-const QUEUE_STORAGE_KEY = "clinic_queue_state";
+const doctorId = new URLSearchParams(location.search).get("doctor") === "2" ? "2" : "1";
+const queueDocument = doctorId === "1" ? "clinic_queue" : "clinic_queue_room2";
+const QUEUE_STORAGE_KEY = doctorId === "1" ? "clinic_queue_state" : "clinic_queue_state_room2";
 
 // Baseline sample queue data matching requirements
 const DEFAULT_QUEUE_STATE = {
@@ -28,6 +30,11 @@ const DEFAULT_QUEUE_STATE = {
   ]
 };
 
+if (doctorId === "2") Object.assign(DEFAULT_QUEUE_STATE, {
+  current_token: "", current_status: "idle", next_token: "None",
+  total_waiting: 0, tokens: [], doctor_room: "Room 2"
+});
+
 let firestoreListenerActive = false;
 
 /**
@@ -43,8 +50,9 @@ function getQueueState() {
   } catch (err) {
     console.warn("Storage read failed, using defaults:", err);
   }
-  saveQueueState(DEFAULT_QUEUE_STATE);
-  return DEFAULT_QUEUE_STATE;
+  const initial = structuredClone(DEFAULT_QUEUE_STATE);
+  saveQueueState(initial);
+  return initial;
 }
 
 /**
@@ -75,7 +83,7 @@ async function initFirestoreListener() {
     const fb = await window.FirebaseBridge.initializeFirebase();
     if (fb && fb.db) {
       firestoreListenerActive = true;
-      onSnapshot(doc(fb.db, "metadata", "clinic_queue"), (snapshot) => {
+      onSnapshot(doc(fb.db, "metadata", queueDocument), (snapshot) => {
         if (snapshot.exists()) {
           const remoteData = snapshot.data();
           if (remoteData && remoteData.tokens) {
@@ -166,7 +174,7 @@ async function callPatient(tokenId) {
     if (window.FirebaseBridge?.isFirebaseConfigured()) {
       const {doc,runTransaction} = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
       const {db} = await FirebaseBridge.initializeFirebase();
-      const ref = doc(db,"metadata","clinic_queue");
+      const ref = doc(db,"metadata",queueDocument);
       return await runTransaction(db,async tx => {
         const snapshot = await tx.get(ref);
         const state = snapshot.exists() ? snapshot.data() : structuredClone(DEFAULT_QUEUE_STATE);
@@ -198,7 +206,7 @@ function getTokenQueueInfo(tokenId) {
   const state = getQueueState();
 
   const tokenObj = state.tokens.find(t => t.token_id === normalizedId);
-  if (!tokenObj) {
+  if (!tokenObj || tokenObj.status === "cancelled") {
     return null;
   }
 

@@ -52,11 +52,25 @@ const ClinicAccounts = (() => {
     await fb.auth.authStateReady();
     const user = fb.auth.currentUser;
     if (!user) return null;
-    return {uid:user.uid,email:user.email,role:(await user.getIdTokenResult()).claims.receptionist ? "staff":"patient"};
+    return {uid:user.uid,email:user.email,guest:user.isAnonymous,role:(await user.getIdTokenResult()).claims.receptionist ? "staff":"patient"};
   }
   async function logout() {
     await FirebaseBridge.logoutReceptionist();
     localStorage.removeItem(sessionKey);
   }
-  return {signIn,current,logout};
+  async function guest() {
+    const existing = await current();
+    if (existing) return existing;
+    const fb = await FirebaseBridge.initializeFirebase();
+    if (fb.isLive) {
+      const {signInAnonymously} = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+      await signInAnonymously(fb.auth);
+    } else {
+      const uid = localStorage.getItem("clinic_guest_id") || crypto.randomUUID();
+      localStorage.setItem("clinic_guest_id",uid);
+      localStorage.setItem(sessionKey,JSON.stringify({uid,role:"patient",guest:true}));
+    }
+    return current();
+  }
+  return {signIn,current,logout,guest};
 })();
