@@ -76,3 +76,4 @@ byId("lookupForm").onsubmit = e => { e.preventDefault(); selectedToken = byId("t
 window.addEventListener("storage",refresh);
 window.addEventListener("clinic_queue_updated",renderLookup);
 refresh();
+window.addEventListener("clinic_language_changed",render);
