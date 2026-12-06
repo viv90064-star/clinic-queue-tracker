@@ -4,10 +4,17 @@
  * 
  * Purpose:
  * Enforces Receptionist-only authentication on reception.html.
- * Blocks unauthenticated users and rejects Patient accounts behind Access Denied.
+ * Supports 11 Indian regional languages via window.I18n.
  * Displays current token, next token, waiting tokens list.
  * Advances queue when "Call Patient" or "Update Queue" is triggered.
  */
+
+function recT(key, params) {
+  if (typeof window !== "undefined" && window.I18n) {
+    return window.I18n.t(key, params);
+  }
+  return key;
+}
 
 // 1. DOM Elements
 const authModal = document.getElementById("authModal");
@@ -36,35 +43,28 @@ const resetDemoBtn = document.getElementById("resetDemoBtn");
 // 2. Authentication State Management
 let currentStaffUser = null;
 
-/**
- * Updates UI based on staff login state & enforces Receptionist-only role.
- * @param {object|null} user 
- */
 function handleAuthChange(user) {
   currentStaffUser = user;
 
   if (!user) {
-    // Not Authenticated: Lock dashboard behind staff login modal
     authModal.classList.add("visible");
     if (receptionAccessDeniedModal) receptionAccessDeniedModal.classList.remove("visible");
-    staffUserEmail.textContent = "Not logged in";
+    staffUserEmail.textContent = recT("not_logged_in");
     signOutBtn.style.display = "none";
     return;
   }
 
   if (user.role !== "receptionist") {
-    // Patient account attempted to open reception.html -> Show Access Denied
     authModal.classList.remove("visible");
     if (receptionAccessDeniedModal) {
-      recDeniedDesc.textContent = `You are currently signed in as a Patient (${user.email}). Patient accounts are restricted from viewing or modifying the Receptionist Dashboard.`;
+      recDeniedDesc.textContent = recT("denied_desc_reception", { email: user.email });
       receptionAccessDeniedModal.classList.add("visible");
     }
-    staffUserEmail.textContent = "Restricted (Patient)";
+    staffUserEmail.textContent = recT("denied_title_reception");
     signOutBtn.style.display = "none";
     return;
   }
 
-  // Authorized Receptionist: Unlock dashboard
   authModal.classList.remove("visible");
   if (receptionAccessDeniedModal) receptionAccessDeniedModal.classList.remove("visible");
   staffUserEmail.textContent = user.email;
@@ -72,11 +72,6 @@ function handleAuthChange(user) {
   renderDashboard();
 }
 
-/**
- * Displays a temporary status feedback alert on the dashboard.
- * @param {string} message 
- * @param {"success"|"error"} [type="success"]
- */
 function showDashboardAlert(message, type = "success") {
   receptionAlert.textContent = message;
   receptionAlert.className = `alert-box visible ${type === "success" ? "status-pill calling" : "alert-error"}`;
@@ -85,37 +80,31 @@ function showDashboardAlert(message, type = "success") {
   }, 4000);
 }
 
-/**
- * Renders the dashboard metrics and table from QueueService.
- */
 function renderDashboard() {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
 
   const state = window.QueueService.getQueueState();
 
-  // 1. Update 3 Top Metric Cards (Sketch 3)
   rcCurrentToken.textContent = state.current_token || "---";
-  rcNextToken.textContent = state.next_token || "None";
+  rcNextToken.textContent = (!state.next_token || state.next_token === "None") ? recT("value_none") : state.next_token;
   rcTotalWaiting.textContent = String(state.total_waiting).padStart(2, "0");
-  rcWaitingBadge.textContent = `${state.total_waiting} waiting`;
+  rcWaitingBadge.textContent = recT("waiting_count_badge", { count: state.total_waiting });
 
-  // 2. Update Patient Queue Table
   queueTableBody.innerHTML = "";
 
-  const waitingTokens = state.tokens.filter(t => t.status === "waiting");
+  const waitingTokens = state.tokens.filter(tItem => tItem.status === "waiting");
 
   if (waitingTokens.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
       <td colspan="3" style="text-align: center; color: #64748b; padding: 24px;">
-        🎉 All registered patients for today have been served.
+        ${recT("empty_queue_msg")}
       </td>
     `;
     queueTableBody.appendChild(emptyRow);
     return;
   }
 
-  // Populate table rows matching wireframe Sketch 3
   waitingTokens.forEach((token) => {
     const isNext = token.token_id === state.next_token;
     const row = document.createElement("tr");
@@ -126,12 +115,12 @@ function renderDashboard() {
       <td>
         <span class="status-pill ${isNext ? "next" : "waiting"}" style="margin-top: 0;">
           <span class="status-dot"></span>
-          ${isNext ? "Next in line" : "Waiting"}
+          ${isNext ? recT("status_next_in_line") : recT("status_waiting")}
         </span>
       </td>
       <td style="text-align: right;">
         <button type="button" class="btn-call-patient" data-token="${token.token_id}">
-          <span>Call Patient</span>
+          <span>${recT("btn_call_patient")}</span>
           <span aria-hidden="true">→</span>
         </button>
       </td>
@@ -140,9 +129,7 @@ function renderDashboard() {
   });
 }
 
-// 3. Event Listeners & Actions
-
-// Login form submission
+// 3. Event Listeners
 staffLoginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   authErrorAlert.textContent = "";
@@ -152,7 +139,7 @@ staffLoginForm.addEventListener("submit", async (e) => {
   const password = staffPasswordInput.value.trim();
 
   if (!email || !password) {
-    authErrorAlert.textContent = "Please enter both staff email and password.";
+    authErrorAlert.textContent = recT("err_enter_staff_creds");
     authErrorAlert.classList.add("visible");
     return;
   }
@@ -161,19 +148,17 @@ staffLoginForm.addEventListener("submit", async (e) => {
     const result = await window.FirebaseBridge.loginReceptionist(email, password);
     handleAuthChange(result.user);
   } catch (err) {
-    authErrorAlert.textContent = err.message || "Authentication failed.";
+    authErrorAlert.textContent = err.i18nKey ? recT(err.i18nKey) : (err.message || recT("err_invalid_staff"));
     authErrorAlert.classList.add("visible");
   }
 });
 
-// Quick-fill demo credentials
 autofillDemoBtn.addEventListener("click", () => {
   staffEmailInput.value = "reception@clinic.com";
   staffPasswordInput.value = "clinic123";
   authErrorAlert.classList.remove("visible");
 });
 
-// Sign out buttons
 signOutBtn.addEventListener("click", async () => {
   await window.FirebaseBridge.logout();
 });
@@ -184,7 +169,6 @@ if (recDeniedSignOutBtn) {
   });
 }
 
-// Table delegate: "Call Patient →" button clicks
 queueTableBody.addEventListener("click", (e) => {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   const callBtn = e.target.closest(".btn-call-patient");
@@ -195,44 +179,49 @@ queueTableBody.addEventListener("click", (e) => {
 
   const result = window.QueueService.callPatient(tokenId);
   if (result.success) {
-    showDashboardAlert(`📢 Now calling Token #${result.calledToken}. Next in line is Token #${result.nextToken}.`);
+    showDashboardAlert(recT("alert_calling_token", { token: result.calledToken }));
     renderDashboard();
   } else {
     showDashboardAlert(result.error, "error");
   }
 });
 
-// Bottom bar: "Update Queue" button
 updateQueueBtn.addEventListener("click", () => {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   const result = window.QueueService.callPatient();
   if (result.success) {
-    showDashboardAlert(`📢 Queue updated! Now calling Token #${result.calledToken}.`);
+    showDashboardAlert(recT("alert_calling_token", { token: result.calledToken }));
     renderDashboard();
   } else {
-    showDashboardAlert(result.error || "No waiting patients to call.", "error");
+    showDashboardAlert(result.error, "error");
   }
 });
 
-// Reset demo queue button
 resetDemoBtn.addEventListener("click", () => {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
-  if (confirm("Reset queue back to initial demo state (Token 021 calling, 022-025 waiting)?")) {
+  if (confirm(recT("confirm_reset_demo"))) {
     window.QueueService.resetQueueState();
-    showDashboardAlert("🔄 Demo queue state reset successfully.");
+    showDashboardAlert(recT("alert_reset_demo"));
     renderDashboard();
   }
 });
 
-// Cross-tab sync: Listen for queue updates
 window.addEventListener("storage", (e) => {
   if (e.key === "clinic_queue_state" && currentStaffUser && currentStaffUser.role === "receptionist") {
     renderDashboard();
   }
 });
 
-// Initialize on page load
 document.addEventListener("DOMContentLoaded", async () => {
-  await window.FirebaseBridge.initializeFirebase();
-  window.FirebaseBridge.observeAuthState(handleAuthChange);
+  if (window.I18n) {
+    window.I18n.initLanguageControls();
+    window.I18n.onLanguageChange(() => {
+      handleAuthChange(currentStaffUser);
+    });
+  }
+
+  if (window.FirebaseBridge) {
+    await window.FirebaseBridge.initializeFirebase();
+    window.FirebaseBridge.observeAuthState(handleAuthChange);
+  }
 });

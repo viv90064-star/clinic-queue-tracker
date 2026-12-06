@@ -6,15 +6,20 @@
  * Enforces strict role-based authentication and separation between:
  *  - Patient Login -> Patient Desk ONLY (Token Lookup, Queue Status, Turn Approaching)
  *  - Receptionist Login -> Receptionist Desk ONLY (Metrics, Patient Table, Call Controls)
- * 
- * Unauthenticated visitors see ONLY the Login Gateway.
- * Logged-in patients cannot view or access Receptionist pages.
- * Logged-in receptionists cannot view or access Patient Desk pages without logging out.
+ * Supports 11 Indian regional languages via window.I18n with instant full-site switching.
  */
 
 // 1. Constants
 const VALID_SAMPLE_TOKENS = ["021", "022", "023", "024", "025"];
 const DEFAULT_DEMO_TOKEN = "025";
+
+// Translation shortcut with safe fallback
+function t(key, params) {
+  if (typeof window !== "undefined" && window.I18n) {
+    return window.I18n.t(key, params);
+  }
+  return key;
+}
 
 // 2. DOM Elements
 const unifiedWrapper = document.getElementById("unifiedWrapper");
@@ -90,6 +95,8 @@ const refreshBtn = document.getElementById("refreshBtn");
 // Turn Approaching Modal
 const turnApproachingModal = document.getElementById("turnApproachingModal");
 const closeTurnStatusBtn = document.getElementById("closeTurnStatusBtn");
+const approachingViewTitle = document.getElementById("approachingViewTitle");
+const approachingViewDesc = document.getElementById("approachingViewDesc");
 const approachingTokenDisplay = document.getElementById("approachingTokenDisplay");
 const approachingRoomDisplay = document.getElementById("approachingRoomDisplay");
 
@@ -115,6 +122,7 @@ const deniedSignOutBtn = document.getElementById("deniedSignOutBtn");
 let currentUser = null;
 let currentActiveToken = null;
 let activeLoginFormTab = "patient"; // "patient" | "reception"
+let currentDeniedTargetRole = null;
 
 // ==========================================================================
 // 4. Login Gateway Tab Switching (Before Login ONLY)
@@ -160,7 +168,7 @@ function updateLiveHeaderTicker() {
   if (!headerLiveTicker) return;
 
   if (!currentUser) {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> Queue System Online`;
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("system_online")}`;
     return;
   }
 
@@ -169,9 +177,23 @@ function updateLiveHeaderTicker() {
   const waiting = state.total_waiting;
 
   if (currentUser.role === "patient") {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> Patient View • Now Serving #${current}`;
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("patient_view_ticker", { token: current })}`;
   } else {
-    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> Serving #${current} • ${waiting} waiting`;
+    headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> ${t("staff_view_ticker", { token: current, waiting })}`;
+  }
+}
+
+function updateTopbarRoleLabels(user) {
+  if (!user) return;
+  if (user.role === "patient") {
+    topbarRoleBadge.className = "session-role-badge patient-role";
+    topbarRoleBadge.textContent = t("patient_badge_prefix", { email: user.email });
+    if (patientDeskAccountTag) {
+      patientDeskAccountTag.textContent = t("patient_signed_in_tag", { email: user.email });
+    }
+  } else if (user.role === "receptionist") {
+    topbarRoleBadge.className = "session-role-badge staff-role";
+    topbarRoleBadge.textContent = t("staff_badge_prefix", { email: user.email });
   }
 }
 
@@ -179,41 +201,42 @@ function renderRoleFilteredFooter(user) {
   if (!footerLinksContainer) return;
 
   const baseLinks = `
-    <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" title="View final project submission report">📄 Final Submission Report (HTML)</a>
-    <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" title="View GitHub repository">🐙 GitHub Repository</a>
+    <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank">${t("footer_report")}</a>
+    <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer">${t("footer_github")}</a>
   `;
 
   if (!user) {
     footerLinksContainer.innerHTML = `
-      <span style="font-weight: 600; color: #475569;">🔒 Sign in above as a Patient or Receptionist</span>
+      <span style="font-weight: 600; color: #475569;">${t("footer_signin_prompt")}</span>
       ${baseLinks}
     `;
   } else if (user.role === "patient") {
     footerLinksContainer.innerHTML = `
-      <a href="queue-status.html?token=${encodeURIComponent(currentActiveToken || DEFAULT_DEMO_TOKEN)}" title="Direct Patient Queue Status screen">📱 Standalone Patient Status View</a>
+      <a href="queue-status.html?token=${encodeURIComponent(currentActiveToken || DEFAULT_DEMO_TOKEN)}">${t("footer_standalone_patient")}</a>
       ${baseLinks}
     `;
   } else if (user.role === "receptionist") {
     footerLinksContainer.innerHTML = `
-      <a href="reception.html" title="Direct Receptionist Control screen">🖥️ Standalone Reception Dashboard</a>
+      <a href="reception.html">${t("footer_standalone_reception")}</a>
       ${baseLinks}
     `;
   }
 }
 
 function showAccessDenied(user, attemptedRole) {
+  currentDeniedTargetRole = attemptedRole;
   hideAllSections();
   unifiedWrapper.classList.remove("reception-expanded");
   accessDeniedSection.classList.add("active-view");
 
   if (attemptedRole === "reception") {
-    accessDeniedTitle.textContent = "Access Denied — Receptionist Desk Only";
-    accessDeniedDesc.textContent = `You are currently signed in as a Patient (${user.email}). Patient accounts can only access the Patient Desk and are restricted from viewing or modifying the Receptionist Dashboard.`;
-    returnToAuthorizedDeskBtn.textContent = "← Return to My Patient Desk";
+    accessDeniedTitle.textContent = t("denied_title_reception");
+    accessDeniedDesc.textContent = t("denied_desc_reception", { email: user.email });
+    returnToAuthorizedDeskBtn.textContent = t("denied_btn_return_patient");
   } else {
-    accessDeniedTitle.textContent = "Access Denied — Patient Desk Only";
-    accessDeniedDesc.textContent = `You are currently signed in as Clinic Reception Staff (${user.email}). The Patient Desk is reserved exclusively for Patient accounts. Log out first if you want to sign in as a patient.`;
-    returnToAuthorizedDeskBtn.textContent = "← Return to Receptionist Desk";
+    accessDeniedTitle.textContent = t("denied_title_patient");
+    accessDeniedDesc.textContent = t("denied_desc_patient", { email: user.email });
+    returnToAuthorizedDeskBtn.textContent = t("denied_btn_return_reception");
   }
 }
 
@@ -226,6 +249,7 @@ function clearRouteQueryParams() {
 
 function handleAuthChange(user) {
   currentUser = user;
+  currentDeniedTargetRole = null;
   hideAllSections();
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -240,7 +264,6 @@ function handleAuthChange(user) {
     topbarGuestLabel.style.display = "block";
     topbarSessionBar.style.display = "none";
 
-    // Pre-select login tab if URL explicitly requested one
     if (requestedTab === "reception" || hash === "#reception") {
       switchLoginFormTab("reception");
     } else {
@@ -256,12 +279,9 @@ function handleAuthChange(user) {
   // LOGGED IN: Show topbar session badge & Log Out button
   topbarGuestLabel.style.display = "none";
   topbarSessionBar.style.display = "flex";
+  updateTopbarRoleLabels(user);
 
   if (user.role === "patient") {
-    topbarRoleBadge.className = "session-role-badge patient-role";
-    topbarRoleBadge.textContent = `👤 Patient: ${user.email}`;
-
-    // Check if patient tried to access Reception route directly via URL
     if (requestedTab === "reception" || hash === "#reception") {
       showAccessDenied(user, "reception");
       updateLiveHeaderTicker();
@@ -269,14 +289,9 @@ function handleAuthChange(user) {
       return;
     }
 
-    // Unlock Patient Desk ONLY
     unifiedWrapper.classList.remove("reception-expanded");
     patientViewSection.classList.add("active-view");
-    if (patientDeskAccountTag) {
-      patientDeskAccountTag.textContent = `• Signed in: ${user.email}`;
-    }
 
-    // Check if token should auto-load
     const savedToken = sessionStorage.getItem("clinic_current_token");
     const targetToken = requestedToken
       ? normalizeToken(requestedToken)
@@ -288,10 +303,6 @@ function handleAuthChange(user) {
       showPatientLookupView();
     }
   } else if (user.role === "receptionist") {
-    topbarRoleBadge.className = "session-role-badge staff-role";
-    topbarRoleBadge.textContent = `👩‍💼 Staff: ${user.email}`;
-
-    // Check if receptionist tried to access Patient route directly via URL
     if (requestedTab === "patient" || hash === "#patient" || requestedToken) {
       showAccessDenied(user, "patient");
       updateLiveHeaderTicker();
@@ -299,7 +310,6 @@ function handleAuthChange(user) {
       return;
     }
 
-    // Unlock Receptionist Desk ONLY
     unifiedWrapper.classList.add("reception-expanded");
     receptionViewSection.classList.add("active-view");
     staffUserEmail.textContent = user.email;
@@ -363,16 +373,16 @@ function renderPatientProgressBar(activeStep, isCalling) {
   });
 
   if (isCalling) {
-    progressStatusText.textContent = "Your turn now!";
+    progressStatusText.textContent = t("progress_now");
     progressStatusText.style.color = "#166534";
   } else if (activeStep >= 4) {
-    progressStatusText.textContent = "Almost there!";
+    progressStatusText.textContent = t("progress_almost");
     progressStatusText.style.color = "#d97706";
   } else if (activeStep >= 2) {
-    progressStatusText.textContent = "Moving forward";
+    progressStatusText.textContent = t("progress_moving");
     progressStatusText.style.color = "#2563eb";
   } else {
-    progressStatusText.textContent = "You're in line";
+    progressStatusText.textContent = t("progress_in_line");
     progressStatusText.style.color = "#64748b";
   }
 }
@@ -383,7 +393,7 @@ function renderPatientStatus() {
   const info = window.QueueService.getTokenQueueInfo(currentActiveToken);
 
   if (!info) {
-    showPatientError(`Token #${currentActiveToken} could not be found in today's active clinic queue.`);
+    showPatientError(t("invalid_token_missing", { token: currentActiveToken }));
     showPatientLookupView();
     return;
   }
@@ -408,22 +418,35 @@ function renderPatientStatus() {
 
   renderPatientProgressBar(info.progressStep, info.status === "calling");
 
+  const tokenHtml = `<strong id="approachingTokenDisplay" style="font-family: var(--font-mono); font-size: 1.25rem;">${info.tokenId}</strong>`;
+  const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
+
   if (info.isYourTurn) {
     inlineTurnAlert.className = "inline-turn-alert visible calling";
     turnAlertIcon.textContent = "🎉";
-    turnAlertTitle.textContent = "Now Being Called!";
-    turnAlertMsg.textContent = `Token #${info.tokenId}: Please proceed immediately to Consultation ${info.room}.`;
+    turnAlertTitle.textContent = t("alert_now_title");
+    turnAlertMsg.textContent = t("alert_now_msg", { token: info.tokenId, room: info.room });
+
+    if (approachingViewTitle) approachingViewTitle.textContent = t("modal_now_title");
+    if (approachingViewDesc) approachingViewDesc.innerHTML = t("modal_now_desc_html", { tokenHtml });
+    if (viewTurnSpan) viewTurnSpan.textContent = t("btn_proceed_room");
   } else if (info.isTurnApproaching) {
     inlineTurnAlert.className = "inline-turn-alert visible";
     turnAlertIcon.textContent = "🔔";
-    turnAlertTitle.textContent = "Your turn is approaching!";
-    turnAlertMsg.textContent = `You are next in line. Please stay near Consultation ${info.room}.`;
+    turnAlertTitle.textContent = t("alert_approaching_title");
+    turnAlertMsg.textContent = t("alert_approaching_msg", { room: info.room });
+
+    if (approachingViewTitle) approachingViewTitle.textContent = t("alert_approaching_title");
+    if (approachingViewDesc) approachingViewDesc.innerHTML = t("approaching_desc_html", { tokenHtml });
+    if (viewTurnSpan) viewTurnSpan.textContent = t("btn_view_turn");
   } else {
     inlineTurnAlert.className = "inline-turn-alert";
+    if (approachingViewTitle) approachingViewTitle.textContent = t("modal_waiting_title");
+    if (approachingViewDesc) approachingViewDesc.innerHTML = t("modal_waiting_desc_html", { tokenHtml, ahead: info.patientsAheadDisplay });
+    if (viewTurnSpan) viewTurnSpan.textContent = t("btn_view_turn");
   }
 
-  if (approachingTokenDisplay) approachingTokenDisplay.textContent = info.tokenId;
-  if (approachingRoomDisplay) approachingRoomDisplay.textContent = `Consultation ${info.room}`;
+  if (approachingRoomDisplay) approachingRoomDisplay.textContent = t("consultation_room_label", { room: info.room });
 }
 
 function handleTokenSubmit(event) {
@@ -431,24 +454,24 @@ function handleTokenSubmit(event) {
   clearPatientError();
 
   if (!currentUser || currentUser.role !== "patient") {
-    showPatientError("Please sign in as a patient first.");
+    showPatientError(t("err_patient_required"));
     return;
   }
 
   const normalized = normalizeToken(tokenInput.value);
 
   if (!normalized) {
-    showPatientError("Please enter your token number from your registration slip.");
+    showPatientError(t("err_token_empty"));
     return;
   }
 
   if (!/^\d+$/.test(normalized)) {
-    showPatientError("Token numbers must only contain digits (e.g. 025).");
+    showPatientError(t("err_token_digits"));
     return;
   }
 
   if (!VALID_SAMPLE_TOKENS.includes(normalized)) {
-    showPatientError(`Token #${normalized} was not found. Today's pilot queue: 021, 022, 023, 024, 025.`);
+    showPatientError(t("err_token_not_found_pilot", { token: normalized }));
     return;
   }
 
@@ -472,18 +495,18 @@ function renderReceptionDashboard() {
   const state = window.QueueService.getQueueState();
 
   rcCurrentToken.textContent = state.current_token || "---";
-  rcNextToken.textContent = state.next_token || "None";
+  rcNextToken.textContent = (!state.next_token || state.next_token === "None") ? t("value_none") : state.next_token;
   rcTotalWaiting.textContent = String(state.total_waiting).padStart(2, "0");
-  rcWaitingBadge.textContent = `${state.total_waiting} waiting`;
+  rcWaitingBadge.textContent = t("waiting_count_badge", { count: state.total_waiting });
 
   queueTableBody.innerHTML = "";
-  const waitingTokens = state.tokens.filter(t => t.status === "waiting");
+  const waitingTokens = state.tokens.filter(tItem => tItem.status === "waiting");
 
   if (waitingTokens.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
       <td colspan="3" style="text-align: center; color: #64748b; padding: 24px;">
-        🎉 All registered patients for today have been served.
+        ${t("empty_queue_msg")}
       </td>
     `;
     queueTableBody.appendChild(emptyRow);
@@ -501,7 +524,7 @@ function renderReceptionDashboard() {
       <td>
         <span class="status-pill ${isNext ? "next" : "waiting"}" style="margin-top: 0;">
           <span class="status-dot"></span>
-          ${isNext ? "Next in line" : "Waiting"}
+          ${isNext ? t("status_next_in_line") : t("status_waiting")}
         </span>
       </td>
       <td class="col-action">
@@ -509,9 +532,8 @@ function renderReceptionDashboard() {
           type="button" 
           class="btn-call-patient" 
           data-token="${token.token_id}"
-          title="Call token ${token.token_id} into ${state.doctor_room || "Room 1"}"
         >
-          Call Patient →
+          ${t("btn_call_patient")} →
         </button>
       </td>
     `;
@@ -532,11 +554,11 @@ function callTokenAndSync(tokenId) {
 
   const result = window.QueueService.callPatient(tokenId);
   if (result.success) {
-    showReceptionAlert(`Calling Token ${result.calledToken} in Consultation Room 1.`);
+    showReceptionAlert(t("alert_calling_token", { token: result.calledToken }));
     renderReceptionDashboard();
     updateLiveHeaderTicker();
   } else {
-    showReceptionAlert(result.error || "Failed to call patient.", "error");
+    showReceptionAlert(result.error, "error");
   }
 }
 
@@ -552,22 +574,22 @@ async function handlePatientLogin(event) {
   const password = patientLoginPasswordInput.value.trim();
 
   if (!identifier || !password) {
-    patientAuthErrorAlert.textContent = "Please enter both your patient email/token ID and passcode.";
+    patientAuthErrorAlert.textContent = t("err_enter_patient_creds");
     patientAuthErrorAlert.classList.add("visible");
     return;
   }
 
   try {
-    patientLoginSubmitBtn.innerHTML = "<span>Signing In...</span>";
+    patientLoginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     patientLoginSubmitBtn.disabled = true;
 
     clearRouteQueryParams();
     await window.FirebaseBridge.loginPatient(identifier, password);
   } catch (err) {
-    patientAuthErrorAlert.textContent = err.message || "Failed to sign in as patient.";
+    patientAuthErrorAlert.textContent = err.i18nKey ? t(err.i18nKey) : (err.message || t("err_invalid_patient"));
     patientAuthErrorAlert.classList.add("visible");
   } finally {
-    patientLoginSubmitBtn.innerHTML = '<span>Sign In to Patient Desk</span><span class="btn-arrow" aria-hidden="true">→</span>';
+    patientLoginSubmitBtn.innerHTML = `<span data-i18n="btn_patient_signin">${t("btn_patient_signin")}</span><span class="btn-arrow" aria-hidden="true">→</span>`;
     patientLoginSubmitBtn.disabled = false;
   }
 }
@@ -581,23 +603,23 @@ async function handleStaffLogin(event) {
   const password = staffPasswordInput.value.trim();
 
   if (!email || !password) {
-    authErrorAlert.textContent = "Please enter both staff email and password.";
+    authErrorAlert.textContent = t("err_enter_staff_creds");
     authErrorAlert.classList.add("visible");
     return;
   }
 
   try {
-    loginSubmitBtn.innerHTML = "<span>Signing In...</span>";
+    loginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     loginSubmitBtn.disabled = true;
 
     clearRouteQueryParams();
     const result = await window.FirebaseBridge.loginReceptionist(email, password);
-    showReceptionAlert(`Welcome, ${result.user.email}! Queue dashboard ready.`);
+    showReceptionAlert(t("alert_welcome_staff", { email: result.user.email }));
   } catch (err) {
-    authErrorAlert.textContent = err.message || "Failed to sign in. Please verify credentials.";
+    authErrorAlert.textContent = err.i18nKey ? t(err.i18nKey) : (err.message || t("err_invalid_staff"));
     authErrorAlert.classList.add("visible");
   } finally {
-    loginSubmitBtn.innerHTML = '<span>Sign In to Receptionist Desk</span><span class="btn-arrow" aria-hidden="true">→</span>';
+    loginSubmitBtn.innerHTML = `<span data-i18n="btn_staff_signin">${t("btn_staff_signin")}</span><span class="btn-arrow" aria-hidden="true">→</span>`;
     loginSubmitBtn.disabled = false;
   }
 }
@@ -615,9 +637,32 @@ async function handleGlobalLogout() {
 }
 
 // ==========================================================================
-// 9. Event Wiring & Initialization
+// 9. Language Re-Render Hook & Initialization
 // ==========================================================================
+function refreshDynamicViewsForLanguage() {
+  updateLiveHeaderTicker();
+  renderRoleFilteredFooter(currentUser);
+  if (currentUser) {
+    updateTopbarRoleLabels(currentUser);
+    if (currentDeniedTargetRole) {
+      showAccessDenied(currentUser, currentDeniedTargetRole);
+      return;
+    }
+    if (currentUser.role === "patient" && currentActiveToken) {
+      renderPatientStatus();
+    } else if (currentUser.role === "receptionist") {
+      renderReceptionDashboard();
+    }
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  // 0. Initialize Indian Regional Languages Switcher
+  if (window.I18n) {
+    window.I18n.initLanguageControls();
+    window.I18n.onLanguageChange(refreshDynamicViewsForLanguage);
+  }
+
   // 1. Login Form Selector Tabs
   loginRoleTabPatient.addEventListener("click", () => switchLoginFormTab("patient"));
   loginRoleTabReception.addEventListener("click", () => switchLoginFormTab("reception"));
@@ -640,7 +685,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loginSubmitBtn.focus();
   });
 
-  // 4. Logout Listeners (Header, Reception Header, Access Denied Screen)
+  // 4. Logout Listeners
   headerSignOutBtn.addEventListener("click", handleGlobalLogout);
   signOutBtn.addEventListener("click", handleGlobalLogout);
   deniedSignOutBtn.addEventListener("click", handleGlobalLogout);
@@ -669,11 +714,11 @@ document.addEventListener("DOMContentLoaded", () => {
   backToLookupBtn.addEventListener("click", showPatientLookupView);
 
   refreshBtn.addEventListener("click", () => {
-    refreshBtn.innerHTML = "<span>↻ Checking...</span>";
+    refreshBtn.innerHTML = `<span>↻ ${t("btn_checking")}</span>`;
     setTimeout(() => {
       renderPatientStatus();
       updateLiveHeaderTicker();
-      refreshBtn.innerHTML = '<span aria-hidden="true">↻</span> Refresh queue status';
+      refreshBtn.innerHTML = `<span aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${t("btn_refresh_queue")}</span>`;
     }, 250);
   });
 
@@ -692,7 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   resetDemoBtn.addEventListener("click", () => {
     window.QueueService.resetQueueState();
-    showReceptionAlert("Queue reset to initial demo state (021 calling, 022–025 waiting).");
+    showReceptionAlert(t("alert_reset_demo"));
     renderReceptionDashboard();
     updateLiveHeaderTicker();
   });
@@ -720,7 +765,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Detect direct URL hash tampering (e.g. typing #reception while signed in as patient)
+  // Detect direct URL hash tampering
   window.addEventListener("hashchange", () => {
     handleAuthChange(currentUser);
   });

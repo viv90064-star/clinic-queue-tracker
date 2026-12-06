@@ -132,6 +132,19 @@ function resetQueueState() {
   return fresh;
 }
 
+function qsTranslate(key, fallback, params) {
+  if (typeof window !== "undefined" && window.I18n) {
+    return window.I18n.t(key, params);
+  }
+  let out = fallback;
+  if (params) {
+    Object.keys(params).forEach((k) => {
+      out = out.split(`{${k}}`).join(String(params[k]));
+    });
+  }
+  return out;
+}
+
 /**
  * Advances the queue by calling a specific patient token, or the next in line.
  * @param {string} [tokenId] - Optional specific token to call (e.g. "022")
@@ -146,13 +159,19 @@ function callPatient(tokenId) {
     const normalized = tokenId.trim().padStart(3, "0");
     targetToken = state.tokens.find(t => t.token_id === normalized && t.status === "waiting");
     if (!targetToken) {
-      return { success: false, error: `Token #${tokenId} is not waiting in the queue.` };
+      return {
+        success: false,
+        error: qsTranslate("err_token_not_waiting", `Token #${tokenId} is not waiting in the queue.`, { token: tokenId })
+      };
     }
   } else {
     // Call the first waiting token in order
     targetToken = state.tokens.find(t => t.status === "waiting");
     if (!targetToken) {
-      return { success: false, error: "No more waiting patients in today's queue!" };
+      return {
+        success: false,
+        error: qsTranslate("err_no_more_waiting", "No more waiting patients in today's queue!")
+      };
     }
   }
 
@@ -205,22 +224,26 @@ function getTokenQueueInfo(tokenId) {
     return null;
   }
 
+  const roomLabel = (!state.doctor_room || state.doctor_room === "Room 1")
+    ? qsTranslate("room_name", "Room 1")
+    : state.doctor_room;
+
   // 1. If completed
   if (tokenObj.status === "completed") {
     return {
       tokenId: normalizedId,
       status: "completed",
-      statusLabel: "Consultation Completed",
+      statusLabel: qsTranslate("status_completed", "Consultation Completed"),
       patientsAhead: 0,
       patientsAheadDisplay: "00",
-      estimatedWaitText: "Completed",
+      estimatedWaitText: qsTranslate("wait_completed", "Completed"),
       waitMinutesOnly: "0",
-      waitUnit: "mins",
+      waitUnit: qsTranslate("unit_mins", "mins"),
       progressStep: 5,
       isTurnApproaching: false,
       isYourTurn: false,
-      room: state.doctor_room || "Room 1",
-      note: "Your consultation has ended. Thank you for visiting."
+      room: roomLabel,
+      note: qsTranslate("status_completed", "Consultation Completed")
     };
   }
 
@@ -231,17 +254,17 @@ function getTokenQueueInfo(tokenId) {
     return {
       tokenId: normalizedId,
       status: "calling",
-      statusLabel: "Now Being Called",
+      statusLabel: qsTranslate("status_calling", "Now Being Called"),
       patientsAhead: 0,
       patientsAheadDisplay: "00",
-      estimatedWaitText: "Now (Your Turn!)",
+      estimatedWaitText: qsTranslate("wait_now", "Now (Your Turn!)"),
       waitMinutesOnly: "0",
-      waitUnit: "mins",
+      waitUnit: qsTranslate("unit_mins", "mins"),
       progressStep: 5,
       isTurnApproaching: true,
       isYourTurn: true,
-      room: state.doctor_room || "Room 1",
-      note: "It's your turn! Please proceed to Consultation Room 1 now."
+      room: roomLabel,
+      note: qsTranslate("alert_now_msg", `Token #${normalizedId}: Please proceed immediately to Consultation ${roomLabel}.`, { token: normalizedId, room: roomLabel })
     };
   }
 
@@ -262,30 +285,30 @@ function getTokenQueueInfo(tokenId) {
   // 4. Calculate estimated waiting-time range (5 to 7.5 mins per consultation)
   let estimatedWaitText = "";
   let waitMinutesOnly = "";
-  let waitUnit = "minutes";
+  const waitUnit = qsTranslate("unit_minutes", "minutes");
   let progressStep = 1;
 
   if (totalPatientsAhead === 0) {
-    estimatedWaitText = "Next in line (< 5 mins)";
+    estimatedWaitText = qsTranslate("wait_next_lt5", "Next in line (< 5 mins)");
     waitMinutesOnly = "< 5";
     progressStep = 4;
   } else if (totalPatientsAhead === 1) {
-    estimatedWaitText = "5–10 minutes";
+    estimatedWaitText = qsTranslate("wait_range_mins", "5–10 minutes", { min: 5, max: 10 });
     waitMinutesOnly = "5–10";
     progressStep = 4;
   } else if (totalPatientsAhead === 2) {
-    estimatedWaitText = "10–15 minutes";
+    estimatedWaitText = qsTranslate("wait_range_mins", "10–15 minutes", { min: 10, max: 15 });
     waitMinutesOnly = "10–15";
     progressStep = 3;
   } else if (totalPatientsAhead === 3) {
-    estimatedWaitText = "15–20 minutes";
+    estimatedWaitText = qsTranslate("wait_range_mins", "15–20 minutes", { min: 15, max: 20 });
     waitMinutesOnly = "15–20";
     progressStep = 2;
   } else {
     // 4 or more patients ahead (e.g. 4 ahead -> 20-30 mins)
     const minWait = totalPatientsAhead * 5;
     const maxWait = Math.round((totalPatientsAhead * 7.5) / 5) * 5;
-    estimatedWaitText = `${minWait}–${maxWait} minutes`;
+    estimatedWaitText = qsTranslate("wait_range_mins", `${minWait}–${maxWait} minutes`, { min: minWait, max: maxWait });
     waitMinutesOnly = `${minWait}–${maxWait}`;
     progressStep = 1;
   }
@@ -298,7 +321,7 @@ function getTokenQueueInfo(tokenId) {
   return {
     tokenId: normalizedId,
     status: tokenObj.status,
-    statusLabel: "Waiting",
+    statusLabel: qsTranslate("status_waiting", "Waiting"),
     patientsAhead: totalPatientsAhead,
     patientsAheadDisplay: patientsAheadDisplay,
     estimatedWaitText: estimatedWaitText,
@@ -307,10 +330,10 @@ function getTokenQueueInfo(tokenId) {
     progressStep: progressStep,
     isTurnApproaching: isTurnApproaching,
     isYourTurn: false,
-    room: state.doctor_room || "Room 1",
+    room: roomLabel,
     note: isTurnApproaching
-      ? "Your turn is approaching! Please stay near Consultation Room 1."
-      : "You're registered. We'll take it from here."
+      ? qsTranslate("alert_approaching_msg", `You are next in line. Please stay near Consultation ${roomLabel}.`, { room: roomLabel })
+      : qsTranslate("status_sub_registered", "You're registered. We'll take it from here.")
   };
 }
 

@@ -4,9 +4,16 @@
  * 
  * Purpose:
  * Enforces Patient-only authentication, reads patient token from URL/session,
- * queries QueueService, renders live metrics, displays inline and full Turn
- * Approaching messages, and synchronizes automatically on queue updates.
+ * queries QueueService, renders live metrics in the user's selected Indian language,
+ * displays Turn Approaching alerts, and syncs live updates.
  */
+
+function qsT(key, params) {
+  if (typeof window !== "undefined" && window.I18n) {
+    return window.I18n.t(key, params);
+  }
+  return key;
+}
 
 // 1. DOM Elements
 const patientTopbarSession = document.getElementById("patientTopbarSession");
@@ -61,10 +68,6 @@ const refreshBtn = document.getElementById("refreshBtn");
 let currentPatientUser = null;
 let currentTokenId = null;
 
-/**
- * Extracts the active token number from URL params, sessionStorage, or account default.
- * @returns {string|null}
- */
 function getActiveTokenId() {
   const params = new URLSearchParams(window.location.search);
   const tokenFromUrl = params.get("token");
@@ -81,11 +84,6 @@ function getActiveTokenId() {
   return null;
 }
 
-/**
- * Renders the 5-segment visual progress bar.
- * @param {number} activeStep - 1 through 5
- * @param {boolean} isCalling - Whether currently calling
- */
 function renderProgressBar(activeStep, isCalling) {
   progressSegments.forEach((seg, index) => {
     if (index < activeStep) {
@@ -96,33 +94,26 @@ function renderProgressBar(activeStep, isCalling) {
   });
 
   if (isCalling) {
-    progressStatusText.textContent = "Your turn now!";
+    progressStatusText.textContent = qsT("progress_now");
     progressStatusText.style.color = "#166534";
   } else if (activeStep >= 4) {
-    progressStatusText.textContent = "Almost there!";
+    progressStatusText.textContent = qsT("progress_almost");
     progressStatusText.style.color = "#d97706";
   } else if (activeStep >= 2) {
-    progressStatusText.textContent = "Moving forward";
+    progressStatusText.textContent = qsT("progress_moving");
     progressStatusText.style.color = "#2563eb";
   } else {
-    progressStatusText.textContent = "You're in line";
+    progressStatusText.textContent = qsT("progress_in_line");
     progressStatusText.style.color = "#64748b";
   }
 }
 
-/**
- * Displays the invalid token error view.
- * @param {string} message 
- */
 function showInvalidToken(message) {
   queueStatusView.style.display = "none";
   invalidTokenView.classList.add("visible");
   invalidTokenDesc.textContent = message;
 }
 
-/**
- * Main render function: Computes and displays queue status (Patient role verified).
- */
 function renderQueueStatus() {
   if (!currentPatientUser || currentPatientUser.role !== "patient") {
     return;
@@ -131,22 +122,20 @@ function renderQueueStatus() {
   currentTokenId = getActiveTokenId();
 
   if (!currentTokenId) {
-    showInvalidToken("No token number provided. Please enter your token from your clinic registration slip.");
+    showInvalidToken(qsT("invalid_token_no_param"));
     return;
   }
 
   const info = window.QueueService.getTokenQueueInfo(currentTokenId);
 
   if (!info) {
-    showInvalidToken(`Token #${currentTokenId} could not be found in today's active clinic queue. Please check your paper slip or ask at the reception desk.`);
+    showInvalidToken(qsT("invalid_token_missing", { token: currentTokenId }));
     return;
   }
 
-  // Token is valid: Show status view
   queueStatusView.style.display = "block";
   invalidTokenView.classList.remove("visible");
 
-  // 1. Hero Token Card
   tokenNumberDisplay.textContent = info.tokenId;
   tokenStatusText.textContent = info.statusLabel;
 
@@ -158,49 +147,43 @@ function renderQueueStatus() {
     tokenStatusPill.className = "status-pill waiting";
   }
 
-  // 2. Metrics (Patients Ahead & Estimated Waiting Time)
   patientsAheadDisplay.textContent = info.patientsAheadDisplay;
   waitTimeDisplay.textContent = info.waitMinutesOnly;
   waitUnitDisplay.textContent = info.waitUnit;
 
-  // 3. 5-Segment Progress Bar
   renderProgressBar(info.progressStep, info.status === "calling");
 
-  // 4. Simple Turn Approaching Message (Inline Alert)
+  const tokenHtml = `<strong id="approachingTokenDisplay" style="font-family: var(--font-mono); font-size: 1.25rem;">${info.tokenId}</strong>`;
+  const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
+
   if (info.isYourTurn) {
     inlineTurnAlert.className = "inline-turn-alert visible calling";
     turnAlertIcon.textContent = "🎉";
-    turnAlertTitle.textContent = "It's Your Turn Now!";
-    turnAlertMsg.textContent = `Token #${info.tokenId}: Please proceed into Consultation ${info.room} immediately.`;
+    turnAlertTitle.textContent = qsT("alert_now_title");
+    turnAlertMsg.textContent = qsT("alert_now_msg", { token: info.tokenId, room: info.room });
 
-    approachingViewTitle.textContent = "It's Your Turn!";
-    approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is being called right now.`;
-    viewTurnStatusBtn.querySelector("span:first-child").textContent = "Proceed to Room Now";
+    approachingViewTitle.textContent = qsT("modal_now_title");
+    approachingViewDesc.innerHTML = qsT("modal_now_desc_html", { tokenHtml });
+    if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_proceed_room");
   } else if (info.isTurnApproaching) {
     inlineTurnAlert.className = "inline-turn-alert visible";
     turnAlertIcon.textContent = "🔔";
-    turnAlertTitle.textContent = "Your turn is approaching!";
-    turnAlertMsg.textContent = `You are next in line. Please stay near Consultation ${info.room}.`;
+    turnAlertTitle.textContent = qsT("alert_approaching_title");
+    turnAlertMsg.textContent = qsT("alert_approaching_msg", { room: info.room });
 
-    approachingViewTitle.textContent = "Your Turn is Approaching!";
-    approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is next in line. Please stay near the consultation room.`;
-    viewTurnStatusBtn.querySelector("span:first-child").textContent = "View Turn Status";
+    approachingViewTitle.textContent = qsT("alert_approaching_title");
+    approachingViewDesc.innerHTML = qsT("approaching_desc_html", { tokenHtml });
+    if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_view_turn");
   } else {
     inlineTurnAlert.className = "inline-turn-alert";
-    approachingViewTitle.textContent = "Your Turn Status";
-    approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is currently waiting. ${info.patientsAheadDisplay} patients are ahead of you.`;
-    viewTurnStatusBtn.querySelector("span:first-child").textContent = "View Turn Status";
+    approachingViewTitle.textContent = qsT("modal_waiting_title");
+    approachingViewDesc.innerHTML = qsT("modal_waiting_desc_html", { tokenHtml, ahead: info.patientsAheadDisplay });
+    if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_view_turn");
   }
 
-  // Full Screen 4 details
-  approachingTokenDisplay.textContent = info.tokenId;
-  approachingRoomDisplay.textContent = `Consultation ${info.room}`;
+  approachingRoomDisplay.textContent = qsT("consultation_room_label", { room: info.room });
 }
 
-/**
- * Enforces Patient-Only access control on queue-status.html.
- * @param {object|null} user
- */
 function handlePatientPageAuth(user) {
   currentPatientUser = user;
   patientAuthGateView.style.display = "none";
@@ -210,7 +193,6 @@ function handlePatientPageAuth(user) {
   turnApproachingView.classList.remove("visible");
 
   if (!user) {
-    // Unauthenticated: Require Patient Sign In
     patientTopbarSession.style.display = "none";
     patientAuthGateView.style.display = "block";
     return;
@@ -219,21 +201,19 @@ function handlePatientPageAuth(user) {
   patientTopbarSession.style.display = "flex";
 
   if (user.role !== "patient") {
-    // Receptionist tried to open Patient Desk URL -> Block!
     patientTopbarEmail.className = "session-role-badge staff-role";
-    patientTopbarEmail.textContent = `👩‍💼 Staff: ${user.email}`;
-    qsDeniedDesc.textContent = `You are currently signed in as Clinic Reception Staff (${user.email}). The Patient Queue Desk is strictly reserved for Patient accounts. Log out first to sign in as a patient.`;
+    patientTopbarEmail.textContent = qsT("staff_badge_prefix", { email: user.email });
+    qsDeniedDesc.textContent = qsT("denied_desc_patient", { email: user.email });
     patientAccessDeniedView.style.display = "block";
     return;
   }
 
-  // Authorized Patient -> Show Queue Status
   patientTopbarEmail.className = "session-role-badge patient-role";
-  patientTopbarEmail.textContent = `👤 Patient: ${user.email}`;
+  patientTopbarEmail.textContent = qsT("patient_badge_prefix", { email: user.email });
   renderQueueStatus();
 }
 
-// 2. Event Listeners
+// Event Listeners
 if (qsPatientLoginForm) {
   qsPatientLoginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -244,7 +224,7 @@ if (qsPatientLoginForm) {
     const pwd = qsPatientPassword.value.trim();
 
     if (!id || !pwd) {
-      qsPatientAuthError.textContent = "Please enter both patient email/token ID and passcode.";
+      qsPatientAuthError.textContent = qsT("err_enter_patient_creds");
       qsPatientAuthError.classList.add("visible");
       return;
     }
@@ -252,7 +232,7 @@ if (qsPatientLoginForm) {
     try {
       await window.FirebaseBridge.loginPatient(id, pwd);
     } catch (err) {
-      qsPatientAuthError.textContent = err.message || "Patient sign in failed.";
+      qsPatientAuthError.textContent = err.i18nKey ? qsT(err.i18nKey) : (err.message || qsT("err_invalid_patient"));
       qsPatientAuthError.classList.add("visible");
     }
   });
@@ -278,26 +258,22 @@ if (qsDeniedSignOutBtn) {
   });
 }
 
-// Open Turn Approaching screen (Screen 4)
 viewTurnStatusBtn.addEventListener("click", () => {
   turnApproachingView.classList.add("visible");
 });
 
-// Close Turn Approaching screen
 closeTurnStatusBtn.addEventListener("click", () => {
   turnApproachingView.classList.remove("visible");
 });
 
-// Manual refresh button
 refreshBtn.addEventListener("click", () => {
-  refreshBtn.innerHTML = "<span>↻ Checking...</span>";
+  refreshBtn.innerHTML = `<span>↻ ${qsT("btn_checking")}</span>`;
   setTimeout(() => {
     renderQueueStatus();
-    refreshBtn.innerHTML = '<span aria-hidden="true">↻</span> Refresh queue status';
+    refreshBtn.innerHTML = `<span aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${qsT("btn_refresh_queue")}</span>`;
   }, 250);
 });
 
-// Real-time synchronization
 window.addEventListener("storage", (event) => {
   if (event.key === "clinic_queue_state") {
     renderQueueStatus();
@@ -308,8 +284,14 @@ window.addEventListener("clinic_queue_updated", () => {
   renderQueueStatus();
 });
 
-// Initial load
 document.addEventListener("DOMContentLoaded", async () => {
+  if (window.I18n) {
+    window.I18n.initLanguageControls();
+    window.I18n.onLanguageChange(() => {
+      handlePatientPageAuth(currentPatientUser);
+    });
+  }
+
   if (window.FirebaseBridge) {
     await window.FirebaseBridge.initializeFirebase();
     window.FirebaseBridge.observeAuthState(handlePatientPageAuth);

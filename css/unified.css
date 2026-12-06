@@ -97,6 +97,49 @@ body.unified-page {
   100% { transform: scale(0.95); opacity: 0.8; }
 }
 
+/* Topbar Right Controls & Regional Language Switcher */
+.topbar-right-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lang-switcher-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #0b1120;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 3px 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lang-switcher-box:hover,
+.lang-switcher-box:focus-within {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+.lang-select-dropdown {
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-family: var(--font-family);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  padding: 2px 0;
+  max-width: 150px;
+}
+
+.lang-select-dropdown option {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
 /* Active Session Bar in Topbar */
 .session-user-bar {
   display: flex;
@@ -411,8 +454,12 @@ body.unified-page {
     justify-content: space-between;
   }
 
-  .session-user-bar {
+  .topbar-right-controls {
     justify-content: space-between;
+  }
+
+  .session-user-bar {
+    justify-content: flex-end;
   }
 
   .unified-wrapper {

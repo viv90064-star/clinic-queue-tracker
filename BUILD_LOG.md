@@ -89,6 +89,12 @@
 - [x] Added Access Denied screens across `index.html`, `queue-status.html`, and `reception.html` whenever a signed-in user attempts to open a route belonging to the other role.
 - [x] Verified auth role checks, controller transitions, and queue progression math using JavaScriptCore runtime tests and HTML/JS consistency validation.
 
+### Phase 8: Indian Regional Languages Support (Full-Site i18n)
+- [x] Created `js/i18n.js` (`window.I18n`) with full 168-key translations across **11 languages**: English (`en`), हिन्दी (`hi`), বাংলা (`bn`), தமிழ் (`ta`), తెలుగు (`te`), मराठी (`mr`), ગુજરાતી (`gu`), ಕನ್ನಡ (`kn`), മലയാളം (`ml`), ਪੰਜਾਬੀ (`pa`), and ଓଡ଼ିଆ (`or`).
+- [x] Added topbar regional language dropdown selector (`#languageSelector`) across `index.html`, `queue-status.html`, and `reception.html` with `localStorage` persistence and cross-tab sync.
+- [x] Wired live translation re-rendering across static DOM (`data-i18n*`), login errors (`js/firebase-config.js`), queue calculations/wait estimates (`js/queue-service.js`), turn alerts, progress bar, table statuses/actions, and access denied pages.
+- [x] Verified 100% key parity across all 11 languages and tested runtime language switching in JavaScriptCore.
+
 ---
 
 ## Git Commit History
@@ -100,3 +106,4 @@
 6. `chore(deploy): link project to clinic-queue-tracker-a3b1b and deploy to Firebase Hosting`
 7. `feat: unify patient portal and receptionist dashboard into single-page application on index.html`
 8. `feat: add separate patient/receptionist logins and enforce strict role-based access isolation`
+9. `feat: add full-site Indian regional language selector supporting 11 languages`

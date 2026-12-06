@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/reception.css">
   <link rel="stylesheet" href="css/unified.css">
 </head>
-<body class="unified-page">
+<body class="unified-page" data-i18n-title="doc_title_reception">
 
   <!-- Desktop Window Container (Matches Wireframe Sketch 3) -->
   <main class="desktop-wrapper" role="main" style="max-width: 880px;">
@@ -17,16 +17,24 @@
     <!-- Top Staff-Only Bar (NO Patient Portal Switch Tab) -->
     <header class="portal-topbar">
       <div class="portal-brand-block">
-        <span class="portal-clinic-title">Patna Outpatient Clinic</span>
+        <span class="portal-clinic-title" data-i18n="clinic_name">Patna Outpatient Clinic</span>
         <span class="portal-live-pill">
-          <span class="portal-pulse-dot"></span> Reception Desk (Staff Only)
+          <span class="portal-pulse-dot"></span> <span data-i18n="reception_staff_only_pill">Reception Desk (Staff Only)</span>
         </span>
       </div>
 
-      <div class="session-user-bar">
-        <span class="session-role-badge staff-role">
-          👩‍💼 Staff Restricted Desk
-        </span>
+      <div class="topbar-right-controls">
+        <!-- Indian Regional Language Switcher -->
+        <div class="lang-switcher-box" title="Change Language">
+          <span aria-hidden="true">🌐</span>
+          <select id="languageSelector" class="lang-select-dropdown" data-i18n-aria-label="lang_select_aria" aria-label="Select Language"></select>
+        </div>
+
+        <div class="session-user-bar">
+          <span class="session-role-badge staff-role" data-i18n="staff_restricted_badge">
+            👩‍💼 Staff Restricted Desk
+          </span>
+        </div>
       </div>
     </header>
 
@@ -37,18 +45,18 @@
         <span class="dot dot-yellow"></span>
         <span class="dot dot-green"></span>
       </div>
-      <span class="window-title-text">Patna Outpatient Clinic — Reception Queue Control</span>
+      <span class="window-title-text" data-i18n="window_title">Patna Outpatient Clinic — Reception Queue Control</span>
     </div>
 
     <!-- Header Bar -->
     <header class="reception-header">
       <div>
-        <span class="clinic-tag" style="font-size: 0.95rem;">Outpatient Clinic</span>
+        <span class="clinic-tag" style="font-size: 0.95rem;" data-i18n="outpatient_clinic">Outpatient Clinic</span>
       </div>
       <div class="auth-user-bar">
-        <span class="badge-reception-desk">• Reception desk</span>
-        <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Not logged in</span>
-        <button type="button" id="signOutBtn" class="btn-signout" style="display: none;">Log Out</button>
+        <span class="badge-reception-desk" data-i18n="badge_reception_desk">• Reception desk</span>
+        <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;" data-i18n="not_logged_in">Not logged in</span>
+        <button type="button" id="signOutBtn" class="btn-signout" style="display: none;" data-i18n="logout_btn">Log Out</button>
       </div>
     </header>
 
@@ -57,8 +65,8 @@
       
       <!-- Headings -->
       <div class="reception-title-group">
-        <h1 class="reception-title">Receptionist Dashboard</h1>
-        <p class="reception-subtitle">Manage today's patient queue.</p>
+        <h1 class="reception-title" data-i18n="reception_title">Receptionist Dashboard</h1>
+        <p class="reception-subtitle" data-i18n="reception_subtitle">Manage today's patient queue.</p>
       </div>
 
       <!-- Live Sync / Status Notification Alert (Hidden by default) -->
@@ -69,23 +77,23 @@
         
         <!-- Card 1: Current Token (Highlighted) -->
         <div class="reception-card highlight">
-          <span class="rc-label">Current Token</span>
+          <span class="rc-label" data-i18n="card_current_token">Current Token</span>
           <div id="rcCurrentToken" class="rc-value">021</div>
-          <span class="rc-sub">Now being called</span>
+          <span class="rc-sub" data-i18n="sub_now_calling">Now being called</span>
         </div>
 
         <!-- Card 2: Next Token -->
         <div class="reception-card">
-          <span class="rc-label">Next Token</span>
+          <span class="rc-label" data-i18n="card_next_token">Next Token</span>
           <div id="rcNextToken" class="rc-value">022</div>
-          <span class="rc-sub">Next in line</span>
+          <span class="rc-sub" data-i18n="sub_next_line">Next in line</span>
         </div>
 
         <!-- Card 3: Total Waiting Patients -->
         <div class="reception-card">
-          <span class="rc-label">Total Waiting Patients</span>
+          <span class="rc-label" data-i18n="card_total_waiting">Total Waiting Patients</span>
           <div id="rcTotalWaiting" class="rc-value">04</div>
-          <span class="rc-sub">In the waiting area</span>
+          <span class="rc-sub" data-i18n="sub_waiting_area">In the waiting area</span>
         </div>
 
       </div>
@@ -93,16 +101,16 @@
       <!-- 2. Patient Queue Table Section (Sketch 3) -->
       <section class="queue-table-section">
         <div class="table-header-bar">
-          <h2 class="table-title">Patient queue</h2>
+          <h2 class="table-title" data-i18n="table_title">Patient queue</h2>
           <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
         </div>
 
         <table class="patient-table" aria-label="Waiting patients queue table">
           <thead>
             <tr>
-              <th scope="col" style="width: 25%;">Token Number</th>
-              <th scope="col" style="width: 40%;">Status</th>
-              <th scope="col" class="col-action" style="width: 35%;">Action</th>
+              <th scope="col" style="width: 25%;" data-i18n="th_token_number">Token Number</th>
+              <th scope="col" style="width: 40%;" data-i18n="th_status">Status</th>
+              <th scope="col" class="col-action" style="width: 35%;" data-i18n="th_action">Action</th>
             </tr>
           </thead>
           <tbody id="queueTableBody">
@@ -113,18 +121,18 @@
 
       <!-- 3. Bottom Action Bar (Sketch 3) -->
       <footer class="reception-footer-bar">
-        <p class="footer-instruction-text">
+        <p class="footer-instruction-text" data-i18n="footer_instruction">
           Call the next patient to move the queue forward.
         </p>
         
         <div class="footer-actions-group">
           <!-- Reset Demo Data Button -->
-          <button type="button" id="resetDemoBtn" class="btn-reset-demo" title="Reset sample queue to Token 021 calling and 022-025 waiting">
+          <button type="button" id="resetDemoBtn" class="btn-reset-demo" data-i18n="btn_reset_demo">
             ↺ Reset Demo Queue
           </button>
 
           <!-- Primary Update Queue Button -->
-          <button type="button" id="updateQueueBtn" class="btn-update-queue">
+          <button type="button" id="updateQueueBtn" class="btn-update-queue" data-i18n="btn_update_queue">
             Update Queue
           </button>
         </div>
@@ -137,16 +145,16 @@
          ============================================================ -->
     <div id="authModal" class="auth-modal-overlay visible" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="auth-card">
-        <div class="role-pill-banner staff">🔒 Authorized Staff Login</div>
-        <h2 id="authTitle" class="auth-title">Staff Sign In</h2>
-        <p class="auth-sub">Sign in with clinic reception credentials to access the queue dashboard.</p>
+        <div class="role-pill-banner staff" data-i18n="staff_access_banner">🔒 Authorized Staff Login</div>
+        <h2 id="authTitle" class="auth-title" data-i18n="staff_signin_title">Staff Sign In</h2>
+        <p class="auth-sub" data-i18n="staff_signin_sub">Sign in with clinic reception credentials to access the queue dashboard.</p>
 
         <!-- Auth Error Alert -->
         <div id="authErrorAlert" class="alert-box alert-error"></div>
 
         <form id="staffLoginForm" novalidate>
           <div class="form-group">
-            <label for="staffEmail" class="form-label">Receptionist Email</label>
+            <label for="staffEmail" class="form-label" data-i18n="label_staff_email">Receptionist Staff Email</label>
             <input 
               type="email" 
               id="staffEmail" 
@@ -158,7 +166,7 @@
           </div>
 
           <div class="form-group">
-            <label for="staffPassword" class="form-label">Password</label>
+            <label for="staffPassword" class="form-label" data-i18n="label_staff_pass">Staff Password</label>
             <input 
               type="password" 
               id="staffPassword" 
@@ -169,21 +177,21 @@
             >
           </div>
 
-          <button type="submit" id="loginSubmitBtn" class="btn-primary" style="margin-top: 10px;">
+          <button type="submit" id="loginSubmitBtn" class="btn-primary" style="margin-top: 10px;" data-i18n="btn_signin_dashboard">
             Sign In to Dashboard
           </button>
         </form>
 
         <div class="auth-demo-hint">
-          <strong>🔒 Staff Demo Credentials:</strong><br>
-          Email: <code style="font-weight: 700; color: #0f172a;">reception@clinic.com</code> | Password: <code style="font-weight: 700; color: #0f172a;">clinic123</code><br>
-          <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
-            ⚡ Auto-fill demo credentials
+          <strong data-i18n="demo_staff_title">🔒 Staff Demo Credentials:</strong><br>
+          <span data-i18n-html="demo_staff_creds_html">Email: <code style="font-weight: 700; color: #0f172a;">reception@clinic.com</code> | Password: <code style="font-weight: 700; color: #0f172a;">clinic123</code></span><br>
+          <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;" data-i18n="btn_autofill_staff">
+            ⚡ Auto-fill staff credentials
           </button>
         </div>
 
         <div style="margin-top: 14px; text-align: center;">
-          <a href="index.html" style="font-size: 0.78rem; color: #2563eb; font-weight: 600; text-decoration: none;">
+          <a href="index.html" style="font-size: 0.78rem; color: #2563eb; font-weight: 600; text-decoration: none;" data-i18n="link_portal_gateway">
             ← Go to Portal Login Gateway
           </a>
         </div>
@@ -196,14 +204,14 @@
     <div id="receptionAccessDeniedModal" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="recDeniedTitle">
       <div class="auth-card" style="text-align: center;">
         <div class="access-denied-icon" aria-hidden="true">🚫</div>
-        <h2 id="recDeniedTitle" class="access-denied-title">Access Denied — Staff Only</h2>
+        <h2 id="recDeniedTitle" class="access-denied-title" data-i18n="denied_title_reception">Access Denied — Receptionist Desk Only</h2>
         <p id="recDeniedDesc" class="access-denied-desc">
           You are currently signed in as a Patient. Patient accounts cannot view or modify the Receptionist Dashboard.
         </p>
 
         <div class="action-buttons-group">
-          <a href="index.html" class="btn-primary">← Return to My Patient Desk</a>
-          <button type="button" id="recDeniedSignOutBtn" class="btn-secondary">Log Out &amp; Switch Account</button>
+          <a href="index.html" class="btn-primary" data-i18n="denied_btn_return_patient">← Return to My Patient Desk</a>
+          <button type="button" id="recDeniedSignOutBtn" class="btn-secondary" data-i18n="denied_btn_switch">Log Out &amp; Switch Account</button>
         </div>
       </div>
     </div>
@@ -211,6 +219,7 @@
   </main>
 
   <!-- Client Scripts -->
+  <script src="js/i18n.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/reception.js"></script>

@@ -208,6 +208,13 @@ function setSessionUser(user) {
   window.dispatchEvent(new CustomEvent("clinic_auth_updated", { detail: user }));
 }
 
+function i18nError(key, fallback) {
+  const msg = (typeof window !== "undefined" && window.I18n) ? window.I18n.t(key) : fallback;
+  const err = new Error(msg);
+  err.i18nKey = key;
+  return err;
+}
+
 /**
  * Patient Authentication: Sign In (Strictly Patient Role Only)
  * Rejects staff credentials and unlocks ONLY the Patient Desk.
@@ -219,7 +226,10 @@ async function loginPatient(identifier, password) {
 
   // Prevent staff account from signing into Patient Login
   if (isStaffEmail(normalizedId)) {
-    const error = new Error("This is a Staff account. Staff credentials cannot be used here — please switch to Receptionist Login.");
+    const error = i18nError(
+      "err_role_staff_in_patient",
+      "This is a Staff account. Staff credentials cannot be used here — please switch to Receptionist Login."
+    );
     error.code = "auth/role-mismatch";
     throw error;
   }
@@ -251,7 +261,10 @@ async function loginPatient(identifier, password) {
     return { user: patientUser };
   }
 
-  const error = new Error("Invalid patient credentials. (Demo patient: patient@clinic.com / patient123)");
+  const error = i18nError(
+    "err_invalid_patient",
+    "Invalid patient credentials. (Demo patient: patient@clinic.com / patient123)"
+  );
   error.code = "auth/invalid-credential";
   throw error;
 }
@@ -268,14 +281,20 @@ async function loginReceptionist(email, password) {
   // Prevent patient accounts from logging into Receptionist Desk
   const maybePatient = normalizePatientIdentifier(cleanEmail);
   if (DEMO_PATIENT_ACCOUNTS[maybePatient]) {
-    const error = new Error("Access Denied: Patient accounts cannot sign in to the Receptionist Desk. Please use Patient Login.");
+    const error = i18nError(
+      "err_role_patient_in_staff",
+      "Access Denied: Patient accounts cannot sign in to the Receptionist Desk. Please use Patient Login."
+    );
     error.code = "auth/role-mismatch";
     throw error;
   }
 
   if (isFirebaseConfigured() && auth) {
     if (!isStaffEmail(cleanEmail)) {
-      const error = new Error("Access Denied: This account is not authorized as reception staff.");
+      const error = i18nError(
+        "err_unauthorized_role",
+        "Access Denied: This account is not authorized as reception staff."
+      );
       error.code = "auth/unauthorized-role";
       throw error;
     }
@@ -303,7 +322,10 @@ async function loginReceptionist(email, password) {
     return { user: staffUser };
   }
 
-  const error = new Error("Invalid staff credentials. (Demo staff: reception@clinic.com / clinic123)");
+  const error = i18nError(
+    "err_invalid_staff",
+    "Invalid staff credentials. (Demo staff: reception@clinic.com / clinic123)"
+  );
   error.code = "auth/invalid-credential";
   throw error;
 }
