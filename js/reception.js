@@ -108,9 +108,13 @@ function renderDashboard() {
   waitingTokens.forEach((token) => {
     const isNext = token.token_id === state.next_token;
     const row = document.createElement("tr");
+    const aptBadge = token.isAppointment
+      ? `<div><span class="table-apt-tag">${recT("apt_badge_tag", { slot: recT(token.timeSlotKey || "slot_1000") })}</span></div>`
+      : "";
     row.innerHTML = `
       <td>
         <span class="token-cell-number">${token.token_id}</span>
+        ${aptBadge}
       </td>
       <td>
         <span class="status-pill ${isNext ? "next" : "waiting"}" style="margin-top: 0;">

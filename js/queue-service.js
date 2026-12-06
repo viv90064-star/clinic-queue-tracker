@@ -9,6 +9,7 @@
  */
 
 const QUEUE_STORAGE_KEY = "clinic_queue_state";
+const APPOINTMENTS_STORAGE_KEY = "clinic_appointments";
 
 // Baseline sample queue data matching requirements
 const DEFAULT_QUEUE_STATE = {
@@ -122,14 +123,212 @@ async function initFirestoreListener() {
 }
 
 /**
- * Resets the queue state to initial default (021 calling, 022-025 waiting).
+ * Resets the queue state to initial default (021 calling, 022-025 waiting)
+ * and clears demo booked appointments.
  */
 function resetQueueState() {
   const fresh = JSON.parse(JSON.stringify(DEFAULT_QUEUE_STATE));
   fresh.last_updated = new Date().toISOString();
+  saveAppointments([]);
   saveQueueState(fresh);
   syncToFirestore(fresh);
   return fresh;
+}
+
+/**
+ * Returns local calendar date in YYYY-MM-DD format.
+ * @returns {string}
+ */
+function getTodayDateISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Retrieves booked clinic appointments from storage.
+ * @returns {Array<object>}
+ */
+function getAppointments() {
+  try {
+    const saved = localStorage.getItem(APPOINTMENTS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.warn("Appointments storage read failed:", err);
+  }
+  return [];
+}
+
+/**
+ * Saves booked appointments list and notifies listeners.
+ * @param {Array<object>} appointments
+ */
+function saveAppointments(appointments) {
+  try {
+    localStorage.setItem(APPOINTMENTS_STORAGE_KEY, JSON.stringify(appointments));
+    window.dispatchEvent(new CustomEvent("clinic_appointments_updated", { detail: appointments }));
+  } catch (err) {
+    console.error("Failed to save appointments:", err);
+  }
+}
+
+/**
+ * Checks whether a token exists in today's active clinic queue.
+ * @param {string} tokenId
+ * @returns {boolean}
+ */
+function isValidTokenInQueue(tokenId) {
+  if (!tokenId) return false;
+  const normalized = tokenId.trim().padStart(3, "0");
+  const state = getQueueState();
+  return state.tokens.some(t => t.token_id === normalized);
+}
+
+/**
+ * Books a new clinic appointment for a patient and adds today's bookings to the live queue.
+ * @param {object} payload
+ * @returns {{ success: boolean, appointment?: object, error?: string, i18nKey?: string, i18nParams?: object }}
+ */
+function bookAppointment({ visitorName, departmentKey, date, timeSlotKey, notes, bookedByEmail }) {
+  const cleanName = (visitorName || "").trim();
+  const cleanDate = (date || getTodayDateISO()).trim();
+  const cleanDept = (departmentKey || "dept_general").trim();
+  const cleanSlot = (timeSlotKey || "slot_1000").trim();
+  const cleanNotes = (notes || "").trim();
+  const todayISO = getTodayDateISO();
+
+  if (!cleanName) {
+    return {
+      success: false,
+      i18nKey: "err_book_name",
+      error: qsTranslate("err_book_name", "Please enter the patient or visitor name.")
+    };
+  }
+
+  if (cleanDate < todayISO) {
+    return {
+      success: false,
+      i18nKey: "err_book_date_past",
+      error: qsTranslate("err_book_date_past", "Appointment date cannot be in the past.")
+    };
+  }
+
+  const appointments = getAppointments();
+
+  // Prevent duplicate active booking for the same patient account + date + time slot
+  const duplicate = appointments.find(a =>
+    a.bookedByEmail === bookedByEmail &&
+    a.date === cleanDate &&
+    a.timeSlotKey === cleanSlot &&
+    a.status !== "cancelled"
+  );
+  if (duplicate) {
+    const slotText = qsTranslate(cleanSlot, cleanSlot);
+    return {
+      success: false,
+      i18nKey: "err_book_duplicate",
+      i18nParams: { slot: slotText },
+      error: qsTranslate("err_book_duplicate", `An appointment is already booked for this slot (${slotText}).`, { slot: slotText })
+    };
+  }
+
+  const state = getQueueState();
+
+  // Generate next sequential 3-digit token ID (starting at 026 after baseline 021-025)
+  let maxTokenNum = 25;
+  state.tokens.forEach((t) => {
+    const num = parseInt(t.token_id, 10);
+    if (!Number.isNaN(num) && num > maxTokenNum) maxTokenNum = num;
+  });
+  appointments.forEach((a) => {
+    const num = parseInt(a.tokenId, 10);
+    if (!Number.isNaN(num) && num > maxTokenNum) maxTokenNum = num;
+  });
+
+  const newTokenId = String(maxTokenNum + 1).padStart(3, "0");
+  const refId = `APT-${newTokenId}`;
+  const isToday = cleanDate === todayISO;
+
+  if (isToday) {
+    let maxOrder = 0;
+    state.tokens.forEach((t) => {
+      if (typeof t.order === "number" && t.order > maxOrder) maxOrder = t.order;
+    });
+
+    state.tokens.push({
+      token_id: newTokenId,
+      order: maxOrder + 1,
+      status: "waiting",
+      isAppointment: true,
+      departmentKey: cleanDept,
+      timeSlotKey: cleanSlot,
+      visitorName: cleanName,
+      note: cleanNotes || "Booked appointment"
+    });
+
+    const waitingTokens = state.tokens.filter(t => t.status === "waiting");
+    state.total_waiting = waitingTokens.length;
+    state.next_token = waitingTokens.length > 0 ? waitingTokens[0].token_id : "None";
+    saveQueueState(state);
+    syncToFirestore(state);
+  }
+
+  const appointment = {
+    id: refId,
+    tokenId: newTokenId,
+    visitorName: cleanName,
+    departmentKey: cleanDept,
+    date: cleanDate,
+    timeSlotKey: cleanSlot,
+    notes: cleanNotes,
+    bookedByEmail: bookedByEmail || "patient@clinic.com",
+    inTodayQueue: isToday,
+    createdAt: new Date().toISOString()
+  };
+
+  appointments.unshift(appointment);
+  saveAppointments(appointments);
+
+  return {
+    success: true,
+    appointment
+  };
+}
+
+/**
+ * Cancels a booked appointment and removes its pending token from today's queue if still waiting.
+ * @param {string} appointmentId
+ * @returns {{ success: boolean }}
+ */
+function cancelAppointment(appointmentId) {
+  const appointments = getAppointments();
+  const target = appointments.find(a => a.id === appointmentId);
+  if (!target) {
+    return { success: false };
+  }
+
+  const remaining = appointments.filter(a => a.id !== appointmentId);
+  saveAppointments(remaining);
+
+  if (target.inTodayQueue) {
+    const state = getQueueState();
+    const tokenObj = state.tokens.find(t => t.token_id === target.tokenId);
+    if (tokenObj && tokenObj.status === "waiting") {
+      state.tokens = state.tokens.filter(t => t.token_id !== target.tokenId);
+      const waitingTokens = state.tokens.filter(t => t.status === "waiting");
+      state.total_waiting = waitingTokens.length;
+      state.next_token = waitingTokens.length > 0 ? waitingTokens[0].token_id : "None";
+      saveQueueState(state);
+      syncToFirestore(state);
+    }
+  }
+
+  return { success: true };
 }
 
 function qsTranslate(key, fallback, params) {
@@ -351,6 +550,11 @@ window.QueueService = {
   resetQueueState,
   callPatient,
   getTokenQueueInfo,
+  isValidTokenInQueue,
+  getTodayDateISO,
+  getAppointments,
+  bookAppointment,
+  cancelAppointment,
   syncToFirestore,
   initFirestoreListener
 };

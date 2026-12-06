@@ -95,6 +95,13 @@
 - [x] Wired live translation re-rendering across static DOM (`data-i18n*`), login errors (`js/firebase-config.js`), queue calculations/wait estimates (`js/queue-service.js`), turn alerts, progress bar, table statuses/actions, and access denied pages.
 - [x] Verified 100% key parity across all 11 languages and tested runtime language switching in JavaScriptCore.
 
+### Phase 9: Book an Appointment Feature (Patient Desk)
+- [x] Added Patient Desk sub-navigation (`#patientDeskSubNav`) switching between **Track Token** (`#patientNavTrackBtn`) and **Book Appointment** (`#patientNavBookBtn`) exclusively inside the authenticated Patient Desk.
+- [x] Implemented `bookAppointment()`, `cancelAppointment()`, `isValidTokenInQueue()`, and `getTodayDateISO()` in `js/queue-service.js`: today's bookings sequentially assign new queue tokens (`026+`) and automatically join the live queue so receptionists see and call them immediately, while future-date bookings remain scheduled without altering today's wait count.
+- [x] Added appointment validation (visitor name required, no past dates, duplicate slot guard), confirmation banner (`APT-026`), "My Booked Appointments" live list with cancel/track buttons, and appointment slot badges on Receptionist tables.
+- [x] Added full translations for all 40 new appointment UI/validation keys across all 11 Indian regional languages (`208` total keys per language).
+- [x] Verified translation parity, HTML/JS IDs, and end-to-end runtime booking, cancellation, queue sync, and reset behavior via JavaScriptCore tests.
+
 ---
 
 ## Git Commit History
@@ -107,3 +114,4 @@
 7. `feat: unify patient portal and receptionist dashboard into single-page application on index.html`
 8. `feat: add separate patient/receptionist logins and enforce strict role-based access isolation`
 9. `feat: add full-site Indian regional language selector supporting 11 languages`
+10. `feat: add Book Appointment feature to Patient Desk with live queue sync and multi-language support`

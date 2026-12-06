@@ -360,11 +360,237 @@ body.unified-page {
   border: 1px solid #86efac;
 }
 
-/* Reception Table Next Pill */
+/* Reception Table Next & Appointment Tag */
 .status-pill.next {
   background-color: #eff6ff;
   color: #1d4ed8;
   border-color: #bfdbfe;
+}
+
+.table-apt-tag {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #1e40af;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* Patient Desk Sub-Navigation (Track Token vs Book Appointment) */
+.patient-subnav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 24px 0 24px;
+  background-color: #ffffff;
+}
+
+.patient-subnav-btn {
+  background-color: #f8fafc;
+  border: 1.5px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.patient-subnav-btn:hover {
+  border-color: var(--border-dark);
+  color: var(--text-main);
+}
+
+.patient-subnav-btn.active {
+  background-color: #1e293b;
+  border-color: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+}
+
+/* Booking Form Controls */
+.book-input,
+.book-select {
+  font-family: var(--font-family);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 11px 14px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Booking Confirmation Box */
+.booking-success-card {
+  display: none;
+  background-color: #f0fdf4;
+  border: 2px solid #22c55e;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 18px;
+  animation: fadeInPortal 0.25s ease-out;
+}
+
+.booking-success-card.visible {
+  display: block;
+}
+
+.booking-success-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #166534;
+  margin-bottom: 4px;
+}
+
+.booking-success-meta {
+  font-size: 0.85rem;
+  color: #15803d;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.btn-track-booked {
+  background-color: #166534;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-track-booked:hover {
+  background-color: #14532d;
+}
+
+/* My Booked Appointments List */
+.appointments-section {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+.appointments-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.appointments-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.appointments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.appointments-empty-box {
+  background-color: #f8fafc;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.appointment-item-card {
+  background-color: #ffffff;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.apt-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.apt-token-chip {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  background-color: #1e293b;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.apt-ref-code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.apt-card-meta {
+  font-size: 0.82rem;
+  color: var(--text-main);
+  line-height: 1.45;
+}
+
+.apt-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-apt-track {
+  background-color: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-apt-track:hover {
+  background-color: #dbeafe;
+}
+
+.btn-apt-cancel {
+  background: transparent;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-apt-cancel:hover {
+  background-color: #fef2f2;
 }
 
 /* 7. Access Denied Screen */
@@ -464,5 +690,9 @@ body.unified-page {
 
   .unified-wrapper {
     border-radius: var(--radius-md);
+  }
+
+  .form-row-2 {
+    grid-template-columns: 1fr;
   }
 }
