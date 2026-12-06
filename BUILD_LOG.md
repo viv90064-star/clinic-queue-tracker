@@ -102,6 +102,13 @@
 - [x] Added full translations for all 40 new appointment UI/validation keys across all 11 Indian regional languages (`208` total keys per language).
 - [x] Verified translation parity, HTML/JS IDs, and end-to-end runtime booking, cancellation, queue sync, and reset behavior via JavaScriptCore tests.
 
+### Phase 10: Windows/Android Responsive Polish, Light/Dark Theme, Modern Interactions & A11y Optimization
+- [x] Implemented full **Light Mode & Dark Mode** theming (`:root` + `:root[data-theme="dark"]` design tokens across `css/styles.css`, `css/patient.css`, `css/reception.css`, and `css/unified.css`), created `js/theme.js` (`window.ThemeManager`) with OS `prefers-color-scheme` detection on first visit, `localStorage` persistence (`clinic_preferred_theme`), cross-tab sync, `<meta name="theme-color">` sync, and inline zero-flicker `<head>` scripts before stylesheet loads across `index.html`, `queue-status.html`, and `reception.html`.
+- [x] Added localized topbar theme toggle button (`.theme-toggle-btn` with animated Sun/Moon SVGs and `aria-pressed` states) supported across all 11 regional languages (`214` total keys per language in `js/i18n.js`).
+- [x] Created `js/enhancements.js` implementing accessible live toasts (`window.ClinicToast`), WAI-ARIA `[role="tablist"]` arrow-key navigation, `Escape` modal dismissal with focus restoration, `IntersectionObserver` scroll-triggered reveals (`.reveal-on-scroll`), passive ambient parallax (`--ambient-parallax-y`), and delegated button ripple feedback while honoring `prefers-reduced-motion: reduce`.
+- [x] Upgraded cross-platform Windows 10/11 and Android responsiveness (`100dvh`, `scrollbar-gutter: stable`, `clamp()` fluid typography, `44px+` mobile touch targets, `.table-responsive-scroll` horizontal scroll wrappers), removed unused `css/reception.css` from `queue-status.html`, added WCAG skip-to-main links and `:focus-visible` outlines, and refactored JS table/appointment click handlers to event delegation.
+- [x] Verified HTML/CSS consistency, 9-file JS syntax, 11-language 214-key parity, theme switching, keyboard a11y, RBAC, and booking synchronization with 0 failures in static checks and JavaScriptCore runtime tests.
+
 ---
 
 ## Git Commit History
@@ -115,3 +122,4 @@
 8. `feat: add separate patient/receptionist logins and enforce strict role-based access isolation`
 9. `feat: add full-site Indian regional language selector supporting 11 languages`
 10. `feat: add Book Appointment feature to Patient Desk with live queue sync and multi-language support`
+11. `feat: optimize responsiveness, add Light/Dark theme switcher, interactive UI polish, and WCAG a11y`

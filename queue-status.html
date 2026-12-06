@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eef2f7">
   <title>Your Queue Status - Patient Desk</title>
+  <script>
+    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#070d19":"#eef2f7");}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
-  <link rel="stylesheet" href="css/reception.css">
   <link rel="stylesheet" href="css/unified.css">
 </head>
 <body class="unified-page" data-i18n-title="doc_title_status">
+  <a href="#mainContent" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
 
   <!-- Mobile Screen Frame (Matches Wireframe Sketch 2) -->
-  <main class="unified-wrapper" role="main">
+  <main id="mainContent" class="unified-wrapper" role="main" tabindex="-1">
     
     <!-- Top Patient-Only Header Bar (NO Receptionist Links) -->
     <header class="portal-topbar">
@@ -24,6 +29,23 @@
       </div>
 
       <div class="topbar-right-controls">
+        <!-- Light / Dark Theme Switcher -->
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          aria-pressed="false"
+          aria-label="Dark Mode"
+          title="Dark Mode"
+        >
+          <span class="theme-icon-sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </span>
+          <span class="theme-icon-moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </span>
+          <span class="theme-toggle-text" data-i18n="theme_toggle_to_dark">Dark Mode</span>
+        </button>
+
         <!-- Indian Regional Language Switcher -->
         <div class="lang-switcher-box" title="Change Language">
           <span aria-hidden="true">🌐</span>
@@ -99,7 +121,7 @@
         <div class="auth-demo-hint patient-hint">
           <strong data-i18n="demo_patient_title">🎫 Patient Demo Credentials:</strong><br>
           <span data-i18n-html="demo_patient_creds_html">Email: <code style="font-weight: 700;">patient@clinic.com</code> | Passcode: <code style="font-weight: 700;">patient123</code></span><br>
-          <button type="button" id="qsAutofillPatientBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;" data-i18n="btn_autofill_patient">
+          <button type="button" id="qsAutofillPatientBtn" class="btn-autofill-demo" data-i18n="btn_autofill_patient">
             ⚡ Auto-fill demo patient credentials
           </button>
         </div>
@@ -267,7 +289,7 @@
           <div class="approaching-icon" aria-hidden="true">🔔</div>
           <h3 id="approachingViewTitle" class="approaching-title" data-i18n="alert_approaching_title">Your Turn is Approaching!</h3>
           <p id="approachingViewDesc" class="approaching-text">
-            Token <strong id="approachingTokenDisplay" style="font-family: var(--font-mono); font-size: 1.25rem;">025</strong> is close to consultation. Please make your way toward the doctor's room.
+            Token <strong id="approachingTokenDisplay" class="approaching-token-strong">025</strong> is close to consultation. Please make your way toward the doctor's room.
           </p>
           <div class="room-highlight-box">
             👉 <span id="approachingRoomDisplay">Consultation Room 1</span>
@@ -287,6 +309,8 @@
 
   <!-- Client Scripts -->
   <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/enhancements.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/queue-status.js"></script>

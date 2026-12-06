@@ -1,56 +1,46 @@
 /* ==========================================================================
-   Patient View Specific Styling
+   Patient View Specific Styling (Light & Dark Theme Ready)
    Author: Vivek Kumar (MSOT B.Tech CSE)
    ========================================================================== */
 
-/* Shaded texture styling for primary button as sketched in wireframe */
+/* Wireframe Hatched Button Texture */
 .btn-wireframe-shaded {
-  background: repeating-linear-gradient(
-    -45deg,
-    #1e293b,
-    #1e293b 8px,
-    #0f172a 8px,
-    #0f172a 16px
-  );
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.15);
+  background: var(--wireframe-stripe);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
 }
 
-.btn-wireframe-shaded:hover {
-  background: repeating-linear-gradient(
-    -45deg,
-    #0f172a,
-    #0f172a 8px,
-    #020617 8px,
-    #020617 16px
-  );
+.btn-wireframe-shaded:hover:not(:disabled) {
+  background: var(--wireframe-stripe-hover);
 }
 
-/* Secondary outline button (e.g. Back to Home) */
+/* Secondary Outline Button */
 .btn-secondary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
+  min-height: 46px;
   padding: 12px 20px;
   background-color: transparent;
   color: var(--text-main);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 600;
   border: 2px solid var(--border-dark);
   border-radius: var(--radius-md);
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
   margin-top: 10px;
 }
 
 .btn-secondary:hover {
-  background-color: #f1f5f9;
-  border-color: #0f172a;
+  background-color: var(--bg-hover);
+  border-color: var(--focus-ring);
+  transform: translateY(-1px);
 }
 
-/* Arrow icon in button */
 .btn-arrow {
   font-size: 1.15rem;
   transition: transform 0.2s ease;
@@ -60,7 +50,7 @@
   transform: translateX(4px);
 }
 
-/* Input token format indicator */
+/* Token Input Prefix Icon */
 .token-input-wrapper {
   position: relative;
 }
@@ -72,7 +62,7 @@
   transform: translateY(-50%);
   color: var(--text-light);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   pointer-events: none;
 }
 
@@ -85,13 +75,13 @@
   display: none;
   align-items: flex-start;
   gap: 12px;
-  background-color: #fef3c7;
-  border: 2px solid #f59e0b;
+  background-color: var(--alert-warn-bg);
+  border: 2px solid var(--alert-warn-border);
   border-radius: var(--radius-md);
   padding: 14px 16px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12);
-  animation: fadeIn 0.3s ease-in-out;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+  animation: fadeIn 0.28s ease-out;
 }
 
 .inline-turn-alert.visible {
@@ -99,9 +89,9 @@
 }
 
 .inline-turn-alert.calling {
-  background-color: #dcfce7;
-  border-color: #22c55e;
-  box-shadow: 0 2px 6px rgba(34, 197, 94, 0.15);
+  background-color: var(--success-card-bg);
+  border-color: var(--success-card-border);
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.15);
 }
 
 .turn-alert-icon {
@@ -116,22 +106,22 @@
 .turn-alert-title {
   font-size: 0.95rem;
   font-weight: 800;
-  color: #78350f;
+  color: var(--alert-warn-title);
   margin-bottom: 2px;
 }
 
 .inline-turn-alert.calling .turn-alert-title {
-  color: #14532d;
+  color: var(--success-card-title);
 }
 
 .turn-alert-msg {
-  font-size: 0.82rem;
-  color: #92400e;
-  line-height: 1.35;
+  font-size: 0.84rem;
+  color: var(--alert-warn-text);
+  line-height: 1.4;
 }
 
 .inline-turn-alert.calling .turn-alert-msg {
-  color: #166534;
+  color: var(--success-card-text);
 }
 
 /* 2. Hero Token Box */
@@ -140,9 +130,15 @@
   border-radius: var(--radius-md);
   padding: 20px 16px;
   text-align: center;
-  background-color: #ffffff;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  background-color: var(--bg-card);
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.token-hero-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
 }
 
 .token-hero-label {
@@ -157,7 +153,7 @@
 
 .token-hero-number {
   font-family: var(--font-mono);
-  font-size: 3.25rem;
+  font-size: clamp(2.5rem, 8vw, 3.25rem);
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.1;
@@ -170,8 +166,8 @@
   align-items: center;
   gap: 6px;
   font-size: 0.8rem;
-  font-weight: 600;
-  padding: 4px 14px;
+  font-weight: 700;
+  padding: 4px 13px;
   border-radius: 9999px;
   margin-top: 8px;
   border: 1px solid transparent;
@@ -180,20 +176,26 @@
 .status-pill.waiting {
   background-color: var(--status-waiting-bg);
   color: var(--status-waiting-text);
-  border-color: #fde68a;
+  border-color: var(--status-waiting-border);
 }
 
 .status-pill.calling {
   background-color: var(--status-calling-bg);
   color: var(--status-calling-text);
-  border-color: #bbf7d0;
-  animation: pulseCalling 1.5s infinite;
+  border-color: var(--status-calling-border);
+  animation: pulseCalling 1.6s infinite;
 }
 
 .status-pill.completed {
-  background-color: #f1f5f9;
-  color: #475569;
-  border-color: #cbd5e1;
+  background-color: var(--status-completed-bg);
+  color: var(--status-completed-text);
+  border-color: var(--status-completed-border);
+}
+
+.status-pill.next {
+  background-color: var(--status-next-bg);
+  color: var(--status-next-text);
+  border-color: var(--status-next-border);
 }
 
 .status-dot {
@@ -204,30 +206,35 @@
 }
 
 @keyframes pulseCalling {
-  0% { transform: scale(1); }
+  0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
-  100% { transform: scale(1); }
 }
 
-/* 3. Side-by-Side Metrics Grid (People Ahead & Estimated Wait Time) */
+/* 3. Split Metrics Grid */
 .metrics-row {
   display: grid;
   grid-template-columns: 1fr 1.35fr;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .metric-box {
-  background-color: #ffffff;
+  background-color: var(--bg-elevated);
   border: 1.5px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 16px 14px;
+  padding: 15px 14px;
   display: flex;
   flex-direction: column;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.metric-box:hover {
+  border-color: var(--border-dark);
+  transform: translateY(-1px);
 }
 
 .metric-label {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 6px;
@@ -238,7 +245,7 @@
 .metric-estimate-tag {
   font-size: 0.68rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--text-light);
   display: block;
 }
 
@@ -247,10 +254,11 @@
   align-items: baseline;
   gap: 4px;
   margin-top: auto;
+  flex-wrap: wrap;
 }
 
 .metric-value {
-  font-size: 1.85rem;
+  font-size: clamp(1.5rem, 5vw, 1.85rem);
   font-weight: 800;
   font-family: var(--font-mono);
   color: var(--text-main);
@@ -263,9 +271,9 @@
   color: var(--text-muted);
 }
 
-/* 4. Five-Segment Progress Bar (Wireframe Sketch 2) */
+/* 4. Five-Segment Progress Bar */
 .queue-progress-wrapper {
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   padding: 14px 16px;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-color);
@@ -280,12 +288,29 @@
   font-weight: 600;
   color: var(--text-main);
   margin-bottom: 10px;
+  gap: 8px;
 }
 
 .progress-status-text {
-  color: #2563eb;
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
   font-weight: 700;
+}
+
+.progress-status-text.state-now {
+  color: var(--progress-now-text);
+}
+
+.progress-status-text.state-almost {
+  color: var(--progress-almost-text);
+}
+
+.progress-status-text.state-moving {
+  color: var(--progress-moving-text);
+}
+
+.progress-status-text.state-waiting {
+  color: var(--text-muted);
 }
 
 .progress-segments-container {
@@ -298,14 +323,14 @@
   flex: 1;
   height: 9px;
   border-radius: 6px;
-  background-color: #e2e8f0;
-  border: 1px solid #cbd5e1;
-  transition: all 0.3s ease;
+  background-color: var(--progress-track-bg);
+  border: 1px solid var(--border-color);
+  transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.25s ease;
 }
 
 .progress-segment.active {
-  background-color: #1e293b;
-  border-color: #0f172a;
+  background-color: var(--progress-fill-bg);
+  border-color: var(--progress-fill-border);
 }
 
 .progress-labels-row {
@@ -316,7 +341,7 @@
   font-weight: 500;
 }
 
-/* 5. Action Area & Refresh Indicator */
+/* 5. Action Area & Refresh Control */
 .action-buttons-group {
   display: flex;
   flex-direction: column;
@@ -330,62 +355,68 @@
 }
 
 .btn-refresh {
-  background-color: #f1f5f9;
+  background-color: var(--bg-subtle);
   border: 1px solid var(--border-color);
   color: var(--text-main);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 40px;
   gap: 6px;
   padding: 8px 16px;
   border-radius: var(--radius-sm);
-  transition: all 0.2s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
 }
 
 .btn-refresh:hover {
-  background-color: #e2e8f0;
+  background-color: var(--bg-hover);
   border-color: var(--border-dark);
 }
 
-/* 6. Explicit Disclaimer Card (Requested by User Feedback) */
+/* 6. Disclaimer Card */
 .disclaimer-card {
-  background-color: #f8fafc;
-  border-left: 3px solid #64748b;
+  background-color: var(--disclaimer-bg);
+  border-left: 3px solid var(--border-dark);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  padding: 8px 12px;
-  margin-top: 18px;
-  font-size: 0.75rem;
-  color: #475569;
-  line-height: 1.4;
+  padding: 10px 12px;
+  margin-top: 16px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
-/* 7. Turn Approaching Screen / Modal Overlay (Screen 4 from PDF) */
+/* 7. Turn Approaching Modal Overlay */
 .turn-approaching-view {
   display: none;
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ffffff;
+  inset: 0;
+  background-color: var(--bg-card);
   z-index: 50;
   padding: 24px;
   flex-direction: column;
+  overflow-y: auto;
+  animation: modalEnter 0.22s ease-out;
 }
 
 .turn-approaching-view.visible {
   display: flex;
 }
 
+@keyframes modalEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .approaching-banner {
-  background-color: #fef3c7;
-  border: 2px solid #f59e0b;
+  background-color: var(--alert-warn-bg);
+  border: 2px solid var(--alert-warn-border);
   border-radius: var(--radius-md);
   padding: 24px 20px;
   text-align: center;
-  margin: 20px 0;
+  margin: 18px 0;
 }
 
 .approaching-icon {
@@ -394,28 +425,33 @@
 }
 
 .approaching-title {
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   font-weight: 800;
-  color: #78350f;
+  color: var(--alert-warn-title);
   margin-bottom: 8px;
 }
 
 .approaching-text {
   font-size: 0.95rem;
-  color: #92400e;
-  line-height: 1.4;
+  color: var(--alert-warn-text);
+  line-height: 1.45;
   margin-bottom: 16px;
 }
 
+.approaching-token-strong {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+}
+
 .room-highlight-box {
-  background-color: #ffffff;
-  border: 2px solid #d97706;
+  background-color: var(--bg-card);
+  border: 2px solid var(--alert-warn-border);
   border-radius: var(--radius-sm);
-  padding: 12px;
+  padding: 12px 16px;
   display: inline-block;
   font-weight: 700;
-  font-size: 1.1rem;
-  color: #0f172a;
+  font-size: 1.05rem;
+  color: var(--text-main);
 }
 
 /* 8. Invalid Token State Card */
@@ -431,7 +467,7 @@
 
 .invalid-token-icon {
   font-size: 3rem;
-  color: #dc2626;
+  color: var(--status-error-text);
   margin-bottom: 12px;
 }
 
@@ -445,6 +481,13 @@
 .invalid-token-desc {
   font-size: 0.9rem;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
   margin-bottom: 24px;
+}
+
+/* Compact phone optimization */
+@media (max-width: 420px) {
+  .metrics-row {
+    grid-template-columns: 1fr;
+  }
 }

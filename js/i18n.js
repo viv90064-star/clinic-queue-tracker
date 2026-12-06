@@ -241,7 +241,13 @@ const TRANSLATIONS = {
     slot_1100: "11:00 AM",
     slot_1700: "05:00 PM",
     slot_1730: "05:30 PM",
-    apt_badge_tag: "📅 Appt ({slot})"
+    apt_badge_tag: "📅 Appt ({slot})",
+    skip_to_main: "Skip to main content",
+    theme_toggle_to_dark: "Dark Mode",
+    theme_toggle_to_light: "Light Mode",
+    toast_theme_dark: "🌙 Switched to Dark Mode",
+    toast_theme_light: "☀️ Switched to Light Mode",
+    toast_lang_changed: "🌐 Language changed to {lang}"
   },
 
   hi: {
@@ -452,7 +458,13 @@ const TRANSLATIONS = {
     slot_1100: "सुबह 11:00 बजे",
     slot_1700: "शाम 05:00 बजे",
     slot_1730: "शाम 05:30 बजे",
-    apt_badge_tag: "📅 अपॉइंटमेंट ({slot})"
+    apt_badge_tag: "📅 अपॉइंटमेंट ({slot})",
+    skip_to_main: "मुख्य सामग्री पर जाएं",
+    theme_toggle_to_dark: "डार्क मोड",
+    theme_toggle_to_light: "लाइट मोड",
+    toast_theme_dark: "🌙 डार्क मोड चालू",
+    toast_theme_light: "☀️ लाइट मोड चालू",
+    toast_lang_changed: "🌐 भाषा बदली गई: {lang}"
   },
 
   bn: {
@@ -663,7 +675,13 @@ const TRANSLATIONS = {
     slot_1100: "সকাল ১১:০০",
     slot_1700: "বিকাল ০৫:০০",
     slot_1730: "বিকাল ০৫:৩০",
-    apt_badge_tag: "📅 অ্যাপয়েন্টমেন্ট ({slot})"
+    apt_badge_tag: "📅 অ্যাপয়েন্টমেন্ট ({slot})",
+    skip_to_main: "মূল অংশে যান",
+    theme_toggle_to_dark: "ডার্ক মোড",
+    theme_toggle_to_light: "লাইট মোড",
+    toast_theme_dark: "🌙 ডার্ক মোড চালু হয়েছে",
+    toast_theme_light: "☀️ লাইট মোড চালু হয়েছে",
+    toast_lang_changed: "🌐 ভাষা পরিবর্তিত: {lang}"
   },
 
   ta: {
@@ -874,7 +892,13 @@ const TRANSLATIONS = {
     slot_1100: "காலை 11:00",
     slot_1700: "மாலை 05:00",
     slot_1730: "மாலை 05:30",
-    apt_badge_tag: "📅 முன்பதிவு ({slot})"
+    apt_badge_tag: "📅 முன்பதிவு ({slot})",
+    skip_to_main: "முதன்மைப் பகுதிக்குச் செல்",
+    theme_toggle_to_dark: "இருள் பயன்முறை",
+    theme_toggle_to_light: "ஒளி பயன்முறை",
+    toast_theme_dark: "🌙 இருள் பயன்முறை இயக்கப்பட்டது",
+    toast_theme_light: "☀️ ஒளி பயன்முறை இயக்கப்பட்டது",
+    toast_lang_changed: "🌐 மொழி மாற்றப்பட்டது: {lang}"
   },
 
   te: {
@@ -1085,7 +1109,13 @@ const TRANSLATIONS = {
     slot_1100: "ఉదయం 11:00",
     slot_1700: "సాయంత్రం 05:00",
     slot_1730: "సాయంత్రం 05:30",
-    apt_badge_tag: "📅 బుకింగ్ ({slot})"
+    apt_badge_tag: "📅 బుకింగ్ ({slot})",
+    skip_to_main: "ప్రధాన విభాగానికి వెళ్ళండి",
+    theme_toggle_to_dark: "డార్క్ మోడ్",
+    theme_toggle_to_light: "లైట్ మోడ్",
+    toast_theme_dark: "🌙 డార్క్ మోడ్ ఆన్ చేయబడింది",
+    toast_theme_light: "☀️ లైట్ మోడ్ ఆన్ చేయబడింది",
+    toast_lang_changed: "🌐 భాష మార్చబడింది: {lang}"
   },
 
   mr: {
@@ -1296,7 +1326,13 @@ const TRANSLATIONS = {
     slot_1100: "सकाळी 11:00",
     slot_1700: "संध्याकाळी 05:00",
     slot_1730: "संध्याकाळी 05:30",
-    apt_badge_tag: "📅 अपॉइंटमेंट ({slot})"
+    apt_badge_tag: "📅 अपॉइंटमेंट ({slot})",
+    skip_to_main: "मुख्य भागावर जा",
+    theme_toggle_to_dark: "डार्क मोड",
+    theme_toggle_to_light: "लाईट मोड",
+    toast_theme_dark: "🌙 डार्क मोड सुरू झाला",
+    toast_theme_light: "☀️ लाईट मोड सुरू झाला",
+    toast_lang_changed: "🌐 भाषा बदलली: {lang}"
   },
 
   gu: {
@@ -1507,7 +1543,13 @@ const TRANSLATIONS = {
     slot_1100: "સવારે 11:00",
     slot_1700: "સાંજે 05:00",
     slot_1730: "સાંજે 05:30",
-    apt_badge_tag: "📅 એપોઇન્ટમેન્ટ ({slot})"
+    apt_badge_tag: "📅 એપોઇન્ટમેન્ટ ({slot})",
+    skip_to_main: "મુખ્ય સામગ્રી પર જાઓ",
+    theme_toggle_to_dark: "ડાર્ક મોડ",
+    theme_toggle_to_light: "લાઇટ મોડ",
+    toast_theme_dark: "🌙 ડાર્ક મોડ શરૂ",
+    toast_theme_light: "☀️ લાઇટ મોડ શરૂ",
+    toast_lang_changed: "🌐 ભાષા બદલાઈ: {lang}"
   },
 
   kn: {
@@ -1718,7 +1760,13 @@ const TRANSLATIONS = {
     slot_1100: "ಬೆಳಿಗ್ಗೆ 11:00",
     slot_1700: "ಸಂಜೆ 05:00",
     slot_1730: "ಸಂಜೆ 05:30",
-    apt_badge_tag: "📅 ಬುಕಿಂಗ್ ({slot})"
+    apt_badge_tag: "📅 ಬುಕಿಂಗ್ ({slot})",
+    skip_to_main: "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿ",
+    theme_toggle_to_dark: "ಡಾರ್ಕ್ ಮೋಡ್",
+    theme_toggle_to_light: "ಲೈಟ್ ಮೋಡ್",
+    toast_theme_dark: "🌙 ಡಾರ್ಕ್ ಮೋಡ್ ಆನ್ ಆಗಿದೆ",
+    toast_theme_light: "☀️ ಲೈಟ್ ಮೋಡ್ ಆನ್ ಆಗಿದೆ",
+    toast_lang_changed: "🌐 ಭಾಷೆ ಬದಲಾಗಿದೆ: {lang}"
   },
 
   ml: {
@@ -1929,7 +1977,13 @@ const TRANSLATIONS = {
     slot_1100: "രാവിലെ 11:00",
     slot_1700: "വൈകിട്ട് 05:00",
     slot_1730: "വൈകിട്ട് 05:30",
-    apt_badge_tag: "📅 ബുക്കിംഗ് ({slot})"
+    apt_badge_tag: "📅 ബുക്കിംഗ് ({slot})",
+    skip_to_main: "പ്രധാന ഭാഗത്തേക്ക് പോകുക",
+    theme_toggle_to_dark: "ഡാർക്ക് മോഡ്",
+    theme_toggle_to_light: "ലൈറ്റ് മോഡ്",
+    toast_theme_dark: "🌙 ഡാർക്ക് മോഡ് ഓൺ ആക്കി",
+    toast_theme_light: "☀️ ലൈറ്റ് മോഡ് ഓൺ ആക്കി",
+    toast_lang_changed: "🌐 ഭാഷ മാറ്റി: {lang}"
   },
 
   pa: {
@@ -2140,7 +2194,13 @@ const TRANSLATIONS = {
     slot_1100: "ਸਵੇਰੇ 11:00",
     slot_1700: "ਸ਼ਾਮ 05:00",
     slot_1730: "ਸ਼ਾਮ 05:30",
-    apt_badge_tag: "📅 ਬੁਕਿੰਗ ({slot})"
+    apt_badge_tag: "📅 ਬੁਕਿੰਗ ({slot})",
+    skip_to_main: "ਮੁੱਖ ਸਮੱਗਰੀ ਤੇ ਜਾਓ",
+    theme_toggle_to_dark: "ਡਾਰਕ ਮੋਡ",
+    theme_toggle_to_light: "ਲਾਈਟ ਮੋਡ",
+    toast_theme_dark: "🌙 ਡਾਰਕ ਮੋਡ ਚਾਲੂ ਹੋਇਆ",
+    toast_theme_light: "☀️ ਲਾਈਟ ਮੋਡ ਚਾਲੂ ਹੋਇਆ",
+    toast_lang_changed: "🌐 ਭਾਸ਼ਾ ਬਦਲੀ ਗਈ: {lang}"
   },
 
   or: {
@@ -2351,7 +2411,13 @@ const TRANSLATIONS = {
     slot_1100: "ସକାଳ 11:00",
     slot_1700: "ସନ୍ଧ୍ୟା 05:00",
     slot_1730: "ସନ୍ଧ୍ୟା 05:30",
-    apt_badge_tag: "📅 ବୁକିଂ ({slot})"
+    apt_badge_tag: "📅 ବୁକିଂ ({slot})",
+    skip_to_main: "ମୁଖ୍ୟ ବିଷୟବସ୍ତୁକୁ ଯାଆନ୍ତୁ",
+    theme_toggle_to_dark: "ଡାର୍କ ମୋଡ୍",
+    theme_toggle_to_light: "ଲାଇଟ୍ ମୋଡ୍",
+    toast_theme_dark: "🌙 ଡାର୍କ ମୋଡ୍ ଚାଲୁ ହେଲା",
+    toast_theme_light: "☀️ ଲାଇଟ୍ ମୋଡ୍ ଚାଲୁ ହେଲା",
+    toast_lang_changed: "🌐 ଭାଷା ବଦଳିଲା: {lang}"
   }
 };
 

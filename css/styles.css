@@ -1,70 +1,306 @@
 /* ==========================================================================
-   Clinic Queue Tracking System - Shared Styles
+   Clinic Queue Tracking System - Shared Design System & Theme Tokens
    Author: Vivek Kumar (MSOT B.Tech CSE)
+   Supports: Light Mode, Dark Mode, Windows 10/11, Android Touch, WCAG A11y
    ========================================================================== */
 
-/* 1. CSS Custom Properties (Variables) for easy color & spacing theming */
+/* 1. Light & Dark Theme Custom Properties */
 :root {
-  /* Palette - Clean clinical neutral slate palette inspired by wireframe */
-  --bg-page: #f1f5f9;
+  color-scheme: light;
+  --ambient-parallax-y: 0px;
+
+  /* Surfaces */
+  --bg-page: #eef2f7;
+  --bg-page-gradient:
+    radial-gradient(circle at 18% 0%, rgba(59, 130, 246, 0.09) 0%, transparent 46%),
+    radial-gradient(circle at 86% 96%, rgba(14, 165, 233, 0.07) 0%, transparent 46%);
   --bg-card: #ffffff;
-  --bg-subtle: #f8fafc;
+  --bg-elevated: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-hover: #f1f5f9;
+
+  /* Topbar Chrome */
+  --topbar-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  --topbar-border: #334155;
+
+  /* Borders */
   --border-color: #cbd5e1;
+  --border-subtle: #e2e8f0;
   --border-dark: #334155;
+
+  /* Typography Hierarchy */
   --text-main: #0f172a;
-  --text-muted: #64748b;
-  --text-light: #94a3b8;
-  
-  /* Primary Action Colors */
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-light: #64748b;
+  --text-heading-accent: #1d4ed8;
+
+  /* Primary Actions & Accents */
   --primary-btn-bg: #1e293b;
   --primary-btn-text: #ffffff;
   --primary-btn-hover: #0f172a;
-  --primary-btn-active: #334155;
+  --accent-blue: #2563eb;
+  --accent-blue-hover: #1d4ed8;
+  --accent-blue-soft-bg: #eff6ff;
+  --accent-blue-soft-border: #bfdbfe;
+  --accent-blue-soft-text: #1d4ed8;
+  --focus-ring: #2563eb;
 
   /* Status Colors */
   --status-waiting-bg: #fef3c7;
+  --status-waiting-border: #fde68a;
   --status-waiting-text: #92400e;
+
   --status-calling-bg: #dcfce7;
+  --status-calling-border: #86efac;
   --status-calling-text: #166534;
+
+  --status-next-bg: #eff6ff;
+  --status-next-border: #bfdbfe;
+  --status-next-text: #1d4ed8;
+
+  --status-completed-bg: #f1f5f9;
+  --status-completed-border: #cbd5e1;
+  --status-completed-text: #475569;
+
   --status-error-bg: #fef2f2;
   --status-error-border: #fca5a5;
   --status-error-text: #b91c1c;
 
-  /* Typography (with pan-India script fallback stack) */
+  /* Component Specific Tokens */
+  --progress-track-bg: #e2e8f0;
+  --progress-fill-bg: #1e293b;
+  --progress-fill-border: #0f172a;
+  --progress-now-text: #166534;
+  --progress-almost-text: #b45309;
+  --progress-moving-text: #2563eb;
+
+  --alert-warn-bg: #fef3c7;
+  --alert-warn-border: #f59e0b;
+  --alert-warn-title: #78350f;
+  --alert-warn-text: #92400e;
+
+  --success-card-bg: #f0fdf4;
+  --success-card-border: #22c55e;
+  --success-card-title: #166534;
+  --success-card-text: #15803d;
+
+  --staff-banner-bg: #fef3c7;
+  --staff-banner-border: #fcd34d;
+  --staff-banner-text: #92400e;
+
+  --disclaimer-bg: #f8fafc;
+  --modal-backdrop: rgba(15, 23, 42, 0.72);
+  --table-row-hover: #f8fafc;
+  --toast-bg: #0f172a;
+  --toast-text: #f8fafc;
+
+  /* Wireframe Gradients */
+  --highlight-card-bg: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  --wireframe-stripe: repeating-linear-gradient(-45deg, #1e293b, #1e293b 8px, #0f172a 8px, #0f172a 16px);
+  --wireframe-stripe-hover: repeating-linear-gradient(-45deg, #0f172a, #0f172a 8px, #020617 8px, #020617 16px);
+
+  /* Typography Stack (Windows + Android + 11 Indian Scripts) */
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Kohinoor Devanagari", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Layout & Sizing */
-  --card-max-width: 440px;
-  --radius-sm: 6px;
+  /* Layout & Elevation */
+  --card-max-width: 460px;
+  --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
-  --shadow-card: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.12);
+  --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-hover: 0 14px 36px rgba(15, 23, 42, 0.12);
 }
 
-/* 2. Global Resets & Base Styles */
+/* Dark Theme Palette */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page: #070d19;
+  --bg-page-gradient:
+    radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 86% 96%, rgba(59, 130, 246, 0.09) 0%, transparent 48%);
+  --bg-card: #0f172a;
+  --bg-elevated: #162032;
+  --bg-subtle: #111b2e;
+  --bg-input: #0b1220;
+  --bg-hover: #1e293b;
+
+  --topbar-bg: linear-gradient(135deg, #090e1a 0%, #131c31 100%);
+  --topbar-border: #283548;
+
+  --border-color: #334155;
+  --border-subtle: #1e293b;
+  --border-dark: #475569;
+
+  --text-main: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-light: #94a3b8;
+  --text-heading-accent: #60a5fa;
+
+  --primary-btn-bg: #1e293b;
+  --primary-btn-text: #f1f5f9;
+  --primary-btn-hover: #334155;
+  --accent-blue: #3b82f6;
+  --accent-blue-hover: #60a5fa;
+  --accent-blue-soft-bg: rgba(59, 130, 246, 0.16);
+  --accent-blue-soft-border: rgba(96, 165, 250, 0.42);
+  --accent-blue-soft-text: #93c5fd;
+  --focus-ring: #38bdf8;
+
+  --status-waiting-bg: rgba(245, 158, 11, 0.16);
+  --status-waiting-border: rgba(251, 191, 36, 0.42);
+  --status-waiting-text: #fcd34d;
+
+  --status-calling-bg: rgba(34, 197, 94, 0.18);
+  --status-calling-border: rgba(74, 222, 128, 0.45);
+  --status-calling-text: #86efac;
+
+  --status-next-bg: rgba(59, 130, 246, 0.18);
+  --status-next-border: rgba(96, 165, 250, 0.45);
+  --status-next-text: #93c5fd;
+
+  --status-completed-bg: rgba(148, 163, 184, 0.16);
+  --status-completed-border: rgba(148, 163, 184, 0.35);
+  --status-completed-text: #cbd5e1;
+
+  --status-error-bg: rgba(239, 68, 68, 0.16);
+  --status-error-border: rgba(248, 113, 113, 0.45);
+  --status-error-text: #fca5a5;
+
+  --progress-track-bg: #1e293b;
+  --progress-fill-bg: #38bdf8;
+  --progress-fill-border: #0ea5e9;
+  --progress-now-text: #86efac;
+  --progress-almost-text: #fcd34d;
+  --progress-moving-text: #60a5fa;
+
+  --alert-warn-bg: rgba(245, 158, 11, 0.14);
+  --alert-warn-border: #d97706;
+  --alert-warn-title: #fcd34d;
+  --alert-warn-text: #fde68a;
+
+  --success-card-bg: rgba(34, 197, 94, 0.14);
+  --success-card-border: #16a34a;
+  --success-card-title: #86efac;
+  --success-card-text: #bbf7d0;
+
+  --staff-banner-bg: rgba(245, 158, 11, 0.15);
+  --staff-banner-border: rgba(251, 191, 36, 0.4);
+  --staff-banner-text: #fcd34d;
+
+  --disclaimer-bg: #162032;
+  --modal-backdrop: rgba(2, 6, 23, 0.85);
+  --table-row-hover: #162032;
+  --toast-bg: #1e293b;
+  --toast-text: #e2e8f0;
+
+  --highlight-card-bg: linear-gradient(135deg, #162032 0%, #1e293b 100%);
+  --wireframe-stripe: repeating-linear-gradient(-45deg, #1e3a8a, #1e3a8a 8px, #1d4ed8 8px, #1d4ed8 16px);
+  --wireframe-stripe-hover: repeating-linear-gradient(-45deg, #2563eb, #2563eb 8px, #1d4ed8 8px, #1d4ed8 16px);
+
+  --shadow-card: 0 14px 40px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-hover: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+
+/* 2. Global Resets, Smooth Scroll & Browser Optimizations */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--border-dark) transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Smooth theme switch ONLY during toggle (prevents initial load flicker) */
+html.theme-animating,
+html.theme-animating body,
+html.theme-animating .unified-wrapper,
+html.theme-animating .desktop-wrapper,
+html.theme-animating .reception-card,
+html.theme-animating .metric-box,
+html.theme-animating .token-hero-card,
+html.theme-animating .appointment-item-card,
+html.theme-animating .auth-card,
+html.theme-animating .form-input,
+html.theme-animating .unified-footer-nav {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
 body {
   font-family: var(--font-family);
   background-color: var(--bg-page);
+  background-image: var(--bg-page-gradient);
+  background-position: 0 var(--ambient-parallax-y);
   color: var(--text-main);
-  line-height: 1.5;
+  line-height: 1.55;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* 3. Mobile Device Container (Matches wireframe phone view) */
+/* Custom sleek Chromium/Edge scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-dark);
+}
+
+/* Global Accessible Focus Indicator */
+:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Skip Navigation Link (Keyboard A11y) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 2000;
+  background-color: var(--accent-blue);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  box-shadow: var(--shadow-hover);
+  transition: top 0.18s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* 3. Mobile Device Container */
 .mobile-wrapper {
   width: 100%;
   max-width: var(--card-max-width);
@@ -81,12 +317,14 @@ body {
 
 /* 4. Top Clinic Bar */
 .clinic-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   background-color: var(--bg-subtle);
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .clinic-tag {
@@ -105,76 +343,78 @@ body {
 
 /* 5. Main Card Content Area */
 .card-content {
-  padding: 28px 24px;
+  padding: 26px 24px;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
-/* Section step badge (e.g. 01 / WELCOME) */
 .section-badge {
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--text-muted);
   text-transform: uppercase;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
-/* Page titles */
 .page-title {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: clamp(1.5rem, 4vw, 1.8rem);
+  font-weight: 800;
   line-height: 1.25;
   color: var(--text-main);
   margin-bottom: 6px;
 }
 
 .page-subtitle {
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   color: var(--text-muted);
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
-/* Subtle separator line */
 .divider {
   height: 1px;
-  background-color: var(--border-color);
-  margin: 12px 0 24px 0;
+  background-color: var(--border-subtle);
+  margin: 10px 0 22px 0;
   border: none;
 }
 
 /* 6. Form Components & Inputs */
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   display: flex;
   flex-direction: column;
 }
 
 .form-label {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--text-main);
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .form-input {
   width: 100%;
-  font-size: 1.25rem;
+  min-height: 46px;
+  font-size: 1.15rem;
   font-family: var(--font-mono);
   font-weight: 600;
-  padding: 14px 16px;
+  padding: 12px 15px;
   border: 2px solid var(--border-color);
   border-radius: var(--radius-md);
-  background-color: #ffffff;
+  background-color: var(--bg-input);
   color: var(--text-main);
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.form-input:hover {
+  border-color: var(--border-dark);
 }
 
 .form-input:focus {
-  border-color: var(--text-main);
-  box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.15);
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
 }
 
 .form-input::placeholder {
@@ -188,34 +428,68 @@ body {
   margin-top: 6px;
 }
 
-/* 7. Buttons */
+.form-helper code {
+  color: var(--text-main);
+  background-color: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* 7. Primary Interactive Buttons + Ripple Container */
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 14px 20px;
+  min-height: 48px;
+  padding: 13px 20px;
   background-color: var(--primary-btn-bg);
   color: var(--primary-btn-text);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 0.98rem;
+  font-weight: 700;
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
+  transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease, opacity 0.18s ease;
   text-decoration: none;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background-color: var(--primary-btn-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
 }
 
-.btn-primary:active {
-  transform: scale(0.98);
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
-/* 8. Demo Shortcuts & Helpful Links */
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* Micro Ripple Effect */
+.ui-btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.26);
+  transform: scale(0);
+  pointer-events: none;
+  animation: rippleExpand 0.55s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* 8. Demo Shortcuts & Links */
 .demo-shortcut-container {
   text-align: center;
   margin-top: 14px;
@@ -224,18 +498,19 @@ body {
 .demo-shortcut-btn {
   background: none;
   border: none;
-  color: #2563eb;
+  color: var(--accent-blue);
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  padding: 4px 8px;
+  min-height: 38px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .demo-shortcut-btn:hover {
-  color: #1d4ed8;
-  background-color: #eff6ff;
+  color: var(--accent-blue-hover);
+  background-color: var(--accent-blue-soft-bg);
   text-decoration: underline;
 }
 
@@ -246,8 +521,8 @@ body {
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
   margin-bottom: 18px;
-  line-height: 1.4;
-  animation: fadeIn 0.2s ease-in-out;
+  line-height: 1.45;
+  animation: fadeIn 0.2s ease-out;
 }
 
 .alert-box.visible {
@@ -260,26 +535,127 @@ body {
   color: var(--status-error-text);
 }
 
-/* 10. Card Footer Reassurance */
+/* 10. Shared Authentication Card & Demo Hint Box (Unified across pages) */
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-dark);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 28px 24px;
+}
+
+.auth-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.auth-sub {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+.auth-demo-hint {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 18px;
+  line-height: 1.5;
+}
+
+.auth-demo-hint code {
+  background-color: var(--bg-elevated);
+  color: var(--text-main);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-autofill-demo {
+  background: none;
+  border: none;
+  color: var(--accent-blue);
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 6px 4px;
+  min-height: 36px;
+  margin-top: 6px;
+  display: inline-block;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-autofill-demo:hover {
+  background-color: var(--accent-blue-soft-bg);
+  color: var(--accent-blue-hover);
+}
+
+/* 11. Card Footer Reassurance */
 .card-footer {
   margin-top: auto;
-  padding-top: 28px;
+  padding-top: 24px;
   text-align: center;
 }
 
 .footer-quote-title {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 700;
   color: var(--text-main);
   margin-bottom: 2px;
 }
 
 .footer-quote-sub {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
 }
 
-/* 11. Subtle Animation */
+/* 12. Floating Live Feedback Toast & Scroll Reveals */
+.clinic-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1500;
+  max-width: min(360px, calc(100vw - 32px));
+  background-color: var(--toast-bg);
+  color: var(--toast-text);
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-md);
+  padding: 11px 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-hover);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.clinic-toast.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 13. Animations & Reduced Motion Respect */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -288,5 +664,22 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
   }
 }

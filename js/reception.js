@@ -97,7 +97,7 @@ function renderDashboard() {
   if (waitingTokens.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
-      <td colspan="3" style="text-align: center; color: #64748b; padding: 24px;">
+      <td colspan="3" class="table-empty-cell">
         ${recT("empty_queue_msg")}
       </td>
     `;
@@ -183,10 +183,13 @@ queueTableBody.addEventListener("click", (e) => {
 
   const result = window.QueueService.callPatient(tokenId);
   if (result.success) {
-    showDashboardAlert(recT("alert_calling_token", { token: result.calledToken }));
+    const msg = recT("alert_calling_token", { token: result.calledToken });
+    showDashboardAlert(msg);
+    if (window.ClinicToast) window.ClinicToast.show(msg, "success");
     renderDashboard();
   } else {
     showDashboardAlert(result.error, "error");
+    if (window.ClinicToast) window.ClinicToast.show(result.error, "error");
   }
 });
 
@@ -194,10 +197,13 @@ updateQueueBtn.addEventListener("click", () => {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   const result = window.QueueService.callPatient();
   if (result.success) {
-    showDashboardAlert(recT("alert_calling_token", { token: result.calledToken }));
+    const msg = recT("alert_calling_token", { token: result.calledToken });
+    showDashboardAlert(msg);
+    if (window.ClinicToast) window.ClinicToast.show(msg, "success");
     renderDashboard();
   } else {
     showDashboardAlert(result.error, "error");
+    if (window.ClinicToast) window.ClinicToast.show(result.error, "error");
   }
 });
 
@@ -205,7 +211,9 @@ resetDemoBtn.addEventListener("click", () => {
   if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   if (confirm(recT("confirm_reset_demo"))) {
     window.QueueService.resetQueueState();
-    showDashboardAlert(recT("alert_reset_demo"));
+    const resetMsg = recT("alert_reset_demo");
+    showDashboardAlert(resetMsg);
+    if (window.ClinicToast) window.ClinicToast.show(resetMsg, "info");
     renderDashboard();
   }
 });

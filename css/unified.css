@@ -1,56 +1,54 @@
 /* ==========================================================================
    Clinic Queue Tracking System - Unified Role-Based Portal Styling
    Author: Vivek Kumar (MSOT B.Tech CSE)
-   
-   Purpose:
-   Provides layout and visual distinction for:
-   1. Dual Role Login Gateway (Separate Patient Login vs Receptionist Login)
-   2. Strict Role-Locked Views (Patients see ONLY Patient Desk; Receptionists see ONLY Receptionist Desk)
-   3. Access Denied screen for cross-role route attempts
+   Supports: Light & Dark Mode CSS Tokens, Responsive Tablet/Mobile, A11y
    ========================================================================== */
 
 /* 1. Page Container Overrides */
 body.unified-page {
   background-color: var(--bg-page);
-  min-height: 100vh;
+  background-image: var(--bg-page-gradient);
+  background-position: 0 calc(var(--ambient-parallax-y, 0px));
+  background-attachment: fixed;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 24px 16px 48px 16px;
+  padding: clamp(12px, 2.5vw, 24px) clamp(8px, 2vw, 16px) 48px clamp(8px, 2vw, 16px);
   overflow-x: hidden;
 }
 
-/* 2. Unified Card Wrapper (Expands to 880px ONLY when Receptionist is logged in) */
+/* 2. Unified Card Wrapper (Expands cleanly for Reception Desk) */
 .unified-wrapper {
   width: 100%;
   max-width: 480px;
   background-color: var(--bg-card);
   border: 2px solid var(--border-dark);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 620px;
+  min-height: 600px;
   position: relative;
-  transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
   margin-bottom: 24px;
 }
 
 .unified-wrapper.reception-expanded {
-  max-width: 880px;
+  max-width: 900px;
 }
 
 /* 3. Top Header Bar */
 .portal-topbar {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: var(--topbar-bg);
   color: #ffffff;
   padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 2px solid #334155;
+  border-bottom: 2px solid var(--topbar-border);
   flex-wrap: wrap;
   gap: 10px;
 }
@@ -97,7 +95,7 @@ body.unified-page {
   100% { transform: scale(0.95); opacity: 0.8; }
 }
 
-/* Topbar Right Controls & Regional Language Switcher */
+/* Topbar Right Controls, Theme Toggle & Regional Language Switcher */
 .topbar-right-controls {
   display: flex;
   align-items: center;
@@ -105,21 +103,87 @@ body.unified-page {
   flex-wrap: wrap;
 }
 
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 10px;
+  background-color: #0b1120;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  color: #f8fafc;
+  font-family: var(--font-family);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: #38bdf8;
+  background-color: #162032;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+  transform: translateY(-1px);
+}
+
+.theme-toggle-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.theme-icon-sun,
+.theme-icon-moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.theme-icon-sun svg,
+.theme-icon-moon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Show Moon icon when Light Mode is active (click switches to Dark), Sun icon in Dark Mode */
+.theme-icon-sun {
+  display: none;
+  color: #fbbf24;
+}
+
+.theme-icon-moon {
+  display: inline-flex;
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .theme-icon-sun {
+  display: inline-flex;
+}
+
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
 .lang-switcher-box {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 36px;
   background-color: #0b1120;
   border: 1px solid #475569;
   border-radius: 8px;
-  padding: 3px 8px;
+  padding: 4px 9px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .lang-switcher-box:hover,
 .lang-switcher-box:focus-within {
   border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
 }
 
 .lang-select-dropdown {
@@ -127,17 +191,17 @@ body.unified-page {
   border: none;
   color: #f8fafc;
   font-family: var(--font-family);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   outline: none;
   padding: 2px 0;
-  max-width: 150px;
+  max-width: 160px;
 }
 
 .lang-select-dropdown option {
   background-color: #0f172a;
-  color: #ffffff;
+  color: #f8fafc;
 }
 
 /* Active Session Bar in Topbar */
@@ -174,17 +238,24 @@ body.unified-page {
   background-color: rgba(239, 68, 68, 0.16);
   border: 1px solid #ef4444;
   color: #fecaca;
+  font-family: var(--font-family);
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 6px 12px;
+  min-height: 36px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .btn-topbar-logout:hover {
   background-color: #dc2626;
   color: #ffffff;
+  border-color: #dc2626;
+}
+
+.btn-topbar-logout:active {
+  transform: scale(0.97);
 }
 
 /* 4. Login Gateway Role Switch Tabs */
@@ -192,7 +263,7 @@ body.unified-page {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  background-color: #f1f5f9;
+  background-color: var(--bg-subtle);
   padding: 6px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
@@ -204,11 +275,13 @@ body.unified-page {
   border: 1.5px solid transparent;
   color: var(--text-muted);
   padding: 10px 10px;
+  min-height: 44px;
+  font-family: var(--font-family);
   font-size: 0.84rem;
   font-weight: 700;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -217,21 +290,21 @@ body.unified-page {
 
 .login-role-tab:hover {
   color: var(--text-main);
-  background-color: rgba(255, 255, 255, 0.7);
+  background-color: var(--bg-hover);
 }
 
 .login-role-tab.active-patient {
-  background-color: #ffffff;
-  color: #1d4ed8;
-  border-color: #3b82f6;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+  background-color: var(--bg-card);
+  color: var(--accent-blue-soft-text);
+  border-color: var(--accent-blue);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
 }
 
 .login-role-tab.active-staff {
-  background-color: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  background-color: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+  border-color: var(--border-dark);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
 }
 
 .portal-badge-staff {
@@ -247,7 +320,7 @@ body.unified-page {
 /* Role Login Panels */
 .login-panel {
   display: none;
-  animation: fadeInPortal 0.2s ease-out;
+  animation: fadeInPortal 0.22s ease-out;
 }
 
 .login-panel.active-login-panel {
@@ -268,30 +341,36 @@ body.unified-page {
 }
 
 .role-pill-banner.patient {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background-color: var(--accent-blue-soft-bg);
+  color: var(--accent-blue-soft-text);
+  border: 1px solid var(--accent-blue-soft-border);
 }
 
 .role-pill-banner.staff {
-  background-color: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fcd34d;
+  background-color: var(--staff-banner-bg);
+  color: var(--staff-banner-text);
+  border: 1px solid var(--staff-banner-border);
 }
 
 .btn-patient-login {
-  background-color: #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff;
 }
 
 .btn-patient-login:hover {
-  background-color: #1d4ed8;
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
 }
 
 .auth-demo-hint.patient-hint {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e3a8a;
+  background-color: var(--accent-blue-soft-bg);
+  border-color: var(--accent-blue-soft-border);
+  color: var(--accent-blue-soft-text);
+}
+
+:root[data-theme="dark"] .auth-demo-hint code {
+  color: var(--text-main) !important;
+  background-color: var(--bg-elevated) !important;
+  border-color: var(--border-subtle) !important;
 }
 
 .login-policy-note {
@@ -299,7 +378,7 @@ body.unified-page {
   font-size: 0.75rem;
   color: var(--text-muted);
   text-align: center;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 /* 5. Active Portal Views */
@@ -326,17 +405,19 @@ body.unified-page {
 
 .patient-subview.active-subview {
   display: block;
+  animation: fadeInPortal 0.2s ease-out;
 }
 
 /* Active tokens pilot badge */
 .active-tokens-badge-box {
-  background-color: #f8fafc;
+  background-color: var(--bg-elevated);
   border: 1px dashed var(--border-color);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   margin: 16px 0;
   font-size: 0.78rem;
   color: var(--text-muted);
+  line-height: 1.6;
 }
 
 .active-tokens-badge-box strong {
@@ -345,26 +426,27 @@ body.unified-page {
 
 .active-token-pill {
   display: inline-block;
-  background-color: #e2e8f0;
-  color: #0f172a;
-  padding: 2px 6px;
-  border-radius: 4px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  padding: 2px 7px;
+  border-radius: 5px;
   font-family: var(--font-mono);
   font-weight: 700;
-  margin: 0 2px;
+  margin: 2px;
 }
 
 .active-token-pill.calling {
-  background-color: #dcfce7;
-  color: #166534;
-  border: 1px solid #86efac;
+  background-color: var(--status-calling-bg);
+  color: var(--status-calling-text);
+  border: 1px solid var(--status-calling-border);
 }
 
 /* Reception Table Next & Appointment Tag */
 .status-pill.next {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+  background-color: var(--status-next-bg);
+  color: var(--status-next-text);
+  border-color: var(--status-next-border);
 }
 
 .table-apt-tag {
@@ -372,9 +454,9 @@ body.unified-page {
   margin-top: 4px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #1e40af;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--accent-blue-soft-text);
+  background-color: var(--accent-blue-soft-bg);
+  border: 1px solid var(--accent-blue-soft-border);
   border-radius: 4px;
   padding: 1px 6px;
 }
@@ -384,36 +466,39 @@ body.unified-page {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 12px 24px 0 24px;
-  background-color: #ffffff;
+  padding: 14px 24px 0 24px;
+  background-color: var(--bg-card);
 }
 
 .patient-subnav-btn {
-  background-color: #f8fafc;
+  background-color: var(--bg-elevated);
   border: 1.5px solid var(--border-color);
   color: var(--text-muted);
+  font-family: var(--font-family);
   font-size: 0.84rem;
   font-weight: 700;
-  padding: 9px 10px;
+  padding: 10px 10px;
+  min-height: 44px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .patient-subnav-btn:hover {
   border-color: var(--border-dark);
+  background-color: var(--bg-hover);
   color: var(--text-main);
 }
 
 .patient-subnav-btn.active {
-  background-color: #1e293b;
-  border-color: #0f172a;
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+  background-color: var(--primary-btn-bg);
+  border-color: var(--border-dark);
+  color: var(--primary-btn-text);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
 }
 
 /* Booking Form Controls */
@@ -423,6 +508,7 @@ body.unified-page {
   font-size: 0.95rem;
   font-weight: 600;
   padding: 11px 14px;
+  min-height: 46px;
 }
 
 .form-row-2 {
@@ -434,8 +520,8 @@ body.unified-page {
 /* Booking Confirmation Box */
 .booking-success-card {
   display: none;
-  background-color: #f0fdf4;
-  border: 2px solid #22c55e;
+  background-color: var(--success-card-bg);
+  border: 2px solid var(--success-card-border);
   border-radius: var(--radius-md);
   padding: 16px;
   margin-bottom: 18px;
@@ -449,33 +535,40 @@ body.unified-page {
 .booking-success-title {
   font-size: 1rem;
   font-weight: 800;
-  color: #166534;
+  color: var(--success-card-title);
   margin-bottom: 4px;
 }
 
 .booking-success-meta {
   font-size: 0.85rem;
-  color: #15803d;
+  color: var(--success-card-text);
   margin-bottom: 12px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .btn-track-booked {
-  background-color: #166534;
+  background-color: #15803d;
   color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
-  padding: 9px 14px;
+  padding: 10px 14px;
+  min-height: 42px;
+  font-family: var(--font-family);
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
 .btn-track-booked:hover {
-  background-color: #14532d;
+  background-color: #166534;
+}
+
+.btn-track-booked:active {
+  transform: scale(0.98);
 }
 
 /* My Booked Appointments List */
@@ -505,23 +598,30 @@ body.unified-page {
 }
 
 .appointments-empty-box {
-  background-color: #f8fafc;
+  background-color: var(--bg-elevated);
   border: 1px dashed var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 14px;
+  padding: 16px;
   text-align: center;
   font-size: 0.82rem;
   color: var(--text-muted);
 }
 
 .appointment-item-card {
-  background-color: #ffffff;
+  background-color: var(--bg-elevated);
   border: 1.5px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+}
+
+.appointment-item-card:hover {
+  border-color: var(--border-dark);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-1px);
 }
 
 .apt-card-top {
@@ -536,9 +636,10 @@ body.unified-page {
   font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 800;
-  background-color: #1e293b;
-  color: #ffffff;
-  padding: 2px 8px;
+  background-color: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+  border: 1px solid var(--border-dark);
+  padding: 3px 9px;
   border-radius: 6px;
 }
 
@@ -552,45 +653,57 @@ body.unified-page {
 .apt-card-meta {
   font-size: 0.82rem;
   color: var(--text-main);
-  line-height: 1.45;
+  line-height: 1.5;
+}
+
+.apt-visitor-note {
+  color: var(--text-muted);
 }
 
 .apt-card-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 4px;
 }
 
 .btn-apt-track {
-  background-color: #eff6ff;
-  border: 1px solid #93c5fd;
-  color: #1d4ed8;
-  font-size: 0.78rem;
+  background-color: var(--accent-blue-soft-bg);
+  border: 1px solid var(--accent-blue-soft-border);
+  color: var(--accent-blue-soft-text);
+  font-family: var(--font-family);
+  font-size: 0.8rem;
   font-weight: 700;
-  padding: 6px 10px;
+  padding: 7px 12px;
+  min-height: 38px;
   border-radius: 6px;
   cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.15s ease;
 }
 
 .btn-apt-track:hover {
-  background-color: #dbeafe;
+  filter: brightness(0.96);
+  transform: translateY(-1px);
 }
 
 .btn-apt-cancel {
   background: transparent;
-  border: 1px solid #fca5a5;
-  color: #dc2626;
-  font-size: 0.76rem;
+  border: 1px solid var(--status-error-border);
+  color: var(--status-error-text);
+  font-family: var(--font-family);
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 7px 12px;
+  min-height: 38px;
   border-radius: 6px;
   cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.15s ease;
 }
 
 .btn-apt-cancel:hover {
-  background-color: #fef2f2;
+  background-color: var(--status-error-bg);
 }
 
 /* 7. Access Denied Screen */
@@ -609,7 +722,7 @@ body.unified-page {
 .access-denied-title {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #991b1b;
+  color: var(--status-error-text);
   margin-bottom: 10px;
 }
 
@@ -623,8 +736,8 @@ body.unified-page {
 /* 8. Evaluator / Assignment Navigation Footer */
 .unified-footer-nav {
   width: 100%;
-  max-width: 880px;
-  background-color: #ffffff;
+  max-width: 900px;
+  background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 16px 20px;
@@ -633,7 +746,8 @@ body.unified-page {
   gap: 10px;
   font-size: 0.8rem;
   color: var(--text-muted);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.28s ease, border-color 0.28s ease;
 }
 
 .unified-footer-header {
@@ -642,8 +756,13 @@ body.unified-page {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 8px;
+}
+
+.footer-signin-note {
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .unified-footer-links {
@@ -653,27 +772,36 @@ body.unified-page {
 }
 
 .unified-footer-links a {
-  color: #2563eb;
+  color: var(--text-heading-accent);
   text-decoration: none;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 36px;
 }
 
 .unified-footer-links a:hover {
   text-decoration: underline;
 }
 
-/* 9. Mobile Responsiveness */
+/* 9. Tablet & Mobile Responsiveness (Android + Windows Viewports) */
+@media (max-width: 960px) {
+  .unified-wrapper.reception-expanded {
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   body.unified-page {
-    padding: 12px 8px 32px 8px;
+    background-attachment: scroll;
+    padding: 10px 8px 36px 8px;
   }
 
   .portal-topbar {
     flex-direction: column;
     align-items: stretch;
+    padding: 12px 14px;
   }
 
   .portal-brand-block {
@@ -690,9 +818,34 @@ body.unified-page {
 
   .unified-wrapper {
     border-radius: var(--radius-md);
+    min-height: auto;
+  }
+
+  .patient-subnav {
+    padding: 12px 16px 0 16px;
   }
 
   .form-row-2 {
     grid-template-columns: 1fr;
+  }
+
+  .patient-subnav-btn,
+  .login-role-tab,
+  .btn-apt-track,
+  .btn-apt-cancel,
+  .btn-track-booked,
+  .theme-toggle-btn,
+  .btn-topbar-logout {
+    min-height: 44px;
+  }
+
+  .lang-switcher-box {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .theme-toggle-text {
+    display: none;
   }
 }

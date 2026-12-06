@@ -3,16 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eef2f7">
   <title>Receptionist Dashboard - Authorized Staff Only</title>
+  <script>
+    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#070d19":"#eef2f7");}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
   <link rel="stylesheet" href="css/reception.css">
   <link rel="stylesheet" href="css/unified.css">
 </head>
 <body class="unified-page" data-i18n-title="doc_title_reception">
+  <a href="#mainContent" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
 
   <!-- Desktop Window Container (Matches Wireframe Sketch 3) -->
-  <main class="desktop-wrapper" role="main" style="max-width: 880px;">
+  <main id="mainContent" class="desktop-wrapper" role="main" tabindex="-1">
     
     <!-- Top Staff-Only Bar (NO Patient Portal Switch Tab) -->
     <header class="portal-topbar">
@@ -24,6 +30,23 @@
       </div>
 
       <div class="topbar-right-controls">
+        <!-- Light / Dark Theme Switcher -->
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          aria-pressed="false"
+          aria-label="Dark Mode"
+          title="Dark Mode"
+        >
+          <span class="theme-icon-sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </span>
+          <span class="theme-icon-moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </span>
+          <span class="theme-toggle-text" data-i18n="theme_toggle_to_dark">Dark Mode</span>
+        </button>
+
         <!-- Indian Regional Language Switcher -->
         <div class="lang-switcher-box" title="Change Language">
           <span aria-hidden="true">🌐</span>
@@ -55,7 +78,7 @@
       </div>
       <div class="auth-user-bar">
         <span class="badge-reception-desk" data-i18n="badge_reception_desk">• Reception desk</span>
-        <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;" data-i18n="not_logged_in">Not logged in</span>
+        <span id="staffUserEmail" class="staff-email-text" data-i18n="not_logged_in">Not logged in</span>
         <button type="button" id="signOutBtn" class="btn-signout" style="display: none;" data-i18n="logout_btn">Log Out</button>
       </div>
     </header>
@@ -105,18 +128,20 @@
           <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
         </div>
 
-        <table class="patient-table" aria-label="Waiting patients queue table">
-          <thead>
-            <tr>
-              <th scope="col" style="width: 25%;" data-i18n="th_token_number">Token Number</th>
-              <th scope="col" style="width: 40%;" data-i18n="th_status">Status</th>
-              <th scope="col" class="col-action" style="width: 35%;" data-i18n="th_action">Action</th>
-            </tr>
-          </thead>
-          <tbody id="queueTableBody">
-            <!-- Dynamically populated rows for 022, 023, 024, 025 -->
-          </tbody>
-        </table>
+        <div class="table-responsive-scroll">
+          <table class="patient-table" aria-label="Waiting patients queue table">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 25%;" data-i18n="th_token_number">Token Number</th>
+                <th scope="col" style="width: 40%;" data-i18n="th_status">Status</th>
+                <th scope="col" class="col-action" style="width: 35%;" data-i18n="th_action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody">
+              <!-- Dynamically populated rows for 022, 023, 024, 025 -->
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- 3. Bottom Action Bar (Sketch 3) -->
@@ -184,14 +209,14 @@
 
         <div class="auth-demo-hint">
           <strong data-i18n="demo_staff_title">🔒 Staff Demo Credentials:</strong><br>
-          <span data-i18n-html="demo_staff_creds_html">Email: <code style="font-weight: 700; color: #0f172a;">reception@clinic.com</code> | Password: <code style="font-weight: 700; color: #0f172a;">clinic123</code></span><br>
-          <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;" data-i18n="btn_autofill_staff">
+          <span data-i18n-html="demo_staff_creds_html">Email: <code style="font-weight: 700;">reception@clinic.com</code> | Password: <code style="font-weight: 700;">clinic123</code></span><br>
+          <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" data-i18n="btn_autofill_staff">
             ⚡ Auto-fill staff credentials
           </button>
         </div>
 
         <div style="margin-top: 14px; text-align: center;">
-          <a href="index.html" style="font-size: 0.78rem; color: #2563eb; font-weight: 600; text-decoration: none;" data-i18n="link_portal_gateway">
+          <a href="index.html" style="font-size: 0.78rem; color: var(--text-heading-accent); font-weight: 600; text-decoration: none;" data-i18n="link_portal_gateway">
             ← Go to Portal Login Gateway
           </a>
         </div>
@@ -220,6 +245,8 @@
 
   <!-- Client Scripts -->
   <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/enhancements.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/reception.js"></script>

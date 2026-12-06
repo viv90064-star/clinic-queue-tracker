@@ -93,18 +93,19 @@ function renderProgressBar(activeStep, isCalling) {
     }
   });
 
+  progressStatusText.removeAttribute("style");
   if (isCalling) {
     progressStatusText.textContent = qsT("progress_now");
-    progressStatusText.style.color = "#166534";
+    progressStatusText.className = "progress-status-text state-now";
   } else if (activeStep >= 4) {
     progressStatusText.textContent = qsT("progress_almost");
-    progressStatusText.style.color = "#d97706";
+    progressStatusText.className = "progress-status-text state-almost";
   } else if (activeStep >= 2) {
     progressStatusText.textContent = qsT("progress_moving");
-    progressStatusText.style.color = "#2563eb";
+    progressStatusText.className = "progress-status-text state-moving";
   } else {
     progressStatusText.textContent = qsT("progress_in_line");
-    progressStatusText.style.color = "#64748b";
+    progressStatusText.className = "progress-status-text state-waiting";
   }
 }
 
@@ -153,7 +154,7 @@ function renderQueueStatus() {
 
   renderProgressBar(info.progressStep, info.status === "calling");
 
-  const tokenHtml = `<strong id="approachingTokenDisplay" style="font-family: var(--font-mono); font-size: 1.25rem;">${info.tokenId}</strong>`;
+  const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
 
   if (info.isYourTurn) {
