@@ -81,6 +81,7 @@ const receptionAlert = document.getElementById("receptionAlert");
 
 const updateQueueBtn = document.getElementById("updateQueueBtn");
 const resetDemoBtn = document.getElementById("resetDemoBtn");
+resetDemoBtn.hidden = window.FirebaseBridge.isFirebaseConfigured();
 
 // 3. Application State
 let activeTab = "patient"; // "patient" | "reception"
@@ -263,8 +264,8 @@ function handleTokenSubmit(event) {
     return;
   }
 
-  if (!VALID_SAMPLE_TOKENS.includes(normalized)) {
-    showPatientError(`Token #${normalized} was not found. Today's pilot queue: 021, 022, 023, 024, 025.`);
+  if (!window.QueueService.getTokenQueueInfo(normalized)) {
+    showPatientError(`Token #${normalized} was not found in the queue.`);
     return;
   }
 
@@ -360,8 +361,8 @@ function renderReceptionDashboard() {
   });
 }
 
-function callTokenAndSync(tokenId) {
-  const result = window.QueueService.callPatient(tokenId);
+async function callTokenAndSync(tokenId) {
+  const result = await window.QueueService.callPatient(tokenId);
   if (result.success) {
     showReceptionAlert(`Calling Token ${result.calledToken} in Consultation Room 1.`);
     renderReceptionDashboard();
@@ -474,7 +475,7 @@ document.addEventListener("DOMContentLoaded", () => {
     authErrorAlert.classList.remove("visible");
   });
 
-  updateQueueBtn.addEventListener("click", () => {
+  updateQueueBtn.addEventListener("click", async () => {
     callTokenAndSync(null); // Calls next in line
   });
 
@@ -528,13 +529,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (tokenParam) {
     const cleanToken = normalizeToken(tokenParam);
-    if (VALID_SAMPLE_TOKENS.includes(cleanToken)) {
+    if (/^\d{1,6}$/.test(cleanToken)) {
       showPatientStatusView(cleanToken);
     }
   } else {
     // Check if there was a saved token in session
     const savedToken = sessionStorage.getItem("clinic_current_token");
-    if (savedToken && VALID_SAMPLE_TOKENS.includes(savedToken)) {
+    if (savedToken && /^\d{1,6}$/.test(savedToken)) {
       showPatientStatusView(savedToken);
     }
   }

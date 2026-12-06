@@ -26,7 +26,11 @@
       "README.md",
       "seed/**",
       ".git/**",
-      ".gitignore"
+      ".gitignore",
+      "functions/**"
     ]
+  },
+  "functions": {
+    "source": "functions"
   }
 }

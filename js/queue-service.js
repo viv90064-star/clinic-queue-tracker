@@ -64,35 +64,6 @@ function saveQueueState(state) {
 }
 
 /**
- * Syncs the entire queue state to Firestore.
- * @param {object} state 
- */
-async function syncToFirestore(state) {
-  if (!window.FirebaseBridge || !window.FirebaseBridge.isFirebaseConfigured()) {
-    return;
-  }
-  try {
-    const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-    const fb = await window.FirebaseBridge.initializeFirebase();
-    if (fb && fb.db) {
-      await setDoc(doc(fb.db, "metadata", "clinic_queue"), {
-        current_token: state.current_token,
-        current_status: state.current_status,
-        next_token: state.next_token,
-        total_waiting: state.total_waiting,
-        doctor_room: state.doctor_room,
-        avg_mins_per_patient: state.avg_mins_per_patient,
-        last_updated: state.last_updated,
-        tokens: state.tokens
-      }, { merge: true });
-      console.log("☁️ Real-time Firestore queue synchronized.");
-    }
-  } catch (err) {
-    console.warn("Firestore sync error (check firestore.rules):", err);
-  }
-}
-
-/**
  * Initializes a real-time listener to Firestore to keep patients and staff updated.
  */
 async function initFirestoreListener() {
@@ -125,10 +96,11 @@ async function initFirestoreListener() {
  * Resets the queue state to initial default (021 calling, 022-025 waiting).
  */
 function resetQueueState() {
+  if (window.FirebaseBridge?.isFirebaseConfigured()) throw Error("Reset is available only in demo mode.");
   const fresh = JSON.parse(JSON.stringify(DEFAULT_QUEUE_STATE));
   fresh.last_updated = new Date().toISOString();
   saveQueueState(fresh);
-  syncToFirestore(fresh);
+
   return fresh;
 }
 
@@ -137,8 +109,7 @@ function resetQueueState() {
  * @param {string} [tokenId] - Optional specific token to call (e.g. "022")
  * @returns {{ success: boolean, calledToken?: string, nextToken?: string, totalWaiting?: number, error?: string }}
  */
-function callPatient(tokenId) {
-  const state = getQueueState();
+function advanceQueue(state,tokenId) {
 
   // 1. Identify which token to call
   let targetToken = null;
@@ -178,8 +149,7 @@ function callPatient(tokenId) {
   state.total_waiting = waitingCount;
 
   // 6. Save locally and sync to Cloud Firestore
-  saveQueueState(state);
-  syncToFirestore(state);
+
 
   return {
     success: true,
@@ -187,6 +157,33 @@ function callPatient(tokenId) {
     nextToken: state.next_token,
     totalWaiting: state.total_waiting
   };
+}
+
+async function callPatient(tokenId) {
+  const selected = tokenId || getQueueState().tokens.find(t => t.status === "waiting")?.token_id;
+  if (!selected) return {success:false,error:"No waiting patients."};
+  try {
+    if (window.FirebaseBridge?.isFirebaseConfigured()) {
+      const {doc,runTransaction} = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+      const {db} = await FirebaseBridge.initializeFirebase();
+      const ref = doc(db,"metadata","clinic_queue");
+      return await runTransaction(db,async tx => {
+        const snapshot = await tx.get(ref);
+        const state = snapshot.exists() ? snapshot.data() : structuredClone(DEFAULT_QUEUE_STATE);
+        const result = advanceQueue(state,selected);
+        if (result.success) tx.set(ref,{...state,last_updated:new Date().toISOString()},{merge:true});
+        return result;
+      });
+    }
+    return await navigator.locks.request("clinic-queue-write",() => {
+      const state = getQueueState();
+      const result = advanceQueue(state,selected);
+      if (result.success) saveQueueState(state);
+      return result;
+    });
+  } catch {
+    return {success:false,error:"Queue update failed. Refresh and try again."};
+  }
 }
 
 /**
@@ -328,6 +325,5 @@ window.QueueService = {
   resetQueueState,
   callPatient,
   getTokenQueueInfo,
-  syncToFirestore,
   initFirestoreListener
 };

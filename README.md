@@ -142,3 +142,11 @@ The project followed a disciplined feature-by-feature development flow:
 
 Built for the **Product Development Course** at **MSOT**.  
 *Prototype designed in Figma and inspired by real-world outpatient waiting experiences in Patna, Bihar.*
+
+## Patient accounts, languages and booking
+
+Open the home page on localhost or HTTPS. Select Patient and create an email/password account, then book a same-day consultation. A second booking on the same clinic day retrieves the same token. Patients with paper slips can continue looking up tokens without an account. English, Hindi, Bengali and Marathi are available on the account, booking, lookup and reception controls. The original English dashboards remain accessible.
+
+With the checked-in placeholder configuration, accounts and queue data are a browser-only demonstration. Use test credentials. The reception demo still accepts the credentials listed above. The demo requires a secure context for Web Crypto and Web Locks.
+
+For shared operation, configure the Firebase web app and enable Email/Password authentication. Provision receptionist accounts through a trusted administrator and set the Firebase Auth custom claim `receptionist: true` on each staff account, including existing receptionists. Sign in again to refresh claims. Patient signup grants no staff privileges. Deploy the updated Firestore rules before enabling patient signup on a shared project. In the functions directory install dependencies with npm, then deploy the callable function, rules and hosting to the intended Firebase project. Cloud Functions deployment requires an eligible Firebase billing plan. The callable transaction stores each patient's booking privately and publishes only a token and random reference in the shared queue. Clinic dates use Asia/Kolkata. Bookings reserve a queue position for today without selecting a timed slot.

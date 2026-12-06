@@ -28,6 +28,7 @@ const receptionAlert = document.getElementById("receptionAlert");
 
 const updateQueueBtn = document.getElementById("updateQueueBtn");
 const resetDemoBtn = document.getElementById("resetDemoBtn");
+resetDemoBtn.hidden = window.FirebaseBridge.isFirebaseConfigured();
 
 // 2. Authentication State Management
 let currentStaffUser = null;
@@ -158,14 +159,14 @@ signOutBtn.addEventListener("click", async () => {
 });
 
 // Table delegate: "Call Patient →" button clicks
-queueTableBody.addEventListener("click", (e) => {
+queueTableBody.addEventListener("click", async (e) => {
   const callBtn = e.target.closest(".btn-call-patient");
   if (!callBtn) return;
 
   const tokenId = callBtn.getAttribute("data-token");
   if (!tokenId) return;
 
-  const result = window.QueueService.callPatient(tokenId);
+  const result = await window.QueueService.callPatient(tokenId);
   if (result.success) {
     showDashboardAlert(`📢 Now calling Token #${result.calledToken}. Next in line is Token #${result.nextToken}.`);
     renderDashboard();
@@ -175,8 +176,8 @@ queueTableBody.addEventListener("click", (e) => {
 });
 
 // Bottom bar: "Update Queue" button
-updateQueueBtn.addEventListener("click", () => {
-  const result = window.QueueService.callPatient();
+updateQueueBtn.addEventListener("click", async () => {
+  const result = await window.QueueService.callPatient();
   if (result.success) {
     showDashboardAlert(`📢 Queue updated! Now calling Token #${result.calledToken}.`);
     renderDashboard();
@@ -206,3 +207,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   await window.FirebaseBridge.initializeFirebase();
   window.FirebaseBridge.observeAuthState(handleAuthChange);
 });
+
+window.addEventListener("clinic_queue_updated", () => { if (currentStaffUser) renderDashboard(); });
