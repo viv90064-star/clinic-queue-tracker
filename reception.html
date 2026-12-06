@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#eef2f7">
-  <title>Receptionist Dashboard - Authorized Staff Only</title>
+  <meta name="theme-color" content="#f7f9ff">
+  <title>ClinicQueue — Clinic Operations Dashboard</title>
   <script>
-    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#070d19":"#eef2f7");}catch(e){}})();
+    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#110e16":"#f7f9ff");if(localStorage.getItem("clinic_large_text_mode")==="true")document.documentElement.setAttribute("data-large-text","true");}catch(e){}})();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0..1,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
   <link rel="stylesheet" href="css/reception.css">
@@ -17,7 +21,7 @@
 <body class="unified-page" data-i18n-title="doc_title_reception">
   <a href="#mainContent" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
 
-  <!-- Full-Width Sticky Horizontal Staff Header Bar (NO Patient Portal Switch Tab) -->
+  <!-- Minimal Editorial Top Bar -->
   <header class="portal-topbar" role="banner">
     <div class="portal-brand-block">
       <button
@@ -29,11 +33,16 @@
         data-i18n-aria-label="nav_toggle_aria"
         aria-label="Toggle navigation menu"
       >
-        <span aria-hidden="true">☰</span>
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
       </button>
 
-      <span class="brand-product-chip" data-i18n="brand_tag">ClinicQueue</span>
-      <span class="portal-clinic-title" data-i18n="clinic_name">Patna Outpatient Clinic</span>
+      <span class="brand-product-chip">
+        <span class="brand-logo-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" style="font-size: 18px;">local_hospital</span>
+        </span>
+        <span data-i18n="brand_tag">ClinicQueue</span>
+      </span>
+      <span class="portal-clinic-title" data-i18n="clinic_name">Outpatient Clinic</span>
 
       <span id="headerServingChip" class="header-serving-pill" aria-live="polite">
         <span class="portal-pulse-dot" aria-hidden="true"></span>
@@ -46,13 +55,11 @@
     </div>
 
     <div class="topbar-right-controls">
-      <!-- Indian Regional Language Switcher -->
       <div class="lang-switcher-box" title="Change Language">
         <span aria-hidden="true">🌐</span>
         <select id="languageSelector" class="lang-select-dropdown" data-i18n-aria-label="lang_select_aria" aria-label="Select Language"></select>
       </div>
 
-      <!-- Light / Dark Theme Switcher -->
       <button
         type="button"
         class="theme-toggle-btn"
@@ -81,41 +88,57 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <aside id="appSidebar" class="app-sidebar" aria-label="Staff Desk Navigation">
-      <div class="sidebar-mobile-header">
-        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">ClinicQueue</span>
-        <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
-          ✕
-        </button>
-      </div>
-
       <div>
-        <div class="sidebar-section-label" data-i18n="nav_section_workspace">Workspace</div>
-        <div class="sidebar-nav-list">
-          <a href="#mainContent" class="sidebar-nav-item active" aria-current="page">
-            <span aria-hidden="true">🖥️</span> <span data-i18n="nav_reception_dashboard">Queue Overview</span>
-          </a>
-          <a href="#queueTableSection" class="sidebar-nav-item">
-            <span aria-hidden="true">📋</span> <span data-i18n="nav_reception_table">Waiting Patients</span>
-          </a>
-          <a href="index.html" class="sidebar-nav-item">
-            <span aria-hidden="true">🏠</span> <span data-i18n="nav_portal_home">Portal Gateway</span>
-          </a>
+        <div class="sidebar-mobile-header">
+          <span class="brand-product-chip" style="font-size: 1rem;">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">local_hospital</span>
+            <span data-i18n="brand_tag">ClinicQueue</span>
+          </span>
+          <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
+            ✕
+          </button>
+        </div>
+
+        <div class="sidebar-desktop-brand-row">
+          <span class="sidebar-section-label sidebar-label-hide" style="margin-bottom: 0; padding-left: 4px;" data-i18n="nav_section_workspace">Workspace</span>
+          <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <span class="material-symbols-outlined" style="font-size: 19px;" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <div class="sidebar-nav-list">
+            <a href="#mainContent" class="sidebar-nav-item active" aria-current="page">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">admin_panel_settings</span>
+              <span class="sidebar-label-hide" data-i18n="nav_reception_dashboard">Clinic Operations</span>
+            </a>
+            <a href="#queueTableSection" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">view_list</span>
+              <span class="sidebar-label-hide" data-i18n="nav_reception_table">Waiting Patients</span>
+            </a>
+            <a href="index.html" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">home</span>
+              <span class="sidebar-label-hide" data-i18n="nav_portal_home">Portal Gateway</span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-section-label sidebar-label-hide" data-i18n="nav_section_links">Resources</div>
+          <div class="sidebar-nav-list">
+            <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">description</span>
+              <span class="sidebar-label-hide" data-i18n="footer_report">Final Submission Report</span>
+            </a>
+            <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">code</span>
+              <span class="sidebar-label-hide" data-i18n="footer_github">GitHub Repository</span>
+            </a>
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="sidebar-section-label" data-i18n="nav_section_links">Resources</div>
-        <div class="sidebar-nav-list">
-          <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
-            <span data-i18n="footer_report">Final Submission Report</span>
-          </a>
-          <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
-            <span data-i18n="footer_github">GitHub Repository</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="sidebar-hours-card">
+      <div class="sidebar-hours-card sidebar-label-hide">
         <div class="sidebar-hours-title" data-i18n="sidebar_hours_title">Clinic OPD Hours</div>
         <div data-i18n="sidebar_hours_text">Mon–Sat • 09:00 AM – 06:00 PM. Avg checkup: ~5–7 mins per token.</div>
       </div>
@@ -123,23 +146,25 @@
 
     <main id="mainContent" class="main-workspace" role="main" tabindex="-1">
       <div class="unified-wrapper desktop-wrapper">
-        <div class="dashboard-surface-card reception-body">
+        <div class="reception-body">
 
           <!-- Staff Header Bar -->
-          <header class="reception-header" style="padding: 0 0 18px 0; margin-bottom: 20px;">
-            <div>
-              <h1 class="reception-title" data-i18n="reception_title">Receptionist Dashboard</h1>
-              <p class="reception-subtitle" data-i18n="reception_subtitle">Manage today's patient queue.</p>
+          <div class="reception-header">
+            <div class="reception-title-group">
+              <div>
+                <span class="section-badge" data-i18n="outpatient_clinic">Outpatient Clinic Operations</span>
+                <h1 class="reception-title" data-i18n="reception_title">Clinic Operations</h1>
+                <p class="reception-subtitle" data-i18n="reception_subtitle">Manage today's patient queue, active consultations, and suite availability.</p>
+              </div>
             </div>
             <div class="auth-user-bar">
-              <span class="badge-reception-desk" data-i18n="badge_reception_desk">• Reception desk</span>
+              <span class="badge-reception-desk" data-i18n="badge_reception_desk">● Live Sync Active</span>
               <span id="staffUserEmail" class="staff-email-text" data-i18n="not_logged_in">Not logged in</span>
               <button type="button" id="signOutBtn" class="btn-signout" style="display: none;" data-i18n="logout_btn">Log Out</button>
             </div>
-          </header>
+          </div>
 
-          <!-- Live Sync / Status Alert -->
-          <div id="receptionAlert" class="alert-box" style="margin-bottom: 20px;"></div>
+          <div id="receptionAlert" class="alert-box" style="margin-bottom: 18px;"></div>
 
           <!-- Doctor Availability & Quick Action Toolbar -->
           <div class="reception-toolbar-top">
@@ -165,7 +190,7 @@
             </div>
           </div>
 
-          <!-- 3 Top Summary Cards -->
+          <!-- 3 Top Editorial Summary Cards -->
           <div class="reception-metrics-grid">
             <div class="reception-card highlight">
               <span class="rc-label" data-i18n="card_current_token">Current Token</span>
@@ -173,13 +198,13 @@
               <span class="rc-sub" data-i18n="sub_now_calling">Now being called</span>
             </div>
 
-            <div class="reception-card">
+            <div class="reception-card bento-next-peach">
               <span class="rc-label" data-i18n="card_next_token">Next Token</span>
               <div id="rcNextToken" class="rc-value">022</div>
               <span class="rc-sub" data-i18n="sub_next_line">Next in line</span>
             </div>
 
-            <div class="reception-card">
+            <div class="reception-card bento-waiting-lavender">
               <span class="rc-label" data-i18n="card_total_waiting">Total Waiting Patients</span>
               <div id="rcTotalWaiting" class="rc-value">04</div>
               <span class="rc-sub" data-i18n="sub_waiting_area">In the waiting area</span>
@@ -206,79 +231,97 @@
             </div>
           </div>
 
-          <!-- Patient Queue & Appointments Table Section -->
-          <section id="queueTableSection" class="queue-table-section">
-            <div class="table-header-bar">
-              <h2 class="table-title" data-i18n="table_title">Patient queue</h2>
-              <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
+          <!-- Main 2-Col Operations Area: Queue Control (8 Cols) + Doctor & Suite Status (4 Cols) -->
+          <div class="admin-operations-split">
+            <div>
+              <section id="queueTableSection" class="queue-table-section">
+                <div class="table-header-bar">
+                  <h2 class="table-title" data-i18n="table_title">Live Queue Control</h2>
+                  <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
+                </div>
+
+                <div class="table-filter-toolbar">
+                  <input
+                    type="search"
+                    id="queueSearchInput"
+                    class="table-search-input"
+                    placeholder="Search token #, name, or ref..."
+                    data-i18n-placeholder="search_queue_placeholder"
+                    aria-label="Search queue and appointments"
+                  >
+                  <div id="queueStatusFilters" class="filter-chips-row" role="group" aria-label="Filter by appointment status">
+                    <button type="button" class="filter-chip active" data-filter-status="all" data-i18n="filter_all">All</button>
+                    <button type="button" class="filter-chip" data-filter-status="waiting" data-i18n="status_waiting">Waiting</button>
+                    <button type="button" class="filter-chip" data-filter-status="in_consultation" data-i18n="status_in_consultation">In Consultation</button>
+                    <button type="button" class="filter-chip" data-filter-status="confirmed" data-i18n="status_confirmed">Confirmed</button>
+                    <button type="button" class="filter-chip" data-filter-status="completed" data-i18n="status_completed">Completed</button>
+                    <button type="button" class="filter-chip" data-filter-status="cancelled" data-i18n="status_cancelled">Cancelled</button>
+                    <button type="button" class="filter-chip" data-filter-status="no_show" data-i18n="status_no_show">No Show</button>
+                  </div>
+                </div>
+
+                <div class="table-responsive-scroll">
+                  <table class="patient-table" aria-label="Waiting patients and appointments table">
+                    <thead>
+                      <tr>
+                        <th scope="col" style="width: 16%;" data-i18n="th_token_number">Token Number</th>
+                        <th scope="col" style="width: 34%;" data-i18n="th_patient_info">Patient / Visit Details</th>
+                        <th scope="col" style="width: 22%;" data-i18n="th_status">Status</th>
+                        <th scope="col" class="col-action" style="width: 28%;" data-i18n="th_action">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="queueTableBody">
+                      <!-- Dynamically populated rows -->
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <footer class="reception-footer-bar">
+                <p class="footer-instruction-text" data-i18n="footer_instruction">
+                  Call the next patient to move the queue forward.
+                </p>
+
+                <div class="footer-actions-group">
+                  <button type="button" id="resetDemoBtn" class="btn-reset-demo" data-i18n="btn_reset_demo">
+                    ↺ Reset Demo Queue
+                  </button>
+
+                  <button type="button" id="updateQueueBtn" class="btn-update-queue" data-i18n="btn_next_patient">
+                    Next Patient
+                  </button>
+                </div>
+              </footer>
             </div>
 
-            <div class="table-filter-toolbar">
-              <input
-                type="search"
-                id="queueSearchInput"
-                class="table-search-input"
-                placeholder="Search token #, name, or ref..."
-                data-i18n-placeholder="search_queue_placeholder"
-                aria-label="Search queue and appointments"
-              >
-              <div id="queueStatusFilters" class="filter-chips-row" role="group" aria-label="Filter by appointment status">
-                <button type="button" class="filter-chip active" data-filter-status="all" data-i18n="filter_all">All</button>
-                <button type="button" class="filter-chip" data-filter-status="waiting" data-i18n="status_waiting">Waiting</button>
-                <button type="button" class="filter-chip" data-filter-status="in_consultation" data-i18n="status_in_consultation">In Consultation</button>
-                <button type="button" class="filter-chip" data-filter-status="confirmed" data-i18n="status_confirmed">Confirmed</button>
-                <button type="button" class="filter-chip" data-filter-status="completed" data-i18n="status_completed">Completed</button>
-                <button type="button" class="filter-chip" data-filter-status="cancelled" data-i18n="status_cancelled">Cancelled</button>
-                <button type="button" class="filter-chip" data-filter-status="no_show" data-i18n="status_no_show">No Show</button>
+            <aside class="doctor-suites-panel" aria-label="Doctor and Room Status">
+              <div class="suites-panel-header">
+                <div>
+                  <h2 class="suites-panel-title" data-i18n="suites_panel_title">Doctor &amp; Room Status</h2>
+                  <p class="suites-panel-sub" data-i18n="suites_panel_sub">Real-time suite availability</p>
+                </div>
+                <span class="material-symbols-outlined" style="color: var(--text-muted);" aria-hidden="true">meeting_room</span>
               </div>
-            </div>
-
-            <div class="table-responsive-scroll">
-              <table class="patient-table" aria-label="Waiting patients and appointments table">
-                <thead>
-                  <tr>
-                    <th scope="col" style="width: 16%;" data-i18n="th_token_number">Token Number</th>
-                    <th scope="col" style="width: 34%;" data-i18n="th_patient_info">Patient / Visit Details</th>
-                    <th scope="col" style="width: 22%;" data-i18n="th_status">Status</th>
-                    <th scope="col" class="col-action" style="width: 28%;" data-i18n="th_action">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="queueTableBody">
-                  <!-- Dynamically populated rows -->
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Bottom Action Bar -->
-          <footer class="reception-footer-bar">
-            <p class="footer-instruction-text" data-i18n="footer_instruction">
-              Call the next patient to move the queue forward.
-            </p>
-
-            <div class="footer-actions-group">
-              <button type="button" id="resetDemoBtn" class="btn-reset-demo" data-i18n="btn_reset_demo">
-                ↺ Reset Demo Queue
-              </button>
-
-              <button type="button" id="updateQueueBtn" class="btn-update-queue" data-i18n="btn_next_patient">
-                Next Patient
-              </button>
-            </div>
-          </footer>
+              <div id="recSuitesDoctorList" class="suite-doctor-list">
+                <!-- Populated dynamically from CLINIC_DOCTORS -->
+              </div>
+            </aside>
+          </div>
 
         </div>
 
         <!-- ============================================================
-             Authentication Modal (Responsive 2-Col Info + Staff Login)
+             Authentication Modal (Editorial Split Staff Login)
              ============================================================ -->
         <div id="authModal" class="auth-modal-overlay visible" role="dialog" aria-modal="true" aria-labelledby="authTitle">
           <div class="auth-modal-card-wide">
-            <div class="auth-portal-grid" style="align-items: center;">
-              <div>
-                <div class="role-pill-banner staff" data-i18n="staff_access_banner">🔒 Authorized Staff Login</div>
-                <h2 id="authTitle" class="auth-title" data-i18n="staff_signin_title">Staff Sign In</h2>
-                <p class="auth-sub" data-i18n="staff_signin_sub">Sign in with clinic reception credentials to access the queue dashboard.</p>
+            <div class="auth-portal-grid" style="align-items: stretch;">
+              <div class="auth-hero-card">
+                <div>
+                  <div class="role-pill-banner staff" data-i18n="staff_access_banner">🔒 Authorized Staff Login</div>
+                  <h2 id="authTitle" class="page-title" data-i18n="staff_signin_title">Staff Sign In</h2>
+                  <p class="page-subtitle" data-i18n="staff_signin_sub">Sign in with clinic reception credentials to access the queue operations dashboard.</p>
+                </div>
                 <div class="auth-role-mini-card">
                   <div class="auth-role-mini-title">👩‍💼 <span data-i18n="auth_card_staff_title">For Reception Staff</span></div>
                   <p class="auth-role-mini-desc" data-i18n="policy_staff">
@@ -287,7 +330,7 @@
                 </div>
               </div>
 
-              <div>
+              <div class="auth-form-card">
                 <div id="authErrorAlert" class="alert-box alert-error"></div>
 
                 <form id="staffLoginForm" novalidate>
@@ -315,14 +358,14 @@
                     >
                   </div>
 
-                  <button type="submit" id="loginSubmitBtn" class="btn-primary" style="margin-top: 10px;" data-i18n="btn_signin_dashboard">
+                  <button type="submit" id="loginSubmitBtn" class="btn-primary btn-wireframe-shaded" style="margin-top: 10px;" data-i18n="btn_signin_dashboard">
                     Sign In to Dashboard
                   </button>
                 </form>
 
                 <div class="auth-demo-hint">
                   <strong data-i18n="demo_staff_title">🔒 Staff Demo Credentials:</strong><br>
-                  <span data-i18n-html="demo_staff_creds_html">Email: <code style="font-weight: 700;">reception@clinic.com</code> | Password: <code style="font-weight: 700;">clinic123</code></span><br>
+                  <span data-i18n-html="demo_staff_creds_html">Email: <code>reception@clinic.com</code> | Password: <code>clinic123</code></span><br>
                   <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" data-i18n="btn_autofill_staff">
                     ⚡ Auto-fill staff credentials
                   </button>
@@ -372,44 +415,63 @@
     </main>
   </div>
 
-  <!-- Shared Accessible Cancellation Confirmation Modal -->
+  <!-- Shared Accessible Cancellation Confirmation Modal (Coral-Peach Editorial Dialog) -->
   <div id="cancelConfirmModal" class="confirm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
     <div class="confirm-modal-card">
-      <h2 id="cancelModalTitle" class="confirm-modal-title" data-i18n="modal_cancel_title">Cancel Appointment?</h2>
-      <p class="confirm-modal-subtitle" data-i18n="modal_cancel_subtitle">
-        Your queue token and slot will be released immediately so another waiting patient can be seen sooner.
-      </p>
-
-      <div id="cancelModalDetails" class="confirm-modal-details"></div>
-
-      <div id="cancelModalErrorAlert" class="alert-box alert-error" role="alert" aria-live="polite" style="margin-bottom: 0;"></div>
-
-      <div class="form-group" style="margin-bottom: 0;">
-        <label for="cancelReasonSelect" class="form-label" data-i18n="label_cancel_reason">Reason for Cancellation (Optional)</label>
-        <select id="cancelReasonSelect" class="form-input book-select">
-          <option value="" data-i18n="reason_none">Select a reason (optional)</option>
-          <option value="reason_staff_request" data-i18n="reason_staff_request">Cancelled by clinic desk</option>
-          <option value="reason_schedule" data-i18n="reason_schedule">Schedule conflict</option>
-          <option value="reason_reschedule" data-i18n="reason_reschedule">Need to book a different time</option>
-          <option value="reason_other" data-i18n="reason_other">Other reason</option>
-        </select>
+      <div class="confirm-modal-peach-banner">
+        <span class="confirm-modal-banner-icon" aria-hidden="true">
+          <span class="material-symbols-outlined">event_busy</span>
+        </span>
+        <div>
+          <h2 id="cancelModalTitle" class="confirm-modal-title" data-i18n="modal_cancel_title">Cancel Appointment?</h2>
+          <p class="confirm-modal-subtitle" data-i18n="modal_cancel_subtitle">
+            Your queue token and slot will be released immediately so another waiting patient can be seen sooner.
+          </p>
+        </div>
       </div>
 
-      <div class="form-group" style="margin-bottom: 0;">
-        <label for="cancelCustomReasonInput" class="form-label" data-i18n="label_cancel_custom_note">Additional Notes (Optional)</label>
-        <input
-          type="text"
-          id="cancelCustomReasonInput"
-          class="form-input book-input"
-          maxlength="140"
-          data-i18n-placeholder="placeholder_cancel_note"
-          placeholder="Optional details..."
-        >
-      </div>
+      <div class="confirm-modal-body">
+        <div id="cancelModalDetails" class="confirm-modal-details"></div>
 
-      <div class="confirm-modal-actions">
-        <button type="button" id="keepAppointmentBtn" class="btn-modal-keep" data-i18n="btn_keep_apt">Keep Appointment</button>
-        <button type="button" id="confirmCancelSubmitBtn" class="btn-danger-solid" data-i18n="btn_confirm_cancel">Confirm Cancellation</button>
+        <div id="cancelModalErrorAlert" class="alert-box alert-error" role="alert" aria-live="polite" style="margin-bottom: 0;"></div>
+
+        <div>
+          <span class="form-label" style="display: block; margin-bottom: 8px;" data-i18n="label_cancel_reason">Reason for Cancellation (Optional)</span>
+          <div id="cancelReasonPillsRow" class="reason-pills-row" style="margin-bottom: 10px;">
+            <button type="button" class="reason-pill-chip" data-reason-val="reason_staff_request" data-i18n="reason_staff_request">Cancelled by clinic desk</button>
+            <button type="button" class="reason-pill-chip" data-reason-val="reason_schedule" data-i18n="reason_schedule">Schedule conflict</button>
+            <button type="button" class="reason-pill-chip" data-reason-val="reason_reschedule" data-i18n="reason_reschedule">Rescheduling</button>
+          </div>
+          <select id="cancelReasonSelect" class="form-input book-select" aria-label="Reason for Cancellation">
+            <option value="" data-i18n="reason_none">Select a reason (optional)</option>
+            <option value="reason_staff_request" data-i18n="reason_staff_request">Cancelled by clinic desk</option>
+            <option value="reason_schedule" data-i18n="reason_schedule">Schedule conflict</option>
+            <option value="reason_reschedule" data-i18n="reason_reschedule">Need to book a different time</option>
+            <option value="reason_other" data-i18n="reason_other">Other reason</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="cancelCustomReasonInput" class="form-label" data-i18n="label_cancel_custom_note">Additional Notes (Optional)</label>
+          <input
+            type="text"
+            id="cancelCustomReasonInput"
+            class="form-input book-input"
+            maxlength="140"
+            data-i18n-placeholder="placeholder_cancel_note"
+            placeholder="Optional details..."
+          >
+        </div>
+
+        <div class="cancel-pistachio-notice">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">info</span>
+          <span data-i18n="cancel_free_notice">Your queue spot will be updated and released immediately for other waiting patients. No cancellation fee applies.</span>
+        </div>
+
+        <div class="confirm-modal-actions">
+          <button type="button" id="keepAppointmentBtn" class="btn-modal-keep" data-i18n="btn_keep_apt">Keep Appointment</button>
+          <button type="button" id="confirmCancelSubmitBtn" class="btn-danger-solid" data-i18n="btn_confirm_cancel">Confirm Cancellation</button>
+        </div>
       </div>
     </div>
   </div>

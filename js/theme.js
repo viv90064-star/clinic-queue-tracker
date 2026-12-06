@@ -10,8 +10,9 @@
  */
 
 const THEME_STORAGE_KEY = "clinic_preferred_theme";
-const LIGHT_META_COLOR = "#eef2f7";
-const DARK_META_COLOR = "#070d19";
+const LARGE_TEXT_STORAGE_KEY = "clinic_large_text_mode";
+const LIGHT_META_COLOR = "#f7f9ff";
+const DARK_META_COLOR = "#110e16";
 
 function tTheme(key, fallback) {
   if (typeof window !== "undefined" && window.I18n) {
@@ -179,10 +180,28 @@ if (typeof window !== "undefined") {
   });
 }
 
-window.ThemeManager = {
-  resolvePreferredTheme,
-  getCurrentTheme,
-  applyTheme,
-  toggleTheme,
-  initThemeControls
-};
+  // Expose Large-Text Accessibility helper for Elderly & Kiosk Patient Preferences
+  window.ThemeManager = {
+    resolvePreferredTheme,
+    getCurrentTheme,
+    applyTheme,
+    toggleTheme,
+    initThemeControls,
+    getLargeTextEnabled() {
+      try {
+        return localStorage.getItem(LARGE_TEXT_STORAGE_KEY) === "true";
+      } catch (e) {
+        return false;
+      }
+    },
+    setLargeTextEnabled(enabled) {
+      const val = Boolean(enabled);
+      try {
+        localStorage.setItem(LARGE_TEXT_STORAGE_KEY, String(val));
+      } catch (e) {}
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.setAttribute("data-large-text", val ? "true" : "false");
+      }
+      return val;
+    }
+  };

@@ -47,6 +47,7 @@ const rcWaitingBadge = document.getElementById("rcWaitingBadge");
 const queueSearchInput = document.getElementById("queueSearchInput");
 const queueStatusFilters = document.getElementById("queueStatusFilters");
 const queueTableBody = document.getElementById("queueTableBody");
+const recSuitesDoctorList = document.getElementById("recSuitesDoctorList");
 const receptionAlert = document.getElementById("receptionAlert");
 
 const updateQueueBtn = document.getElementById("updateQueueBtn");
@@ -55,6 +56,7 @@ const resetDemoBtn = document.getElementById("resetDemoBtn");
 const cancelConfirmModal = document.getElementById("cancelConfirmModal");
 const cancelModalDetails = document.getElementById("cancelModalDetails");
 const cancelModalErrorAlert = document.getElementById("cancelModalErrorAlert");
+const cancelReasonPillsRow = document.getElementById("cancelReasonPillsRow");
 const cancelReasonSelect = document.getElementById("cancelReasonSelect");
 const cancelCustomReasonInput = document.getElementById("cancelCustomReasonInput");
 const keepAppointmentBtn = document.getElementById("keepAppointmentBtn");
@@ -143,6 +145,35 @@ function renderDashboard() {
   }
   if (completeCurrentBtn) {
     completeCurrentBtn.disabled = !m.currentToken || m.currentToken === "None";
+  }
+
+  if (recSuitesDoctorList && window.QueueService && window.QueueService.CLINIC_DOCTORS) {
+    const seen = new Set();
+    const doctors = [];
+    Object.keys(window.QueueService.CLINIC_DOCTORS).forEach((dk) => {
+      const d = window.QueueService.CLINIC_DOCTORS[dk];
+      if (d && !seen.has(d.id)) {
+        seen.add(d.id);
+        doctors.push(d);
+      }
+    });
+    recSuitesDoctorList.innerHTML = doctors.map((d, idx) => {
+      const status = idx === 0 ? m.doctorAvailability : "available";
+      const availHtml = window.ClinicUI
+        ? window.ClinicUI.renderDoctorAvailabilityHtml(status)
+        : `<span>${escRec(status)}</span>`;
+      const deptStr = recT(d.departmentKey);
+      const roomStr = d.room === "Room 1" ? recT("room_name") : d.room;
+      return `
+        <div class="suite-doctor-row">
+          <div>
+            <div class="suite-doctor-name">${escRec(d.name)}</div>
+            <div class="suite-doctor-meta">${escRec(roomStr)} • ${escRec(deptStr)}</div>
+          </div>
+          ${availHtml}
+        </div>
+      `;
+    }).join("");
   }
 
   if (queueStatusFilters) {
@@ -234,6 +265,9 @@ function openRecCancelModal(ctx, triggerEl) {
     cancelModalErrorAlert.classList.remove("visible");
   }
   if (cancelReasonSelect) cancelReasonSelect.value = "";
+  if (cancelReasonPillsRow) {
+    cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((chip) => chip.classList.remove("selected"));
+  }
   if (cancelCustomReasonInput) cancelCustomReasonInput.value = "";
   if (confirmCancelSubmitBtn) {
     confirmCancelSubmitBtn.disabled = false;
@@ -339,6 +373,29 @@ if (queueStatusFilters) {
 }
 
 if (keepAppointmentBtn) keepAppointmentBtn.addEventListener("click", closeRecCancelModal);
+if (cancelReasonPillsRow) {
+  cancelReasonPillsRow.addEventListener("click", (e) => {
+    const chip = e.target.closest(".reason-pill-chip");
+    if (!chip) return;
+    const val = chip.getAttribute("data-reason-val") || "";
+    const wasSelected = chip.classList.contains("selected");
+    cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((c) => c.classList.remove("selected"));
+    if (wasSelected) {
+      if (cancelReasonSelect) cancelReasonSelect.value = "";
+    } else {
+      chip.classList.add("selected");
+      if (cancelReasonSelect) cancelReasonSelect.value = val;
+    }
+  });
+}
+if (cancelReasonSelect && cancelReasonPillsRow) {
+  cancelReasonSelect.addEventListener("change", () => {
+    const v = cancelReasonSelect.value;
+    cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((c) => {
+      c.classList.toggle("selected", c.getAttribute("data-reason-val") === v);
+    });
+  });
+}
 if (cancelConfirmModal) {
   cancelConfirmModal.addEventListener("click", (e) => {
     if (e.target === cancelConfirmModal) closeRecCancelModal();

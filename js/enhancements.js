@@ -292,6 +292,19 @@
       }
     });
 
+    const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+    if (sidebarCollapseBtn) {
+      sidebarCollapseBtn.addEventListener("click", () => {
+        if (isDesktop()) {
+          const collapsed = document.body.classList.toggle("sidebar-collapsed");
+          toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+          sidebarCollapseBtn.setAttribute("aria-expanded", String(!collapsed));
+        } else {
+          closeDrawer();
+        }
+      });
+    }
+
     if (closeBtn) {
       closeBtn.addEventListener("click", () => {
         closeDrawer();

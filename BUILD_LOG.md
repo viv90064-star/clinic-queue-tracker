@@ -124,6 +124,16 @@
 - [x] Hardened `firestore.rules` with schema validation, role (`isStaff()`) and ownership (`bookedByUid` / `bookedByEmail`) enforcement, status transition checks, permanent history delete protection, and default deny (CLI dry-run/emulator not run locally due to missing Java runtime).
 - [x] Expanded `js/i18n.js` to `290` keys across all 11 Indian regional languages (`100%` key parity) and verified everything via `verify_all.py` (static CSS/HTML/ID/brand checks + JavaScriptCore unit tests, `0` failures) and headless Chrome E2E across `360px`, `768px`, `1024px`, `1440px`, and `1920px` (`0` failures).
 
+### Phase 13: Google Stitch "Editorial Care" UI/UX System Integration
+- [x] Implemented the complete **Editorial Care Design System** natively in `css/styles.css`, `css/patient.css`, `css/reception.css`, and `css/unified.css` without Tailwind CDN bloat: `#f7f9ff` surface, `#ffffff` elevated bento cards, Deep Plum `#493952`/`#32233b` primary buttons, Pistachio Green `#dde7c7`, Muted Lavender `#e3dcf5`, Soft Peach `#ffdad6`, harmonized obsidian-plum Dark Mode tokens, `Fraunces` editorial display serif headings, `Plus Jakarta Sans` UI typography with `tabular-nums`, `Material Symbols Outlined` icons, and accessible **Large-Text Display** scaling (`:root[data-large-text="true"]` via `ThemeManager`).
+- [x] Mapped every Google Stitch screen cleanly onto existing role-isolated workflows with live `QueueService` / Firebase data bindings across `index.html`, `queue-status.html`, and `reception.html`:
+  - **Split Editorial Auth Gateway (`login_registration`):** Deep Plum hero panel with live queue preview pills (`#authPreviewServingBadge`, `#authPreviewWaitBadge`) paired with role-tabbed Sign-In and password visibility toggles (`#togglePatientPwBtn`, `#toggleStaffPwBtn`).
+  - **Patient Dashboard Overview Bento & Live Queue Tracker (`patient_dashboard` + `live_queue_tracking`):** 12-column asymmetrical grid with Pistachio Hero Lookup/Queue Tracker, Soft Peach Upcoming Appointment bento card (`#dashboardUpcomingBox`), Muted Lavender Doctor Availability card (`#dashboardDoctorsList`), anonymized `Live Queue Timeline` (`#liveQueueTimelineList`), and Soft Peach consultation room directions.
+  - **Specialist Selection, Morning/Evening Slot Pills & Sticky Booking Summary (`doctor_selection` + `appointment_booking`):** Filterable specialist cards synced to `#bookDepartment`, interactive slot pills synced bidirectionally with `#bookTimeSlot` (respecting slot conflicts and instant re-opening on cancellation), and live sticky Muted Lavender Appointment Summary.
+  - **Appointment History, Profile Preferences & Coral-Peach Cancellation Modal (`appointment_history` + `patient_profile` + `cancellation_confirmation`):** Dedicated filterable History table (`#patientHistorySubView`), Accessibility Preferences (`#largeTextToggle`), collapsible left rail sidebar (`#sidebarCollapseBtn`), and Coral-Peach `#cancelConfirmModal` with clickable `#cancelReasonPillsRow` + Pistachio release assurance notice.
+  - **Clinic Operations Dashboard (`clinic_admin_dashboard`):** Top Pistachio/Peach/Lavender KPI bento strip, 4 secondary daily analytics stats, 8-column Live Queue Control table, and 4-column `Doctor & Room Status` panel (`#recSuitesDoctorList`).
+- [x] Expanded `js/i18n.js` to `332` keys across all 11 regional Indian languages (`100%` parity) and verified all CSS, JS syntax (`10/10` files in JavaScriptCore), HTML/DOM bindings, transactional cancellation/rollback logic, and headless Chrome E2E multi-viewport checks (`360px`–`1920px`, `0` failures).
+
 ---
 
 ## Git Commit History
@@ -140,3 +150,4 @@
 11. `feat: optimize responsiveness, add Light/Dark theme switcher, interactive UI polish, and WCAG a11y`
 12. `feat: redesign application into full-viewport responsive SaaS dashboard across mobile, tablet, and desktop`
 13. `feat: implement healthcare SaaS architecture, transactional cancellation system, and doctor admin analytics`
+14. `feat: integrate Google Stitch Editorial Care design system across all patient and operations screens`

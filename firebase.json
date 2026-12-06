@@ -25,6 +25,7 @@
       "implementation-plan.md",
       "README.md",
       "seed/**",
+      "stitch_clinic_queue_appointment_platform/**",
       ".git/**",
       ".gitignore"
     ]

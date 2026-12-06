@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#eef2f7">
-  <title>Your Queue Status - Patient Desk</title>
+  <meta name="theme-color" content="#f7f9ff">
+  <title>ClinicQueue — Live Queue Status</title>
   <script>
-    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#070d19":"#eef2f7");}catch(e){}})();
+    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#110e16":"#f7f9ff");if(localStorage.getItem("clinic_large_text_mode")==="true")document.documentElement.setAttribute("data-large-text","true");}catch(e){}})();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0..1,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
   <link rel="stylesheet" href="css/unified.css">
@@ -16,7 +20,7 @@
 <body class="unified-page" data-i18n-title="doc_title_status">
   <a href="#mainContent" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
 
-  <!-- Full-Width Sticky Horizontal Topbar (NO Receptionist Links) -->
+  <!-- Minimal Sticky Editorial Header Bar -->
   <header class="portal-topbar" role="banner">
     <div class="portal-brand-block">
       <button
@@ -28,11 +32,16 @@
         data-i18n-aria-label="nav_toggle_aria"
         aria-label="Toggle navigation menu"
       >
-        <span aria-hidden="true">☰</span>
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
       </button>
 
-      <span class="brand-product-chip" data-i18n="brand_tag">ClinicQueue</span>
-      <span class="portal-clinic-title" data-i18n="clinic_name">Patna Outpatient Clinic</span>
+      <span class="brand-product-chip">
+        <span class="brand-logo-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" style="font-size: 18px;">local_hospital</span>
+        </span>
+        <span data-i18n="brand_tag">ClinicQueue</span>
+      </span>
+      <span class="portal-clinic-title" data-i18n="clinic_name">Outpatient Clinic</span>
 
       <span id="headerServingChip" class="header-serving-pill" aria-live="polite">
         <span class="portal-pulse-dot" aria-hidden="true"></span>
@@ -45,13 +54,11 @@
     </div>
 
     <div class="topbar-right-controls">
-      <!-- Indian Regional Language Switcher -->
       <div class="lang-switcher-box" title="Change Language">
         <span aria-hidden="true">🌐</span>
         <select id="languageSelector" class="lang-select-dropdown" data-i18n-aria-label="lang_select_aria" aria-label="Select Language"></select>
       </div>
 
-      <!-- Light / Dark Theme Switcher -->
       <button
         type="button"
         class="theme-toggle-btn"
@@ -83,38 +90,53 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <aside id="appSidebar" class="app-sidebar" aria-label="Patient Desk Navigation">
-      <div class="sidebar-mobile-header">
-        <span class="portal-clinic-title" style="color: var(--text-main);" data-i18n="brand_tag">ClinicQueue</span>
-        <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
-          ✕
-        </button>
-      </div>
-
       <div>
-        <div class="sidebar-section-label" data-i18n="nav_section_workspace">Workspace</div>
-        <div class="sidebar-nav-list">
-          <span class="sidebar-nav-item active" aria-current="page">
-            <span aria-hidden="true">🎫</span> <span data-i18n="status_heading">Your Queue Status</span>
+        <div class="sidebar-mobile-header">
+          <span class="brand-product-chip" style="font-size: 1rem;">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">local_hospital</span>
+            <span data-i18n="brand_tag">ClinicQueue</span>
           </span>
-          <a href="index.html" class="sidebar-nav-item">
-            <span aria-hidden="true">🏠</span> <span data-i18n="btn_back_main_portal">← Back to Main Portal</span>
-          </a>
+          <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close navigation menu">
+            ✕
+          </button>
+        </div>
+
+        <div class="sidebar-desktop-brand-row">
+          <span class="sidebar-section-label sidebar-label-hide" style="margin-bottom: 0; padding-left: 4px;" data-i18n="nav_section_workspace">Workspace</span>
+          <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <span class="material-symbols-outlined" style="font-size: 19px;" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <div class="sidebar-nav-list">
+            <span class="sidebar-nav-item active" aria-current="page">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">queue</span>
+              <span class="sidebar-label-hide" data-i18n="status_heading">Your Queue Status</span>
+            </span>
+            <a href="index.html" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">home</span>
+              <span class="sidebar-label-hide" data-i18n="btn_back_main_portal">← Back to Main Portal</span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-section-label sidebar-label-hide" data-i18n="nav_section_links">Resources</div>
+          <div class="sidebar-nav-list">
+            <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">description</span>
+              <span class="sidebar-label-hide" data-i18n="footer_report">Final Submission Report</span>
+            </a>
+            <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">code</span>
+              <span class="sidebar-label-hide" data-i18n="footer_github">GitHub Repository</span>
+            </a>
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="sidebar-section-label" data-i18n="nav_section_links">Resources</div>
-        <div class="sidebar-nav-list">
-          <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
-            <span data-i18n="footer_report">Final Submission Report</span>
-          </a>
-          <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
-            <span data-i18n="footer_github">GitHub Repository</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="sidebar-hours-card">
+      <div class="sidebar-hours-card sidebar-label-hide">
         <div class="sidebar-hours-title" data-i18n="sidebar_hours_title">Clinic OPD Hours</div>
         <div data-i18n="sidebar_hours_text">Mon–Sat • 09:00 AM – 06:00 PM. Avg checkup: ~5–7 mins per token.</div>
       </div>
@@ -124,7 +146,7 @@
       <div class="unified-wrapper">
 
         <!-- ============================================================
-             GATE 0: Patient Login Required (Responsive 2-Column on Tablet/Desktop)
+             GATE 0: Editorial Split Patient Sign-In Gate
              ============================================================ -->
         <div id="patientAuthGateView" style="display: none;">
           <div class="auth-portal-grid">
@@ -132,7 +154,7 @@
               <div>
                 <div class="section-badge" data-i18n="standalone_signin_req">00 / Patient Sign In Required</div>
                 <h1 class="page-title" data-i18n="standalone_patient_login_title">Patient Login</h1>
-                <p class="page-subtitle" data-i18n="standalone_patient_login_sub">Sign in as a patient to view your live queue position.</p>
+                <p class="page-subtitle" data-i18n="standalone_patient_login_sub">Sign in as a patient to view your live queue position and clinic room updates.</p>
               </div>
               <div class="auth-role-mini-card">
                 <div class="auth-role-mini-title">🎫 <span data-i18n="auth_card_patient_title">For Patients</span></div>
@@ -140,7 +162,7 @@
                   Patients can only access their queue status desk. Staff queue controls are locked for patient accounts.
                 </p>
               </div>
-              <div class="disclaimer-card" style="margin-top: auto;" data-i18n-html="disclaimer_html">
+              <div class="disclaimer-card" data-i18n-html="disclaimer_html">
                 <strong>*Disclaimer:</strong> Waiting times are approximate estimates only (calculated at ~5–7 mins per consultation) and may vary depending on patient care needs and doctor availability.
               </div>
             </div>
@@ -186,7 +208,7 @@
 
               <div class="auth-demo-hint patient-hint">
                 <strong data-i18n="demo_patient_title">🎫 Patient Demo Credentials:</strong><br>
-                <span data-i18n-html="demo_patient_creds_html">Email: <code style="font-weight: 700;">patient@clinic.com</code> | Passcode: <code style="font-weight: 700;">patient123</code></span><br>
+                <span data-i18n-html="demo_patient_creds_html">Email: <code>patient@clinic.com</code> | Passcode: <code>patient123</code></span><br>
                 <button type="button" id="qsAutofillPatientBtn" class="btn-autofill-demo" data-i18n="btn_autofill_patient">
                   ⚡ Auto-fill demo patient credentials
                 </button>
@@ -215,107 +237,120 @@
         </div>
 
         <!-- ============================================================
-             VIEW A: Valid Queue Status View (3 Horizontal KPI Cards)
+             VIEW A: Editorial Live Queue Status View
              ============================================================ -->
-        <div id="queueStatusView" class="dashboard-surface-card" style="display: none;">
+        <div id="queueStatusView" style="display: none;">
           <div id="qsDoctorBanner" class="doctor-banner-card" aria-live="polite"></div>
 
-          <div class="section-badge" data-i18n="step_place_in_line">02 / Your place in line</div>
-          <h1 class="page-title" data-i18n="status_heading">Your Queue Status</h1>
-          <p id="queueStatusSubtitle" class="page-subtitle" data-i18n="status_sub_registered">You're registered. We'll take it from here.</p>
-
-          <!-- Dynamic Inline Alert -->
-          <div id="inlineTurnAlert" class="inline-turn-alert" role="alert" aria-live="polite">
-            <span id="turnAlertIcon" class="turn-alert-icon">🔔</span>
-            <div class="turn-alert-content">
-              <div id="turnAlertTitle" class="turn-alert-title" data-i18n="alert_approaching_title">Your turn is approaching!</div>
-              <div id="turnAlertMsg" class="turn-alert-msg">
-                You are next in line. Please stay near Consultation Room 1.
-              </div>
-            </div>
-          </div>
-
-          <!-- Horizontal 3-Column KPI Grid -->
-          <div class="patient-kpi-grid">
-            <div class="token-hero-card">
+          <div class="queue-hero-editorial">
+            <div style="display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
               <div>
-                <span class="token-hero-label" data-i18n="label_token_number">Token Number</span>
-                <div id="tokenNumberDisplay" class="token-hero-number">---</div>
+                <div class="section-badge" data-i18n="step_place_in_line">02 / Your place in line</div>
+                <h1 class="page-title" data-i18n="status_heading">Your Queue Status</h1>
+                <p id="queueStatusSubtitle" class="page-subtitle" data-i18n="status_sub_registered">You're registered. We'll take it from here.</p>
               </div>
-              <div id="tokenStatusPill" class="status-pill waiting">
-                <span class="status-dot"></span>
-                <span id="tokenStatusText" data-i18n="status_waiting">Waiting</span>
+              <button type="button" id="refreshBtn" class="btn-refresh" style="width: auto;">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">refresh</span>
+                <span data-i18n="btn_refresh_queue">Refresh queue status</span>
+              </button>
+            </div>
+
+            <div id="inlineTurnAlert" class="inline-turn-alert" role="alert" aria-live="polite" style="margin-bottom: 0;">
+              <span id="turnAlertIcon" class="turn-alert-icon">🔔</span>
+              <div class="turn-alert-content">
+                <div id="turnAlertTitle" class="turn-alert-title" data-i18n="alert_approaching_title">Your turn is approaching!</div>
+                <div id="turnAlertMsg" class="turn-alert-msg">
+                  You are next in line. Please stay near Consultation Room 1.
+                </div>
               </div>
             </div>
 
-            <div class="metric-box">
-              <span class="metric-label" data-i18n="label_patients_ahead">Patients ahead of you</span>
-              <div class="metric-value-container">
-                <span id="patientsAheadDisplay" class="metric-value">--</span>
+            <div class="patient-kpi-grid">
+              <div class="token-hero-card">
+                <div>
+                  <span class="token-hero-label" data-i18n="label_token_number">Token Number</span>
+                  <div id="tokenNumberDisplay" class="token-hero-number">---</div>
+                </div>
+                <div id="tokenStatusPill" class="status-pill waiting">
+                  <span class="status-dot"></span>
+                  <span id="tokenStatusText" data-i18n="status_waiting">Waiting</span>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <span class="metric-label" data-i18n="label_patients_ahead">Patients ahead of you</span>
+                <div class="metric-value-container">
+                  <span id="patientsAheadDisplay" class="metric-value">--</span>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <span class="metric-label">
+                  <span data-i18n="label_est_wait">Estimated Waiting Time</span>
+                  <span class="metric-estimate-tag" data-i18n="tag_estimate">*Estimate</span>
+                </span>
+                <div class="metric-value-container">
+                  <span id="waitTimeDisplay" class="metric-value">--</span>
+                  <span id="waitUnitDisplay" class="metric-unit" data-i18n="unit_minutes">minutes</span>
+                </div>
               </div>
             </div>
 
-            <div class="metric-box">
-              <span class="metric-label">
-                <span data-i18n="label_est_wait">Estimated Waiting Time</span>
-                <span class="metric-estimate-tag" data-i18n="tag_estimate">*Estimate</span>
-              </span>
-              <div class="metric-value-container">
-                <span id="waitTimeDisplay" class="metric-value">--</span>
-                <span id="waitUnitDisplay" class="metric-unit" data-i18n="unit_minutes">minutes</span>
+            <div class="queue-progress-wrapper">
+              <div class="progress-header-row">
+                <span data-i18n="progress_label">Queue progress</span>
+                <span id="progressStatusText" class="progress-status-text" data-i18n="progress_in_line">You're in line</span>
+              </div>
+
+              <div class="progress-segments-container" aria-label="Queue progress 5-step indicator">
+                <div id="seg1" class="progress-segment active"></div>
+                <div id="seg2" class="progress-segment"></div>
+                <div id="seg3" class="progress-segment"></div>
+                <div id="seg4" class="progress-segment"></div>
+                <div id="seg5" class="progress-segment"></div>
+              </div>
+
+              <div class="progress-labels-row">
+                <span data-i18n="progress_step_registered">Registered</span>
+                <span class="progress-label-mid" data-i18n="progress_step_confirmed">In Queue</span>
+                <span class="progress-label-mid" data-i18n="progress_step_moving">Moving</span>
+                <span class="progress-label-mid" data-i18n="progress_step_almost">Almost Ready</span>
+                <span data-i18n="progress_step_turn">Your Turn</span>
               </div>
             </div>
           </div>
 
-          <!-- Wide 5-Segment Progress Bar -->
-          <div class="queue-progress-wrapper">
-            <div class="progress-header-row">
-              <span data-i18n="progress_label">Queue progress</span>
-              <span id="progressStatusText" class="progress-status-text" data-i18n="progress_in_line">You're in line</span>
-            </div>
+          <!-- Lower Live Queue Timeline + Room Directions & Actions -->
+          <div class="status-lower-bento-grid">
+            <section class="queue-timeline-card" aria-label="Live Queue Timeline">
+              <div class="timeline-card-header">
+                <h2 class="timeline-card-title" data-i18n="live_timeline_title">Live Queue Timeline</h2>
+                <span id="qsTimelineCount" class="timeline-count-badge">5 tokens</span>
+              </div>
+              <div id="qsLiveQueueTimeline" class="queue-timeline-list">
+                <!-- Populated dynamically with anonymized live tokens -->
+              </div>
+            </section>
 
-            <div class="progress-segments-container" aria-label="Queue progress 5-step indicator">
-              <div id="seg1" class="progress-segment active"></div>
-              <div id="seg2" class="progress-segment"></div>
-              <div id="seg3" class="progress-segment"></div>
-              <div id="seg4" class="progress-segment"></div>
-              <div id="seg5" class="progress-segment"></div>
-            </div>
+            <section class="room-directions-bento" aria-label="Room Directions & Actions">
+              <div id="qsRoomDirectionsBox" class="directions-card-box"></div>
 
-            <div class="progress-labels-row">
-              <span data-i18n="progress_step_registered">Registered</span>
-              <span class="progress-label-mid" data-i18n="progress_step_confirmed">In Queue</span>
-              <span class="progress-label-mid" data-i18n="progress_step_moving">Moving</span>
-              <span class="progress-label-mid" data-i18n="progress_step_almost">Almost Ready</span>
-              <span data-i18n="progress_step_turn">Your Turn</span>
-            </div>
-          </div>
-
-          <!-- Horizontal Action Buttons Toolbar -->
-          <div class="status-actions-toolbar">
-            <div class="action-buttons-group">
-              <button type="button" id="viewTurnStatusBtn" class="btn-primary btn-wireframe-shaded">
-                <span id="viewTurnBtnLabel" data-i18n="btn_view_turn">View Turn Status</span>
-                <span class="btn-arrow" aria-hidden="true">→</span>
-              </button>
-
-              <a href="index.html" class="btn-secondary" data-i18n="btn_lookup_another">
-                ← Look Up Another Token
-              </a>
-            </div>
-
-            <div class="refresh-control-container">
-              <button type="button" id="refreshBtn" class="btn-refresh">
-                <span aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">Refresh queue status</span>
-              </button>
-            </div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" id="viewTurnStatusBtn" class="btn-primary btn-wireframe-shaded">
+                  <span id="viewTurnBtnLabel" data-i18n="btn_view_turn">View Turn Status</span>
+                  <span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+                <a href="index.html" class="btn-secondary" style="margin-top: 0;" data-i18n="btn_lookup_another">
+                  ← Look Up Another Token
+                </a>
+              </div>
+            </section>
           </div>
 
           <div class="disclaimer-card" data-i18n-html="disclaimer_html">
             <strong>*Disclaimer:</strong> Waiting times are approximate estimates only (calculated at ~5–7 mins per consultation) and may vary depending on patient care needs and doctor availability.
           </div>
-
-          <p class="footer-quote-sub" style="margin-top: 12px;" data-i18n="footer_patience">
+          <p class="footer-quote-sub" style="margin-top: 10px;" data-i18n="footer_patience">
             Estimated times may vary. Thank you for your patience.
           </p>
         </div>
@@ -335,7 +370,7 @@
         </div>
 
         <!-- ============================================================
-             VIEW C: Turn Approaching Modal (Centered Responsive Dialog)
+             VIEW C: Turn Approaching Modal
              ============================================================ -->
         <div id="turnApproachingView" class="turn-approaching-view" aria-modal="true" role="dialog" aria-labelledby="approachingViewTitle">
           <div class="turn-modal-card">

@@ -33,6 +33,9 @@ const qsDeniedDesc = document.getElementById("qsDeniedDesc");
 const qsDeniedSignOutBtn = document.getElementById("qsDeniedSignOutBtn");
 
 const qsDoctorBanner = document.getElementById("qsDoctorBanner");
+const qsLiveQueueTimeline = document.getElementById("qsLiveQueueTimeline");
+const qsTimelineCount = document.getElementById("qsTimelineCount");
+const qsRoomDirectionsBox = document.getElementById("qsRoomDirectionsBox");
 const queueStatusView = document.getElementById("queueStatusView");
 const invalidTokenView = document.getElementById("invalidTokenView");
 const invalidTokenDesc = document.getElementById("invalidTokenDesc");
@@ -209,7 +212,46 @@ function renderQueueStatus() {
     if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_view_turn");
   }
 
-  approachingRoomDisplay.textContent = qsT("consultation_room_label", { room: info.room });
+  if (approachingRoomDisplay) approachingRoomDisplay.textContent = qsT("consultation_room_label", { room: info.room });
+
+  if (qsLiveQueueTimeline && window.QueueService) {
+    const qState = window.QueueService.getQueueState();
+    const esc = window.ClinicUI ? window.ClinicUI.escapeHtml : (s => String(s || ""));
+    const activeRows = (qState.tokens || []).filter(t => t.status === "in_consultation" || t.status === "calling" || t.status === "waiting").slice(0, 8);
+    if (qsTimelineCount) {
+      qsTimelineCount.textContent = String(activeRows.length);
+    }
+    qsLiveQueueTimeline.innerHTML = activeRows.map((tok) => {
+      const isSelf = tok.token_id === info.tokenId;
+      const badgeHtml = window.ClinicUI
+        ? window.ClinicUI.renderStatusBadgeHtml(tok.status)
+        : `<span class="status-pill ${tok.status}">${esc(tok.status)}</span>`;
+      const deptLabel = tok.departmentKey ? qsT(tok.departmentKey) : qsT("dept_general");
+      return `
+        <div class="timeline-row ${isSelf ? "is-you" : ""}">
+          <div class="timeline-row-left">
+            <span class="timeline-token-id">#${esc(tok.token_id)}</span>
+            <div>
+              <div class="timeline-row-title">${isSelf ? `${esc(tok.visitorName || "Patient")} (${qsT("progress_step_turn")})` : esc(tok.visitorName || `Token #${tok.token_id}`)}</div>
+              <div class="timeline-row-sub">${esc(deptLabel)}</div>
+            </div>
+          </div>
+          ${badgeHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  if (qsRoomDirectionsBox && window.QueueService) {
+    const doc = window.QueueService.getDoctorInfo("dept_general");
+    const esc = window.ClinicUI ? window.ClinicUI.escapeHtml : (s => String(s || ""));
+    const roomStr = info.room === "Room 1" ? qsT("room_name") : info.room;
+    qsRoomDirectionsBox.innerHTML = `
+      <div class="directions-box-title">🩺 ${esc(doc.name)}</div>
+      <div class="directions-box-desc" style="margin-bottom: 6px;">${esc(doc.credentials)}</div>
+      <div class="directions-box-desc"><strong>${esc(qsT("consultation_room_label", { room: roomStr }))}</strong> • ${esc(doc.shiftHours)}</div>
+    `;
+  }
 }
 
 function handlePatientPageAuth(user) {

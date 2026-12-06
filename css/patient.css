@@ -1,13 +1,13 @@
 /* ==========================================================================
-   Patient View Specific Styling (Light & Dark Theme Ready)
+   Patient View Styling - Editorial Care Bento Design System
    Author: Vivek Kumar (MSOT B.Tech CSE)
    ========================================================================== */
 
-/* Wireframe Hatched Button Texture */
+/* Primary Plum Shaded CTA Button */
 .btn-wireframe-shaded {
   background: var(--wireframe-stripe);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 4px 12px rgba(73, 57, 82, 0.22);
 }
 
 .btn-wireframe-shaded:hover:not(:disabled) {
@@ -16,19 +16,20 @@
 
 /* Secondary Outline Button */
 .btn-secondary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
   min-height: 46px;
-  padding: 12px 20px;
-  background-color: transparent;
+  padding: 11px 20px;
+  background-color: var(--bg-card);
   color: var(--text-main);
-  font-size: 0.94rem;
+  font-family: var(--font-family);
+  font-size: 0.92rem;
   font-weight: 600;
-  border: 2px solid var(--border-dark);
-  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
   cursor: pointer;
   text-decoration: none;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
@@ -37,12 +38,12 @@
 
 .btn-secondary:hover {
   background-color: var(--bg-hover);
-  border-color: var(--focus-ring);
+  border-color: var(--border-dark);
   transform: translateY(-1px);
 }
 
 .btn-arrow {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   transition: transform 0.2s ease;
 }
 
@@ -61,26 +62,24 @@
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-light);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   Queue Status Screen Components (Wireframe Sketch 2)
+   1. Inline Turn Approaching Alert Banner
    ========================================================================== */
-
-/* 1. Inline Turn Approaching Alert Banner */
 .inline-turn-alert {
   display: none;
   align-items: flex-start;
   gap: 12px;
-  background-color: var(--alert-warn-bg);
-  border: 2px solid var(--alert-warn-border);
+  background-color: var(--bento-peach-bg);
+  border: 1.5px solid var(--alert-warn-border);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
+  padding: 14px 18px;
   margin-bottom: 18px;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+  box-shadow: var(--shadow-card);
   animation: fadeIn 0.28s ease-out;
 }
 
@@ -89,13 +88,12 @@
 }
 
 .inline-turn-alert.calling {
-  background-color: var(--success-card-bg);
+  background-color: var(--bento-pistachio-bg);
   border-color: var(--success-card-border);
-  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.15);
 }
 
 .turn-alert-icon {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   line-height: 1;
 }
 
@@ -105,31 +103,60 @@
 
 .turn-alert-title {
   font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--alert-warn-title);
+  font-weight: 700;
+  color: var(--bento-peach-text);
   margin-bottom: 2px;
 }
 
 .inline-turn-alert.calling .turn-alert-title {
-  color: var(--success-card-title);
+  color: var(--bento-pistachio-text);
 }
 
 .turn-alert-msg {
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--alert-warn-text);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .inline-turn-alert.calling .turn-alert-msg {
-  color: var(--success-card-text);
+  color: var(--bento-pistachio-muted);
 }
 
-/* 2. Horizontal / Responsive KPI Grid (Token + Ahead + Wait) */
+/* ==========================================================================
+   2. Editorial Live Queue Tracking Hero Bento Card (Pistachio Signature)
+   ========================================================================== */
+.queue-hero-editorial {
+  background-color: var(--bento-pistachio-bg);
+  color: var(--bento-pistachio-text);
+  border: 1px solid var(--bento-pistachio-dim);
+  border-radius: var(--radius-xl);
+  padding: clamp(20px, 2.8vw, 30px);
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.queue-hero-editorial .section-badge {
+  color: var(--bento-pistachio-muted);
+  margin-bottom: 4px;
+}
+
+.queue-hero-editorial .page-title {
+  color: var(--bento-pistachio-accent);
+  margin-bottom: 2px;
+}
+
+.queue-hero-editorial .page-subtitle {
+  color: var(--bento-pistachio-muted);
+  margin-bottom: 0;
+}
+
 .patient-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 22px;
+  margin-bottom: 4px;
 }
 
 .patient-kpi-grid .token-hero-card {
@@ -138,12 +165,12 @@
 }
 
 .token-hero-card {
-  border: 2px solid var(--border-dark);
-  border-radius: var(--radius-md);
-  padding: 22px 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
   text-align: center;
   background-color: var(--bg-card);
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -158,9 +185,9 @@
 }
 
 .token-hero-label {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
   display: block;
@@ -168,11 +195,11 @@
 }
 
 .token-hero-number {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-size: clamp(2.5rem, 5vw, 3.35rem);
-  font-weight: 800;
-  color: var(--text-main);
+  font-weight: 500;
+  color: var(--text-heading-accent);
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
@@ -182,18 +209,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 12px;
   border-radius: 9999px;
   margin-top: 8px;
   border: 1px solid transparent;
-  line-height: 1.3;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .status-icon {
-  font-size: 0.85em;
+  font-size: 0.88em;
   line-height: 1;
 }
 
@@ -215,7 +242,7 @@
   background-color: var(--status-consult-bg);
   color: var(--status-consult-text);
   border-color: var(--status-consult-border);
-  animation: pulseCalling 1.8s infinite;
+  animation: pulseCalling 1.9s infinite;
 }
 
 .status-pill.completed {
@@ -242,10 +269,11 @@
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  font-weight: 700;
-  padding: 4px 11px;
+  font-weight: 600;
+  padding: 5px 12px;
   border-radius: 9999px;
   border: 1px solid transparent;
+  white-space: nowrap;
 }
 
 .doctor-avail-pill.available {
@@ -282,30 +310,30 @@
   display: grid;
   grid-template-columns: 1fr 1.35fr;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .metric-box {
   background-color: var(--bg-card);
-  border: 1.5px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  box-shadow: var(--shadow-card);
   transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .metric-box:hover {
-  border-color: var(--border-dark);
-  box-shadow: var(--shadow-card);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-hover);
   transform: translateY(-2px);
 }
 
 .metric-label {
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 10px;
   line-height: 1.35;
@@ -322,18 +350,18 @@
 .metric-value-container {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   flex-wrap: wrap;
 }
 
 .metric-value {
-  font-size: clamp(1.7rem, 3.4vw, 2.25rem);
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  font-family: var(--font-mono);
-  color: var(--text-main);
-  line-height: 1.05;
+  font-size: clamp(1.75rem, 3.4vw, 2.3rem);
+  font-weight: 500;
+  color: var(--text-heading-accent);
+  line-height: 1.08;
 }
 
 .metric-unit {
@@ -342,22 +370,26 @@
   color: var(--text-muted);
 }
 
-/* 4. Wide Five-Segment Progress Bar */
+/* 4. Wide Five-Segment Progress Bar (Editorial Track) */
 .queue-progress-wrapper {
-  margin-bottom: 22px;
-  padding: 18px 22px;
-  background-color: var(--bg-card);
-  border: 1.5px solid var(--border-color);
+  margin-bottom: 4px;
+  padding: 16px 20px;
+  background-color: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(41, 45, 50, 0.08);
   border-radius: var(--radius-md);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+:root[data-theme="dark"] .queue-progress-wrapper {
+  background-color: rgba(20, 17, 25, 0.45);
+  border-color: var(--border-subtle);
 }
 
 .progress-header-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 0.86rem;
+  font-weight: 600;
   color: var(--text-main);
   margin-bottom: 12px;
   gap: 8px;
@@ -365,8 +397,7 @@
 }
 
 .progress-status-text {
-  color: var(--text-muted);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 700;
 }
 
@@ -394,24 +425,23 @@
 
 .progress-segment {
   flex: 1;
-  height: 12px;
+  height: 10px;
   border-radius: 9999px;
   background-color: var(--progress-track-bg);
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(41, 45, 50, 0.08);
   transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .progress-segment.active {
   background-color: var(--progress-fill-bg);
   border-color: var(--progress-fill-border);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
 }
 
 .progress-labels-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -420,12 +450,213 @@
 .progress-labels-row .progress-label-mid { text-align: center; }
 .progress-labels-row span:last-child { text-align: right; }
 
+/* Live Queue Timeline + Soft Peach Directions Grid (Stitch live_queue_tracking) */
+.status-lower-bento-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.queue-timeline-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.timeline-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.timeline-card-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--text-heading-accent);
+}
+
+.timeline-count-badge {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--bg-elevated);
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+}
+
+.queue-timeline-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.timeline-row:last-child {
+  border-bottom: none;
+}
+
+.timeline-row.is-you {
+  background-color: var(--bento-pistachio-bg);
+  color: var(--bento-pistachio-text);
+  border-bottom-color: transparent;
+}
+
+.timeline-row-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.timeline-token-id {
+  font-family: var(--font-family);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-heading-accent);
+  min-width: 52px;
+}
+
+.timeline-row-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.timeline-row-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.room-directions-bento {
+  background-color: var(--bento-peach-bg);
+  color: var(--bento-peach-text);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.directions-card-box {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(41, 45, 50, 0.08);
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: var(--text-main);
+}
+
+:root[data-theme="dark"] .directions-card-box {
+  background-color: rgba(27, 23, 34, 0.78);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+.directions-box-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.directions-box-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.alert-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(41, 45, 50, 0.08);
+  border-radius: 14px;
+  padding: 12px 15px;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .alert-switch-row {
+  background-color: rgba(27, 23, 34, 0.84);
+  border-color: var(--border-subtle);
+}
+
+/* Accessible Pill Toggle Switch */
+.editorial-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.editorial-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.editorial-switch-slider {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border-color);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.editorial-switch-slider::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.editorial-switch input:checked + .editorial-switch-slider {
+  background-color: var(--primary-btn-bg);
+}
+
+.editorial-switch input:checked + .editorial-switch-slider::before {
+  transform: translateX(20px);
+}
+
+.editorial-switch input:focus-visible + .editorial-switch-slider {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 /* 5. Action Toolbar & Refresh Control */
 .status-actions-toolbar {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .action-buttons-group {
@@ -441,11 +672,12 @@
 }
 
 .btn-refresh {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-elevated);
   border: 1.5px solid var(--border-color);
   color: var(--text-main);
+  font-family: var(--font-family);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -454,7 +686,7 @@
   min-height: 46px;
   gap: 8px;
   padding: 10px 18px;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
 }
 
@@ -466,16 +698,16 @@
 /* 6. Disclaimer Card */
 .disclaimer-card {
   background-color: var(--disclaimer-bg);
-  border-left: 3px solid var(--border-dark);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  padding: 10px 12px;
+  border-left: 3px solid var(--brand-primary-container);
+  border-radius: 0 12px 12px 0;
+  padding: 12px 14px;
   margin-top: 16px;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
-/* 7. Turn Approaching Modal Overlay (Centered Responsive Dialog) */
+/* 7. Turn Approaching Modal Overlay */
 .turn-approaching-view {
   display: none;
   position: fixed;
@@ -500,16 +732,16 @@
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background-color: var(--bg-card);
-  border: 2px solid var(--border-dark);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-hover);
-  padding: 24px;
+  padding: 26px;
   display: flex;
   flex-direction: column;
 }
 
 .turn-modal-card .clinic-header {
-  margin: -24px -24px 20px -24px;
+  margin: -26px -26px 20px -26px;
 }
 
 @keyframes modalEnter {
@@ -518,46 +750,47 @@
 }
 
 .approaching-banner {
-  background-color: var(--alert-warn-bg);
-  border: 2px solid var(--alert-warn-border);
-  border-radius: var(--radius-md);
+  background-color: var(--bento-peach-bg);
+  border: 1.5px solid var(--alert-warn-border);
+  border-radius: var(--radius-lg);
   padding: 24px 20px;
   text-align: center;
-  margin: 18px 0;
+  margin: 16px 0;
 }
 
 .approaching-icon {
-  font-size: 2.5rem;
-  margin-bottom: 12px;
+  font-size: 2.4rem;
+  margin-bottom: 10px;
 }
 
 .approaching-title {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--alert-warn-title);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--bento-peach-text);
   margin-bottom: 8px;
 }
 
 .approaching-text {
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   color: var(--alert-warn-text);
-  line-height: 1.45;
+  line-height: 1.5;
   margin-bottom: 16px;
 }
 
 .approaching-token-strong {
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.2rem;
 }
 
 .room-highlight-box {
   background-color: var(--bg-card);
-  border: 2px solid var(--alert-warn-border);
-  border-radius: var(--radius-sm);
-  padding: 12px 16px;
+  border: 1.5px solid var(--alert-warn-border);
+  border-radius: 12px;
+  padding: 11px 18px;
   display: inline-block;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: var(--text-main);
 }
 
@@ -565,7 +798,7 @@
 .invalid-token-card {
   display: none;
   text-align: center;
-  padding: 32px 16px;
+  padding: 36px 20px;
 }
 
 .invalid-token-card.visible {
@@ -573,32 +806,33 @@
 }
 
 .invalid-token-icon {
-  font-size: 3rem;
+  font-size: 2.8rem;
   color: var(--status-error-text);
   margin-bottom: 12px;
 }
 
 .invalid-token-title {
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
   color: var(--text-main);
   margin-bottom: 8px;
 }
 
 .invalid-token-desc {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--text-muted);
   line-height: 1.45;
   margin-bottom: 24px;
 }
 
-/* Tablet (768px - 1023px): Flexible 2-Column KPIs + Horizontal Actions */
+/* Responsive Breakpoints */
 @media (min-width: 768px) {
   .patient-kpi-grid .token-hero-card {
     flex-direction: row;
     justify-content: space-between;
     text-align: left;
-    padding: 22px 28px;
+    padding: 20px 26px;
   }
 
   .patient-kpi-grid .token-hero-card .status-pill {
@@ -622,17 +856,16 @@
   .status-actions-toolbar .btn-primary,
   .status-actions-toolbar .btn-secondary {
     width: auto;
-    min-width: 200px;
+    min-width: 190px;
     margin-top: 0;
   }
 
   .status-actions-toolbar .btn-refresh {
     width: auto;
-    min-width: 190px;
+    min-width: 180px;
   }
 }
 
-/* Desktop & Laptop (1024px+): 3 Horizontal KPI Cards + Wider Track */
 @media (min-width: 1024px) {
   .patient-kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -645,19 +878,18 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 22px 20px;
+    padding: 20px;
   }
 
   .patient-kpi-grid .token-hero-card .status-pill {
     margin-top: 10px;
   }
 
-  .progress-segment {
-    height: 14px;
+  .status-lower-bento-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
 
-/* Mobile Progress Label Simplification & Single-Column Tiny Screens */
 @media (max-width: 639px) {
   .progress-labels-row {
     display: flex;

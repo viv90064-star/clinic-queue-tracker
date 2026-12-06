@@ -35,6 +35,11 @@ const unifiedWrapper = document.getElementById("unifiedWrapper");
 const headerLiveTicker = document.getElementById("headerLiveTicker");
 const headerServingText = document.getElementById("headerServingText");
 const sidebarNavContainer = document.getElementById("sidebarNavContainer");
+const sidebarCtaContainer = document.getElementById("sidebarCtaContainer");
+const authPreviewServingBadge = document.getElementById("authPreviewServingBadge");
+const authPreviewWaitBadge = document.getElementById("authPreviewWaitBadge");
+const togglePatientPwBtn = document.getElementById("togglePatientPwBtn");
+const toggleStaffPwBtn = document.getElementById("toggleStaffPwBtn");
 const topbarGuestLabel = document.getElementById("topbarGuestLabel");
 const topbarSessionBar = document.getElementById("topbarSessionBar");
 const topbarRoleBadge = document.getElementById("topbarRoleBadge");
@@ -74,12 +79,49 @@ const patientDeskAccountTag = document.getElementById("patientDeskAccountTag");
 const patientDoctorBanner = document.getElementById("patientDoctorBanner");
 const patientNavTrackBtn = document.getElementById("patientNavTrackBtn");
 const patientNavBookBtn = document.getElementById("patientNavBookBtn");
+const patientNavHistoryBtn = document.getElementById("patientNavHistoryBtn");
+const patientNavProfileBtn = document.getElementById("patientNavProfileBtn");
 const quickBookLinkBtn = document.getElementById("quickBookLinkBtn");
 const pilotTokensBox = document.getElementById("pilotTokensBox");
 
 const patientLookupSubView = document.getElementById("patientLookupSubView");
 const patientStatusSubView = document.getElementById("patientStatusSubView");
 const patientBookSubView = document.getElementById("patientBookSubView");
+const patientHistorySubView = document.getElementById("patientHistorySubView");
+const patientProfileSubView = document.getElementById("patientProfileSubView");
+
+// Dashboard Overview Bento Elements
+const dashboardUpcomingBox = document.getElementById("dashboardUpcomingBox");
+const dashboardDoctorsList = document.getElementById("dashboardDoctorsList");
+const dashboardRecentHistoryList = document.getElementById("dashboardRecentHistoryList");
+const viewAllHistoryDashBtn = document.getElementById("viewAllHistoryDashBtn");
+
+// Live Queue Timeline & Directions
+const liveQueueTimelineList = document.getElementById("liveQueueTimelineList");
+const timelineActiveCount = document.getElementById("timelineActiveCount");
+const statusRoomDirectionsCard = document.getElementById("statusRoomDirectionsCard");
+const turnNotifyToggle = document.getElementById("turnNotifyToggle");
+
+// Specialist Cards, Interactive Slot Pills & Sticky Booking Summary
+const specialistFilterChips = document.getElementById("specialistFilterChips");
+const specialistCardsGrid = document.getElementById("specialistCardsGrid");
+const morningSlotPills = document.getElementById("morningSlotPills");
+const afternoonSlotPills = document.getElementById("afternoonSlotPills");
+const summaryDoctorName = document.getElementById("summaryDoctorName");
+const summaryDepartmentLabel = document.getElementById("summaryDepartmentLabel");
+const summaryDateText = document.getElementById("summaryDateText");
+const summaryTimeText = document.getElementById("summaryTimeText");
+
+// History & Profile Subviews
+const histTotalCount = document.getElementById("histTotalCount");
+const histCompletedCount = document.getElementById("histCompletedCount");
+const histNextVisitLabel = document.getElementById("histNextVisitLabel");
+const patientHistoryFilters = document.getElementById("patientHistoryFilters");
+const patientHistorySearch = document.getElementById("patientHistorySearch");
+const patientHistoryTableBody = document.getElementById("patientHistoryTableBody");
+const profileAccountEmail = document.getElementById("profileAccountEmail");
+const profileAccountBadge = document.getElementById("profileAccountBadge");
+const largeTextToggle = document.getElementById("largeTextToggle");
 
 const bookAppointmentForm = document.getElementById("bookAppointmentForm");
 const bookVisitorName = document.getElementById("bookVisitorName");
@@ -153,6 +195,7 @@ const rcWaitingBadge = document.getElementById("rcWaitingBadge");
 const queueSearchInput = document.getElementById("queueSearchInput");
 const queueStatusFilters = document.getElementById("queueStatusFilters");
 const queueTableBody = document.getElementById("queueTableBody");
+const recSuitesDoctorList = document.getElementById("recSuitesDoctorList");
 const receptionAlert = document.getElementById("receptionAlert");
 const updateQueueBtn = document.getElementById("updateQueueBtn");
 const resetDemoBtn = document.getElementById("resetDemoBtn");
@@ -161,6 +204,7 @@ const resetDemoBtn = document.getElementById("resetDemoBtn");
 const cancelConfirmModal = document.getElementById("cancelConfirmModal");
 const cancelModalDetails = document.getElementById("cancelModalDetails");
 const cancelModalErrorAlert = document.getElementById("cancelModalErrorAlert");
+const cancelReasonPillsRow = document.getElementById("cancelReasonPillsRow");
 const cancelReasonSelect = document.getElementById("cancelReasonSelect");
 const cancelCustomReasonInput = document.getElementById("cancelCustomReasonInput");
 const keepAppointmentBtn = document.getElementById("keepAppointmentBtn");
@@ -176,7 +220,10 @@ const deniedSignOutBtn = document.getElementById("deniedSignOutBtn");
 let currentUser = null;
 let currentActiveToken = null;
 let activeLoginFormTab = "patient"; // "patient" | "reception"
-let activePatientDeskTab = "track"; // "track" | "book"
+let activePatientDeskTab = "track"; // "track" | "book" | "history" | "profile"
+let activeSpecialistFilter = "all";
+let activePatientHistoryFilter = "all";
+let activePatientHistorySearch = "";
 let lastBookedAppointment = null;
 let currentDeniedTargetRole = null;
 let activeAdminStatusFilter = "all";
@@ -235,6 +282,13 @@ function updateLiveHeaderTicker() {
     headerServingText.textContent = t("header_serving_now", { token: current });
   }
 
+  if (authPreviewServingBadge) {
+    authPreviewServingBadge.innerHTML = `<span class="portal-pulse-dot" style="background-color: #161e0a;" aria-hidden="true"></span><span>${escapeHtml(t("header_serving_now", { token: current }))}</span>`;
+  }
+  if (authPreviewWaitBadge) {
+    authPreviewWaitBadge.textContent = t("waiting_count_badge", { count: waiting });
+  }
+
   if (!headerLiveTicker) return;
 
   if (!currentUser) {
@@ -255,44 +309,57 @@ function renderRoleFilteredSidebar(user) {
   let workspaceHtml = "";
   if (!user) {
     workspaceHtml = `
-      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
       <div class="sidebar-nav-list">
         <button type="button" class="sidebar-nav-item ${activeLoginFormTab === "patient" ? "active" : ""}" data-sidebar-action="auth-patient">
-          <span aria-hidden="true">👤</span> <span>${t("nav_guest_patient")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">person</span>
+          <span class="sidebar-label-hide">${t("nav_guest_patient")}</span>
         </button>
         <button type="button" class="sidebar-nav-item ${activeLoginFormTab === "reception" ? "active" : ""}" data-sidebar-action="auth-reception">
-          <span aria-hidden="true">👩‍💼</span> <span>${t("nav_guest_staff")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">admin_panel_settings</span>
+          <span class="sidebar-label-hide">${t("nav_guest_staff")}</span>
         </button>
       </div>
     `;
   } else if (user.role === "patient") {
     const tokenParam = encodeURIComponent(currentActiveToken || DEFAULT_DEMO_TOKEN);
     workspaceHtml = `
-      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
       <div class="sidebar-nav-list">
         <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "track" ? "active" : ""}" data-sidebar-action="patient-track">
-          <span aria-hidden="true">🎫</span> <span>${t("nav_patient_lookup")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">queue</span>
+          <span class="sidebar-label-hide">${t("nav_patient_lookup")}</span>
         </button>
         <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "book" ? "active" : ""}" data-sidebar-action="patient-book">
-          <span aria-hidden="true">📅</span> <span>${t("nav_patient_book")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">calendar_add_on</span>
+          <span class="sidebar-label-hide">${t("nav_patient_book")}</span>
+        </button>
+        <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "history" ? "active" : ""}" data-sidebar-action="patient-history">
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">history</span>
+          <span class="sidebar-label-hide">${t("nav_patient_history")}</span>
+        </button>
+        <button type="button" class="sidebar-nav-item ${activePatientDeskTab === "profile" ? "active" : ""}" data-sidebar-action="patient-profile">
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">person</span>
+          <span class="sidebar-label-hide">${t("nav_patient_profile")}</span>
         </button>
         <a href="queue-status.html?token=${tokenParam}" class="sidebar-nav-item">
-          <span aria-hidden="true">📱</span> <span>${t("nav_patient_status_page")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">open_in_new</span>
+          <span class="sidebar-label-hide">${t("nav_patient_status_page")}</span>
         </a>
       </div>
     `;
   } else if (user.role === "receptionist") {
     workspaceHtml = `
-      <div class="sidebar-section-label">${t("nav_section_workspace")}</div>
       <div class="sidebar-nav-list">
         <button type="button" class="sidebar-nav-item active" data-sidebar-action="rec-overview">
-          <span aria-hidden="true">🖥️</span> <span>${t("nav_reception_dashboard")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">admin_panel_settings</span>
+          <span class="sidebar-label-hide">${t("nav_reception_dashboard")}</span>
         </button>
         <a href="#receptionQueueTableSection" class="sidebar-nav-item">
-          <span aria-hidden="true">📋</span> <span>${t("nav_reception_table")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">view_list</span>
+          <span class="sidebar-label-hide">${t("nav_reception_table")}</span>
         </a>
         <a href="reception.html" class="sidebar-nav-item">
-          <span>${t("footer_standalone_reception")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">open_in_new</span>
+          <span class="sidebar-label-hide">${t("footer_standalone_reception")}</span>
         </a>
       </div>
     `;
@@ -303,17 +370,39 @@ function renderRoleFilteredSidebar(user) {
       ${workspaceHtml}
     </div>
     <div>
-      <div class="sidebar-section-label">${t("nav_section_links")}</div>
+      <div class="sidebar-section-label sidebar-label-hide">${t("nav_section_links")}</div>
       <div class="sidebar-nav-list">
         <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
-          <span>${t("footer_report")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">description</span>
+          <span class="sidebar-label-hide">${t("footer_report")}</span>
         </a>
         <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
-          <span>${t("footer_github")}</span>
+          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">code</span>
+          <span class="sidebar-label-hide">${t("footer_github")}</span>
         </a>
       </div>
     </div>
   `;
+
+  if (sidebarCtaContainer) {
+    if (user && user.role === "patient") {
+      sidebarCtaContainer.innerHTML = `
+        <button type="button" class="sidebar-cta-btn" data-sidebar-cta="book">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_add_on</span>
+          <span class="sidebar-label-hide">${t("patient_tab_book")}</span>
+        </button>
+      `;
+    } else if (user && user.role === "receptionist") {
+      sidebarCtaContainer.innerHTML = `
+        <button type="button" class="sidebar-cta-btn" data-sidebar-cta="call-next">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">campaign</span>
+          <span class="sidebar-label-hide">${t("btn_next_patient")}</span>
+        </button>
+      `;
+    } else {
+      sidebarCtaContainer.innerHTML = "";
+    }
+  }
 }
 
 function updateTopbarRoleLabels(user) {
@@ -440,11 +529,17 @@ function handleAuthChange(user) {
     renderDoctorBanner();
     renderPilotTokensBanner();
     renderMyAppointments();
+    renderPatientDashboardBento();
+    renderSpecialistGrid();
+    syncSlotPillsUI();
+    updateBookingSummaryCard();
+    renderPatientHistoryView();
+    renderPatientProfileView();
 
     if (targetToken && window.QueueService.isValidTokenInQueue(targetToken)) {
       showPatientStatusView(targetToken);
-    } else if (activePatientDeskTab === "book") {
-      switchPatientDeskMode("book");
+    } else if (activePatientDeskTab === "book" || activePatientDeskTab === "history" || activePatientDeskTab === "profile") {
+      switchPatientDeskMode(activePatientDeskTab);
     } else {
       showPatientLookupView();
     }
@@ -489,37 +584,368 @@ function clearPatientError() {
   errorAlert.classList.remove("visible");
 }
 
-function switchPatientDeskMode(mode) {
-  activePatientDeskTab = mode;
-  patientLookupSubView.classList.remove("active-subview");
-  patientStatusSubView.classList.remove("active-subview");
-  patientBookSubView.classList.remove("active-subview");
+function setActivePatientNavAndSubview(tabKey, subviewEl) {
+  activePatientDeskTab = tabKey;
+  [
+    [patientNavTrackBtn, "track"],
+    [patientNavBookBtn, "book"],
+    [patientNavHistoryBtn, "history"],
+    [patientNavProfileBtn, "profile"]
+  ].forEach(([btn, key]) => {
+    if (!btn) return;
+    const isAct = key === tabKey;
+    btn.classList.toggle("active", isAct);
+    btn.setAttribute("aria-selected", String(isAct));
+  });
 
+  [patientLookupSubView, patientStatusSubView, patientBookSubView, patientHistorySubView, patientProfileSubView].forEach((sv) => {
+    if (sv) sv.classList.toggle("active-subview", sv === subviewEl);
+  });
+}
+
+function getUniqueClinicDoctors() {
+  if (!window.QueueService || !window.QueueService.CLINIC_DOCTORS) return [];
+  const seen = new Set();
+  const list = [];
+  Object.keys(window.QueueService.CLINIC_DOCTORS).forEach((dk) => {
+    const d = window.QueueService.CLINIC_DOCTORS[dk];
+    if (d && !seen.has(d.id)) {
+      seen.add(d.id);
+      list.push(d);
+    }
+  });
+  return list;
+}
+
+function getPatientOwnAppointments() {
+  if (!window.QueueService || !currentUser || currentUser.role !== "patient") return [];
+  return window.QueueService.getAppointments().filter(
+    a => (a.bookedByEmail || "").toLowerCase() === currentUser.email.toLowerCase()
+  );
+}
+
+function switchPatientDeskMode(mode) {
   if (mode === "book") {
-    patientNavBookBtn.classList.add("active");
-    patientNavBookBtn.setAttribute("aria-selected", "true");
-    patientNavTrackBtn.classList.remove("active");
-    patientNavTrackBtn.setAttribute("aria-selected", "false");
-    patientBookSubView.classList.add("active-subview");
+    setActivePatientNavAndSubview("book", patientBookSubView);
     if (bookDate && !bookDate.value) {
       const todayISO = window.QueueService.getTodayDateISO();
       bookDate.min = todayISO;
       bookDate.value = todayISO;
     }
+    renderDoctorBanner();
+    renderSpecialistGrid();
+    syncSlotPillsUI();
+    updateBookingSummaryCard();
     renderMyAppointments();
+  } else if (mode === "history") {
+    setActivePatientNavAndSubview("history", patientHistorySubView);
+    renderPatientHistoryView();
+  } else if (mode === "profile") {
+    setActivePatientNavAndSubview("profile", patientProfileSubView);
+    renderPatientProfileView();
+  } else if (currentActiveToken && window.QueueService.isValidTokenInQueue(currentActiveToken)) {
+    setActivePatientNavAndSubview("track", patientStatusSubView);
+    renderPatientStatus();
   } else {
-    patientNavTrackBtn.classList.add("active");
-    patientNavTrackBtn.setAttribute("aria-selected", "true");
-    patientNavBookBtn.classList.remove("active");
-    patientNavBookBtn.setAttribute("aria-selected", "false");
-    if (currentActiveToken && window.QueueService.isValidTokenInQueue(currentActiveToken)) {
-      patientStatusSubView.classList.add("active-subview");
-      renderPatientStatus();
-    } else {
-      patientLookupSubView.classList.add("active-subview");
-    }
+    setActivePatientNavAndSubview("track", patientLookupSubView);
+    renderPatientDashboardBento();
   }
   renderRoleFilteredSidebar(currentUser);
+}
+
+function renderPatientDashboardBento() {
+  if (!window.QueueService || !currentUser || currentUser.role !== "patient") return;
+  const mine = getPatientOwnAppointments();
+  const upcoming = mine.find((a) => {
+    const live = (a.inTodayQueue && a.status !== "cancelled") ? window.QueueService.getTokenQueueInfo(a.tokenId) : null;
+    const st = live ? live.status : (a.status || "confirmed");
+    return st === "waiting" || st === "confirmed" || st === "in_consultation";
+  });
+
+  if (dashboardUpcomingBox) {
+    if (upcoming) {
+      const deptStr = t(upcoming.departmentKey);
+      const slotStr = t(upcoming.timeSlotKey);
+      const liveInfo = upcoming.inTodayQueue ? window.QueueService.getTokenQueueInfo(upcoming.tokenId) : null;
+      const st = liveInfo ? liveInfo.status : (upcoming.status || "confirmed");
+      const canCancel = st === "confirmed" || st === "waiting";
+      const badgeHtml = window.ClinicUI ? window.ClinicUI.renderStatusBadgeHtml(st) : `<span>${escapeHtml(st)}</span>`;
+      dashboardUpcomingBox.innerHTML = `
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            ${badgeHtml}
+            <span class="apt-token-chip">#${escapeHtml(upcoming.tokenId)}</span>
+          </div>
+          <div>
+            <h3 class="bento-upcoming-card-title">${escapeHtml(upcoming.doctorName || "Dr. Arvind Sharma")}</h3>
+            <p style="font-size: 0.86rem; opacity: 0.88;">${escapeHtml(deptStr)}</p>
+          </div>
+          <div style="font-size: 0.86rem; line-height: 1.5;">
+            <div><strong>${escapeHtml(upcoming.date)} • ${escapeHtml(slotStr)}</strong></div>
+            <div>${escapeHtml(upcoming.room || "Room 1")} • ${escapeHtml(upcoming.visitorName)}</div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+          ${liveInfo
+            ? `<button type="button" class="btn-primary btn-wireframe-shaded" data-track-token="${escapeHtml(upcoming.tokenId)}">${t("btn_view_live_queue")}</button>`
+            : `<button type="button" class="btn-primary btn-wireframe-shaded" data-open-book="1">${t("patient_tab_book")}</button>`}
+          ${canCancel
+            ? `<button type="button" class="btn-apt-cancel" style="width: 100%; background: rgba(255,255,255,0.65);" data-cancel-id="${escapeHtml(upcoming.id)}">${t("btn_cancel_appointment")}</button>`
+            : ""}
+        </div>
+      `;
+    } else {
+      dashboardUpcomingBox.innerHTML = `
+        <div>
+          <span class="doctor-avail-pill available" style="margin-bottom: 12px;">${t("badge_in_person")}</span>
+          <h3 class="bento-upcoming-card-title" style="margin-bottom: 6px;">${t("book_heading")}</h3>
+          <p style="font-size: 0.86rem; opacity: 0.88; line-height: 1.45;">${t("no_active_upcoming")}</p>
+        </div>
+        <button type="button" class="btn-primary btn-wireframe-shaded" data-open-book="1">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_add_on</span>
+          <span>${t("patient_tab_book")}</span>
+        </button>
+      `;
+    }
+  }
+
+  if (dashboardDoctorsList) {
+    const qState = window.QueueService.getQueueState();
+    const doctors = getUniqueClinicDoctors();
+    dashboardDoctorsList.innerHTML = doctors.map((d, idx) => {
+      const availKey = idx === 0 ? (qState.doctor_availability || "available") : "available";
+      const pill = window.ClinicUI ? window.ClinicUI.renderDoctorAvailabilityHtml(availKey) : `<span>${escapeHtml(availKey)}</span>`;
+      const deptStr = t(d.departmentKey);
+      const roomStr = d.room === "Room 1" ? t("room_name") : d.room;
+      return `
+        <button type="button" class="bento-doctor-row" style="width: 100%; text-align: left;" data-select-dept="${escapeHtml(d.departmentKey)}">
+          <div>
+            <div class="suite-doctor-name">${escapeHtml(d.name)}</div>
+            <div class="suite-doctor-meta">${escapeHtml(deptStr)} • ${escapeHtml(roomStr)}</div>
+          </div>
+          ${pill}
+        </button>
+      `;
+    }).join("");
+  }
+
+  if (dashboardRecentHistoryList) {
+    const recent = mine.slice(0, 3);
+    if (recent.length === 0) {
+      dashboardRecentHistoryList.innerHTML = `<div class="appointments-empty-box">${t("history_empty")}</div>`;
+    } else {
+      dashboardRecentHistoryList.innerHTML = recent.map((apt) => {
+        const liveInfo = (apt.inTodayQueue && apt.status !== "cancelled") ? window.QueueService.getTokenQueueInfo(apt.tokenId) : null;
+        const st = liveInfo ? liveInfo.status : (apt.status || "confirmed");
+        const pill = window.ClinicUI ? window.ClinicUI.renderStatusBadgeHtml(st) : `<span>${escapeHtml(st)}</span>`;
+        return `
+          <div class="timeline-row">
+            <div class="timeline-row-left">
+              <span class="timeline-token-id">#${escapeHtml(apt.tokenId)}</span>
+              <div>
+                <div class="timeline-row-title">${escapeHtml(t(apt.departmentKey))} — ${escapeHtml(apt.visitorName)}</div>
+                <div class="timeline-row-sub">${escapeHtml(apt.date)} • ${escapeHtml(t(apt.timeSlotKey))} • ${escapeHtml(apt.doctorName || "Dr. Arvind Sharma")}</div>
+              </div>
+            </div>
+            ${pill}
+          </div>
+        `;
+      }).join("");
+    }
+  }
+}
+
+function renderLiveQueueTimeline(targetTokenId) {
+  if (!liveQueueTimelineList || !window.QueueService) return;
+  const qState = window.QueueService.getQueueState();
+  const activeRows = (qState.tokens || []).filter(tok =>
+    tok.status === "in_consultation" || tok.status === "calling" || tok.status === "waiting"
+  ).slice(0, 8);
+
+  if (timelineActiveCount) {
+    timelineActiveCount.textContent = String(activeRows.length);
+  }
+
+  liveQueueTimelineList.innerHTML = activeRows.map((tok) => {
+    const isSelf = tok.token_id === targetTokenId;
+    const badgeHtml = window.ClinicUI ? window.ClinicUI.renderStatusBadgeHtml(tok.status) : `<span>${escapeHtml(tok.status)}</span>`;
+    const deptLabel = tok.departmentKey ? t(tok.departmentKey) : t("dept_general");
+    return `
+      <div class="timeline-row ${isSelf ? "is-you" : ""}">
+        <div class="timeline-row-left">
+          <span class="timeline-token-id">#${escapeHtml(tok.token_id)}</span>
+          <div>
+            <div class="timeline-row-title">${isSelf ? `${escapeHtml(tok.visitorName || "Patient")} (${t("progress_step_turn")})` : escapeHtml(tok.visitorName || `Token #${tok.token_id}`)}</div>
+            <div class="timeline-row-sub">${escapeHtml(deptLabel)}</div>
+          </div>
+        </div>
+        ${badgeHtml}
+      </div>
+    `;
+  }).join("");
+
+  if (statusRoomDirectionsCard) {
+    const doc = window.QueueService.getDoctorInfo("dept_general");
+    const roomStr = doc.room === "Room 1" ? t("room_name") : doc.room;
+    statusRoomDirectionsCard.innerHTML = `
+      <div class="directions-box-title">🩺 ${escapeHtml(doc.name)}</div>
+      <div class="directions-box-desc" style="margin-bottom: 6px;">${escapeHtml(doc.credentials)}</div>
+      <div class="directions-box-desc"><strong>${escapeHtml(t("consultation_room_label", { room: roomStr }))}</strong> • ${escapeHtml(doc.shiftHours)}</div>
+    `;
+  }
+}
+
+function renderSpecialistGrid() {
+  if (!specialistCardsGrid || !window.QueueService || !window.QueueService.CLINIC_DOCTORS) return;
+  const currentDept = bookDepartment ? bookDepartment.value : "dept_general";
+  const qState = window.QueueService.getQueueState();
+  const entries = [
+    { dept: "dept_general", doc: window.QueueService.CLINIC_DOCTORS.dept_general },
+    { dept: "dept_dental", doc: window.QueueService.CLINIC_DOCTORS.dept_dental },
+    { dept: "dept_pediatrics", doc: window.QueueService.CLINIC_DOCTORS.dept_pediatrics },
+    { dept: "dept_followup", doc: window.QueueService.CLINIC_DOCTORS.dept_followup }
+  ];
+
+  if (specialistFilterChips) {
+    specialistFilterChips.querySelectorAll("[data-spec-filter]").forEach((chip) => {
+      chip.classList.toggle("active", chip.getAttribute("data-spec-filter") === activeSpecialistFilter);
+    });
+  }
+
+  const visible = entries.filter(e => activeSpecialistFilter === "all" || e.dept === activeSpecialistFilter);
+  specialistCardsGrid.innerHTML = visible.map(({ dept, doc }) => {
+    const isSelected = dept === currentDept;
+    const availKey = doc.id === "doc-01" ? (qState.doctor_availability || "available") : "available";
+    const availHtml = window.ClinicUI ? window.ClinicUI.renderDoctorAvailabilityHtml(availKey) : `<span>${escapeHtml(availKey)}</span>`;
+    const roomStr = doc.room === "Room 1" ? t("room_name") : doc.room;
+    return `
+      <button type="button" class="specialist-card ${isSelected ? "selected" : ""}" data-select-dept="${escapeHtml(dept)}">
+        <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+            ${availHtml}
+          </div>
+          <div class="suite-doctor-name" style="font-size: 1rem;">${escapeHtml(doc.name)}</div>
+          <div class="suite-doctor-meta">${escapeHtml(t(dept))} • ${escapeHtml(roomStr)}</div>
+        </div>
+        <div style="font-size: 0.8rem; font-weight: 700; color: var(--brand-primary-container);">
+          ${escapeHtml(t("select_book_btn"))} →
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+function syncSlotPillsUI() {
+  if (!bookTimeSlot || !window.QueueService) return;
+  const selectedSlot = bookTimeSlot.value;
+  const selectedDate = (bookDate && bookDate.value) || window.QueueService.getTodayDateISO();
+  const occupied = (currentUser && currentUser.email)
+    ? new Set(window.QueueService.getSlotAvailability(selectedDate, currentUser.email).bookedSlotsForUser)
+    : new Set();
+
+  [morningSlotPills, afternoonSlotPills].forEach((group) => {
+    if (!group) return;
+    group.querySelectorAll("[data-slot-value]").forEach((btn) => {
+      const val = btn.getAttribute("data-slot-value");
+      btn.disabled = occupied.has(val);
+      btn.classList.toggle("active", val === selectedSlot && !btn.disabled);
+      btn.textContent = t(val);
+    });
+  });
+}
+
+function updateBookingSummaryCard() {
+  if (!window.QueueService) return;
+  const deptKey = bookDepartment ? bookDepartment.value : "dept_general";
+  const doc = window.QueueService.getDoctorInfo(deptKey);
+  const roomStr = doc.room === "Room 1" ? t("room_name") : doc.room;
+  if (summaryDoctorName) summaryDoctorName.textContent = doc.name;
+  if (summaryDepartmentLabel) summaryDepartmentLabel.textContent = `${t(deptKey)} • ${roomStr}`;
+  if (summaryDateText && bookDate) summaryDateText.textContent = bookDate.value || window.QueueService.getTodayDateISO();
+  if (summaryTimeText && bookTimeSlot) summaryTimeText.textContent = t(bookTimeSlot.value || "slot_0930");
+}
+
+function renderPatientHistoryView() {
+  if (!patientHistoryTableBody || !currentUser || currentUser.role !== "patient") return;
+  const mine = getPatientOwnAppointments();
+
+  let completed = 0;
+  let activeNext = null;
+  const enriched = mine.map((apt) => {
+    const liveInfo = (apt.inTodayQueue && apt.status !== "cancelled") ? window.QueueService.getTokenQueueInfo(apt.tokenId) : null;
+    const effStatus = liveInfo ? liveInfo.status : (apt.status || "confirmed");
+    if (effStatus === "completed") completed++;
+    if (!activeNext && (effStatus === "waiting" || effStatus === "confirmed" || effStatus === "in_consultation")) {
+      activeNext = apt;
+    }
+    return { apt, liveInfo, effStatus };
+  });
+
+  if (histTotalCount) histTotalCount.textContent = String(mine.length);
+  if (histCompletedCount) histCompletedCount.textContent = String(completed);
+  if (histNextVisitLabel) histNextVisitLabel.textContent = activeNext ? `#${activeNext.tokenId} (${t(activeNext.timeSlotKey)})` : "—";
+
+  if (patientHistoryFilters) {
+    patientHistoryFilters.querySelectorAll("[data-hist-filter]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-hist-filter") === activePatientHistoryFilter);
+    });
+  }
+
+  const q = activePatientHistorySearch.trim().toLowerCase();
+  const filtered = enriched.filter(({ apt, effStatus }) => {
+    if (activePatientHistoryFilter === "waiting") {
+      if (effStatus !== "waiting" && effStatus !== "confirmed" && effStatus !== "in_consultation") return false;
+    } else if (activePatientHistoryFilter !== "all" && effStatus !== activePatientHistoryFilter) {
+      return false;
+    }
+    if (q) {
+      const hay = `${apt.tokenId} ${apt.id} ${apt.visitorName} ${apt.doctorName || ""} ${t(apt.departmentKey)}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  patientHistoryTableBody.innerHTML = "";
+  if (filtered.length === 0) {
+    const emptyRow = document.createElement("tr");
+    emptyRow.innerHTML = `<td colspan="4" class="table-empty-cell">${t("history_empty")}</td>`;
+    patientHistoryTableBody.appendChild(emptyRow);
+    return;
+  }
+
+  filtered.forEach(({ apt, liveInfo, effStatus }) => {
+    const tr = document.createElement("tr");
+    const badgeHtml = window.ClinicUI ? window.ClinicUI.renderStatusBadgeHtml(effStatus) : `<span>${escapeHtml(effStatus)}</span>`;
+    const canCancel = effStatus === "waiting" || effStatus === "confirmed";
+    tr.innerHTML = `
+      <td>
+        <div class="tabular-nums" style="font-weight: 700;">${escapeHtml(apt.date)}</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(t(apt.timeSlotKey))} • #${escapeHtml(apt.tokenId)}</div>
+      </td>
+      <td>
+        <div style="font-weight: 600;">${escapeHtml(apt.doctorName || "Dr. Arvind Sharma")}</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(t(apt.departmentKey))} (${escapeHtml(apt.visitorName)})</div>
+      </td>
+      <td>${badgeHtml}</td>
+      <td class="col-action">
+        <div class="table-actions-group">
+          ${liveInfo ? `<button type="button" class="btn-table-action" data-track-token="${escapeHtml(apt.tokenId)}">${t("btn_view_live_queue")}</button>` : ""}
+          <button type="button" class="btn-table-action" data-book-again-dept="${escapeHtml(apt.departmentKey)}">${t("btn_book_again")}</button>
+          ${canCancel ? `<button type="button" class="btn-table-danger" data-cancel-id="${escapeHtml(apt.id)}">${t("btn_cancel_apt")}</button>` : ""}
+        </div>
+      </td>
+    `;
+    patientHistoryTableBody.appendChild(tr);
+  });
+}
+
+function renderPatientProfileView() {
+  if (!currentUser || currentUser.role !== "patient") return;
+  if (profileAccountEmail) profileAccountEmail.textContent = currentUser.email;
+  if (profileAccountBadge) profileAccountBadge.textContent = t("patient_access_banner");
+  if (largeTextToggle && window.ThemeManager && window.ThemeManager.getLargeTextEnabled) {
+    largeTextToggle.checked = window.ThemeManager.getLargeTextEnabled();
+  }
 }
 
 function renderDoctorBanner() {
@@ -560,37 +986,21 @@ function renderPilotTokensBanner() {
 }
 
 function showPatientLookupView() {
-  activePatientDeskTab = "track";
-  patientNavTrackBtn.classList.add("active");
-  patientNavTrackBtn.setAttribute("aria-selected", "true");
-  patientNavBookBtn.classList.remove("active");
-  patientNavBookBtn.setAttribute("aria-selected", "false");
-
-  patientLookupSubView.classList.add("active-subview");
-  patientStatusSubView.classList.remove("active-subview");
-  patientBookSubView.classList.remove("active-subview");
+  setActivePatientNavAndSubview("track", patientLookupSubView);
   clearPatientError();
   tokenInput.value = "";
   currentActiveToken = null;
   sessionStorage.removeItem("clinic_current_token");
   renderPilotTokensBanner();
+  renderPatientDashboardBento();
   renderRoleFilteredSidebar(currentUser);
   renderRoleFilteredFooter(currentUser);
 }
 
 function showPatientStatusView(tokenId) {
-  activePatientDeskTab = "track";
-  patientNavTrackBtn.classList.add("active");
-  patientNavTrackBtn.setAttribute("aria-selected", "true");
-  patientNavBookBtn.classList.remove("active");
-  patientNavBookBtn.setAttribute("aria-selected", "false");
-
+  setActivePatientNavAndSubview("track", patientStatusSubView);
   currentActiveToken = tokenId;
   sessionStorage.setItem("clinic_current_token", tokenId);
-
-  patientLookupSubView.classList.remove("active-subview");
-  patientBookSubView.classList.remove("active-subview");
-  patientStatusSubView.classList.add("active-subview");
 
   renderPatientStatus();
   renderRoleFilteredSidebar(currentUser);
@@ -675,6 +1085,7 @@ function renderPatientStatus() {
   }
 
   if (approachingRoomDisplay) approachingRoomDisplay.textContent = t("consultation_room_label", { room: info.room });
+  renderLiveQueueTimeline(info.tokenId);
 }
 
 function handleTokenSubmit(event) {
@@ -834,6 +1245,9 @@ function openCancelConfirmationModal(context, triggerEl) {
     cancelModalErrorAlert.classList.remove("visible");
   }
   if (cancelReasonSelect) cancelReasonSelect.value = "";
+  if (cancelReasonPillsRow) {
+    cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((chip) => chip.classList.remove("selected"));
+  }
   if (cancelCustomReasonInput) cancelCustomReasonInput.value = "";
   if (confirmCancelSubmitBtn) {
     confirmCancelSubmitBtn.disabled = false;
@@ -914,6 +1328,11 @@ async function handleConfirmCancelSubmit() {
 
     closeCancelConfirmationModal();
     renderMyAppointments();
+    renderPatientDashboardBento();
+    renderSpecialistGrid();
+    syncSlotPillsUI();
+    updateBookingSummaryCard();
+    renderPatientHistoryView();
     renderPilotTokensBanner();
     renderDoctorBanner();
     updateLiveHeaderTicker();
@@ -966,6 +1385,10 @@ function handleAppointmentSubmit(event) {
     bookVisitNote.value = "";
     renderBookingConfirmation(result.appointment);
     renderMyAppointments();
+    renderPatientDashboardBento();
+    syncSlotPillsUI();
+    updateBookingSummaryCard();
+    renderPatientHistoryView();
     renderPilotTokensBanner();
     renderDoctorBanner();
     updateLiveHeaderTicker();
@@ -1015,6 +1438,27 @@ function renderReceptionDashboard() {
   }
   if (completeCurrentBtn) {
     completeCurrentBtn.disabled = !m.currentToken || m.currentToken === "None";
+  }
+
+  if (recSuitesDoctorList) {
+    const doctors = getUniqueClinicDoctors();
+    recSuitesDoctorList.innerHTML = doctors.map((d, idx) => {
+      const status = idx === 0 ? m.doctorAvailability : "available";
+      const availHtml = window.ClinicUI
+        ? window.ClinicUI.renderDoctorAvailabilityHtml(status)
+        : `<span>${escapeHtml(status)}</span>`;
+      const deptStr = t(d.departmentKey);
+      const roomStr = d.room === "Room 1" ? t("room_name") : d.room;
+      return `
+        <div class="suite-doctor-row">
+          <div>
+            <div class="suite-doctor-name">${escapeHtml(d.name)}</div>
+            <div class="suite-doctor-meta">${escapeHtml(roomStr)} • ${escapeHtml(deptStr)}</div>
+          </div>
+          ${availHtml}
+        </div>
+      `;
+    }).join("");
   }
 
   if (queueStatusFilters) {
@@ -1219,6 +1663,12 @@ function refreshDynamicViewsForLanguage() {
       renderDoctorBanner();
       renderPilotTokensBanner();
       renderMyAppointments();
+      renderPatientDashboardBento();
+      renderSpecialistGrid();
+      syncSlotPillsUI();
+      updateBookingSummaryCard();
+      renderPatientHistoryView();
+      renderPatientProfileView();
       if (lastBookedAppointment) renderBookingConfirmation(lastBookedAppointment);
       if (currentActiveToken) renderPatientStatus();
     } else if (currentUser.role === "receptionist") {
@@ -1253,6 +1703,10 @@ document.addEventListener("DOMContentLoaded", () => {
         switchPatientDeskMode("track");
       } else if (action === "patient-book") {
         switchPatientDeskMode("book");
+      } else if (action === "patient-history") {
+        switchPatientDeskMode("history");
+      } else if (action === "patient-profile") {
+        switchPatientDeskMode("profile");
       } else if (action === "rec-overview") {
         if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -1261,6 +1715,35 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  if (sidebarCtaContainer) {
+    sidebarCtaContainer.addEventListener("click", (e) => {
+      const cta = e.target.closest("[data-sidebar-cta]");
+      if (!cta) return;
+      const mode = cta.getAttribute("data-sidebar-cta");
+      if (mode === "book") {
+        switchPatientDeskMode("book");
+      } else if (mode === "call-next") {
+        callTokenAndSync(null);
+      }
+      if (window.ClinicLayout && window.ClinicLayout.closeSidebarDrawer) {
+        window.ClinicLayout.closeSidebarDrawer();
+      }
+    });
+  }
+
+  [
+    [togglePatientPwBtn, patientLoginPasswordInput],
+    [toggleStaffPwBtn, staffPasswordInput]
+  ].forEach(([btn, input]) => {
+    if (!btn || !input) return;
+    btn.addEventListener("click", () => {
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      const iconSpan = btn.querySelector(".material-symbols-outlined");
+      if (iconSpan) iconSpan.textContent = reveal ? "visibility_off" : "visibility";
+    });
+  });
 
   // 2. Patient Auth Listeners
   patientLoginForm.addEventListener("submit", handlePatientLogin);
@@ -1295,11 +1778,182 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. Patient Desk Listeners
   patientNavTrackBtn.addEventListener("click", () => switchPatientDeskMode("track"));
   patientNavBookBtn.addEventListener("click", () => switchPatientDeskMode("book"));
+  if (patientNavHistoryBtn) {
+    patientNavHistoryBtn.addEventListener("click", () => switchPatientDeskMode("history"));
+  }
+  if (patientNavProfileBtn) {
+    patientNavProfileBtn.addEventListener("click", () => switchPatientDeskMode("profile"));
+  }
+  if (viewAllHistoryDashBtn) {
+    viewAllHistoryDashBtn.addEventListener("click", () => switchPatientDeskMode("history"));
+  }
   if (quickBookLinkBtn) {
     quickBookLinkBtn.addEventListener("click", () => switchPatientDeskMode("book"));
   }
   if (bookDepartment) {
-    bookDepartment.addEventListener("change", renderDoctorBanner);
+    bookDepartment.addEventListener("change", () => {
+      renderDoctorBanner();
+      renderSpecialistGrid();
+      updateBookingSummaryCard();
+    });
+  }
+  if (bookDate) {
+    bookDate.addEventListener("change", () => {
+      syncSlotPillsUI();
+      updateBookingSummaryCard();
+    });
+  }
+  if (bookTimeSlot) {
+    bookTimeSlot.addEventListener("change", () => {
+      syncSlotPillsUI();
+      updateBookingSummaryCard();
+    });
+  }
+
+  [morningSlotPills, afternoonSlotPills].forEach((group) => {
+    if (!group || !bookTimeSlot) return;
+    group.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-slot-value]");
+      if (!btn || btn.disabled) return;
+      bookTimeSlot.value = btn.getAttribute("data-slot-value");
+      syncSlotPillsUI();
+      updateBookingSummaryCard();
+    });
+  });
+
+  if (specialistFilterChips) {
+    specialistFilterChips.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-spec-filter]");
+      if (!chip) return;
+      activeSpecialistFilter = chip.getAttribute("data-spec-filter") || "all";
+      renderSpecialistGrid();
+    });
+  }
+
+  if (specialistCardsGrid && bookDepartment) {
+    specialistCardsGrid.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-select-dept]");
+      if (!card) return;
+      bookDepartment.value = card.getAttribute("data-select-dept");
+      renderDoctorBanner();
+      renderSpecialistGrid();
+      updateBookingSummaryCard();
+    });
+  }
+
+  if (dashboardUpcomingBox) {
+    dashboardUpcomingBox.addEventListener("click", (e) => {
+      const trackBtn = e.target.closest("[data-track-token]");
+      if (trackBtn) {
+        showPatientStatusView(trackBtn.getAttribute("data-track-token"));
+        return;
+      }
+      if (e.target.closest("[data-open-book]")) {
+        switchPatientDeskMode("book");
+        return;
+      }
+      const cancelBtn = e.target.closest("[data-cancel-id]");
+      if (cancelBtn) {
+        const aptId = cancelBtn.getAttribute("data-cancel-id");
+        const apt = window.QueueService.getAppointments().find(a => a.id === aptId);
+        if (!apt) return;
+        openCancelConfirmationModal({
+          type: "appointment",
+          appointmentId: apt.id,
+          tokenId: apt.tokenId,
+          visitorName: apt.visitorName,
+          departmentLabel: t(apt.departmentKey),
+          date: apt.date,
+          slotLabel: t(apt.timeSlotKey)
+        }, cancelBtn);
+      }
+    });
+  }
+
+  if (dashboardDoctorsList && bookDepartment) {
+    dashboardDoctorsList.addEventListener("click", (e) => {
+      const docRow = e.target.closest("[data-select-dept]");
+      if (!docRow) return;
+      bookDepartment.value = docRow.getAttribute("data-select-dept");
+      switchPatientDeskMode("book");
+    });
+  }
+
+  if (patientHistoryFilters) {
+    patientHistoryFilters.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-hist-filter]");
+      if (!chip) return;
+      activePatientHistoryFilter = chip.getAttribute("data-hist-filter") || "all";
+      renderPatientHistoryView();
+    });
+  }
+
+  if (patientHistorySearch) {
+    patientHistorySearch.addEventListener("input", () => {
+      activePatientHistorySearch = patientHistorySearch.value || "";
+      renderPatientHistoryView();
+    });
+  }
+
+  if (patientHistoryTableBody) {
+    patientHistoryTableBody.addEventListener("click", (e) => {
+      const trackBtn = e.target.closest("[data-track-token]");
+      if (trackBtn) {
+        showPatientStatusView(trackBtn.getAttribute("data-track-token"));
+        return;
+      }
+      const againBtn = e.target.closest("[data-book-again-dept]");
+      if (againBtn && bookDepartment) {
+        bookDepartment.value = againBtn.getAttribute("data-book-again-dept");
+        switchPatientDeskMode("book");
+        return;
+      }
+      const cancelBtn = e.target.closest("[data-cancel-id]");
+      if (cancelBtn) {
+        const aptId = cancelBtn.getAttribute("data-cancel-id");
+        const apt = window.QueueService.getAppointments().find(a => a.id === aptId);
+        if (!apt) return;
+        openCancelConfirmationModal({
+          type: "appointment",
+          appointmentId: apt.id,
+          tokenId: apt.tokenId,
+          visitorName: apt.visitorName,
+          departmentLabel: t(apt.departmentKey),
+          date: apt.date,
+          slotLabel: t(apt.timeSlotKey)
+        }, cancelBtn);
+      }
+    });
+  }
+
+  if (largeTextToggle && window.ThemeManager && window.ThemeManager.setLargeTextEnabled) {
+    largeTextToggle.addEventListener("change", () => {
+      window.ThemeManager.setLargeTextEnabled(largeTextToggle.checked);
+    });
+  }
+
+  if (cancelReasonPillsRow) {
+    cancelReasonPillsRow.addEventListener("click", (e) => {
+      const chip = e.target.closest(".reason-pill-chip");
+      if (!chip) return;
+      const val = chip.getAttribute("data-reason-val") || "";
+      const wasSelected = chip.classList.contains("selected");
+      cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((c) => c.classList.remove("selected"));
+      if (wasSelected) {
+        if (cancelReasonSelect) cancelReasonSelect.value = "";
+      } else {
+        chip.classList.add("selected");
+        if (cancelReasonSelect) cancelReasonSelect.value = val;
+      }
+    });
+  }
+  if (cancelReasonSelect && cancelReasonPillsRow) {
+    cancelReasonSelect.addEventListener("change", () => {
+      const v = cancelReasonSelect.value;
+      cancelReasonPillsRow.querySelectorAll(".reason-pill-chip").forEach((c) => {
+        c.classList.toggle("selected", c.getAttribute("data-reason-val") === v);
+      });
+    });
   }
   bookAppointmentForm.addEventListener("submit", handleAppointmentSubmit);
 
@@ -1509,23 +2163,30 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 8. Real-Time Synchronization across tabs
+  function refreshAllPatientViews() {
+    renderDoctorBanner();
+    renderPilotTokensBanner();
+    renderMyAppointments();
+    renderPatientDashboardBento();
+    renderSpecialistGrid();
+    syncSlotPillsUI();
+    renderPatientHistoryView();
+    if (currentActiveToken) renderPatientStatus();
+  }
+
   window.addEventListener("clinic_queue_updated", () => {
     updateLiveHeaderTicker();
     if (currentUser && currentUser.role === "receptionist") {
       renderReceptionDashboard();
     }
     if (currentUser && currentUser.role === "patient") {
-      renderDoctorBanner();
-      renderPilotTokensBanner();
-      renderMyAppointments();
-      if (currentActiveToken) renderPatientStatus();
+      refreshAllPatientViews();
     }
   });
 
   window.addEventListener("clinic_appointments_updated", () => {
     if (currentUser && currentUser.role === "patient") {
-      renderMyAppointments();
-      renderPilotTokensBanner();
+      refreshAllPatientViews();
     }
     if (currentUser && currentUser.role === "receptionist") {
       renderReceptionDashboard();
@@ -1539,10 +2200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderReceptionDashboard();
       }
       if (currentUser && currentUser.role === "patient") {
-        renderDoctorBanner();
-        renderPilotTokensBanner();
-        renderMyAppointments();
-        if (currentActiveToken) renderPatientStatus();
+        refreshAllPatientViews();
       }
     }
   });
