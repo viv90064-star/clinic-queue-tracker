@@ -197,7 +197,7 @@ resetDemoBtn.addEventListener("click", () => {
 
 // Cross-tab sync: Listen for queue updates
 window.addEventListener("storage", (e) => {
-  if (e.key === "clinic_queue_state" && currentStaffUser) {
+  if (e.key === QUEUE_STORAGE_KEY && currentStaffUser) {
     renderDashboard();
   }
 });

@@ -125,9 +125,20 @@ function switchTab(tabName) {
 function updateLiveHeaderTicker() {
   if (!headerLiveTicker) return;
   const state = window.QueueService.getQueueState();
-  const current = state.current_token || "021";
-  const waiting = state.total_waiting;
-  headerLiveTicker.innerHTML = `<span class="portal-pulse-dot"></span> Live Queue: Serving <strong>#${current}</strong> • ${waiting} waiting`;
+  const serving = state.current_token ? "Serving #" + state.current_token : "No consultation in progress";
+  headerLiveTicker.textContent = serving + " • " + state.total_waiting + " waiting";
+  const tokens = document.getElementById("visibleQueueTokens");
+  tokens.replaceChildren();
+  for (const token of state.tokens.filter(t => t.status === "calling" || t.status === "waiting")) {
+    const badge = document.createElement("span");
+    badge.className = "active-token-pill";
+    badge.textContent = "#" + token.token_id;
+    if (token.status === "calling") {
+      badge.classList.add("calling");
+      badge.textContent += " (Calling)";
+    }
+    tokens.append(badge);
+  }
 }
 
 // ==========================================================================
@@ -364,7 +375,7 @@ function renderReceptionDashboard() {
 async function callTokenAndSync(tokenId) {
   const result = await window.QueueService.callPatient(tokenId);
   if (result.success) {
-    showReceptionAlert(`Calling Token ${result.calledToken} in Consultation Room 1.`);
+    showReceptionAlert(`Calling Token ${result.calledToken} in ${window.QueueService.getQueueState().doctor_room}.`);
     renderReceptionDashboard();
     updateLiveHeaderTicker();
     if (currentActiveToken) {
@@ -501,7 +512,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   window.addEventListener("storage", (e) => {
-    if (e.key === "clinic_queue_state") {
+    if (e.key === QUEUE_STORAGE_KEY) {
       updateLiveHeaderTicker();
       if (currentStaffUser) renderReceptionDashboard();
       if (currentActiveToken) renderPatientStatus();

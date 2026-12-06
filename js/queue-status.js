@@ -201,7 +201,7 @@ refreshBtn.addEventListener("click", () => {
 // Real-time synchronization:
 // Listens to cross-window storage events and local custom events
 window.addEventListener("storage", (event) => {
-  if (event.key === "clinic_queue_state") {
+  if (event.key === QUEUE_STORAGE_KEY) {
     renderQueueStatus();
   }
 });
