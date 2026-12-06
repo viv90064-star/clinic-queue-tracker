@@ -3,12 +3,27 @@
  * Author: Vivek Kumar (MSOT B.Tech CSE)
  * 
  * Purpose:
- * Reads patient token from URL, queries QueueService, renders live metrics,
- * displays inline and full Turn Approaching messages when turn is near,
- * and synchronizes automatically on refresh or queue updates.
+ * Enforces Patient-only authentication, reads patient token from URL/session,
+ * queries QueueService, renders live metrics, displays inline and full Turn
+ * Approaching messages, and synchronizes automatically on queue updates.
  */
 
 // 1. DOM Elements
+const patientTopbarSession = document.getElementById("patientTopbarSession");
+const patientTopbarEmail = document.getElementById("patientTopbarEmail");
+const patientSignOutBtn = document.getElementById("patientSignOutBtn");
+
+const patientAuthGateView = document.getElementById("patientAuthGateView");
+const qsPatientLoginForm = document.getElementById("qsPatientLoginForm");
+const qsPatientEmail = document.getElementById("qsPatientEmail");
+const qsPatientPassword = document.getElementById("qsPatientPassword");
+const qsPatientAuthError = document.getElementById("qsPatientAuthError");
+const qsAutofillPatientBtn = document.getElementById("qsAutofillPatientBtn");
+
+const patientAccessDeniedView = document.getElementById("patientAccessDeniedView");
+const qsDeniedDesc = document.getElementById("qsDeniedDesc");
+const qsDeniedSignOutBtn = document.getElementById("qsDeniedSignOutBtn");
+
 const queueStatusView = document.getElementById("queueStatusView");
 const invalidTokenView = document.getElementById("invalidTokenView");
 const invalidTokenDesc = document.getElementById("invalidTokenDesc");
@@ -43,10 +58,11 @@ const approachingTokenDisplay = document.getElementById("approachingTokenDisplay
 const approachingRoomDisplay = document.getElementById("approachingRoomDisplay");
 const refreshBtn = document.getElementById("refreshBtn");
 
+let currentPatientUser = null;
 let currentTokenId = null;
 
 /**
- * Extracts the active token number from URL params or storage.
+ * Extracts the active token number from URL params, sessionStorage, or account default.
  * @returns {string|null}
  */
 function getActiveTokenId() {
@@ -58,6 +74,9 @@ function getActiveTokenId() {
   const tokenFromStorage = sessionStorage.getItem("clinic_current_token");
   if (tokenFromStorage) {
     return tokenFromStorage.trim();
+  }
+  if (currentPatientUser && currentPatientUser.defaultToken) {
+    return currentPatientUser.defaultToken;
   }
   return null;
 }
@@ -92,9 +111,23 @@ function renderProgressBar(activeStep, isCalling) {
 }
 
 /**
- * Main render function: Computes and displays queue status.
+ * Displays the invalid token error view.
+ * @param {string} message 
+ */
+function showInvalidToken(message) {
+  queueStatusView.style.display = "none";
+  invalidTokenView.classList.add("visible");
+  invalidTokenDesc.textContent = message;
+}
+
+/**
+ * Main render function: Computes and displays queue status (Patient role verified).
  */
 function renderQueueStatus() {
+  if (!currentPatientUser || currentPatientUser.role !== "patient") {
+    return;
+  }
+
   currentTokenId = getActiveTokenId();
 
   if (!currentTokenId) {
@@ -135,7 +168,6 @@ function renderQueueStatus() {
 
   // 4. Simple Turn Approaching Message (Inline Alert)
   if (info.isYourTurn) {
-    // Patient is currently being called
     inlineTurnAlert.className = "inline-turn-alert visible calling";
     turnAlertIcon.textContent = "🎉";
     turnAlertTitle.textContent = "It's Your Turn Now!";
@@ -145,7 +177,6 @@ function renderQueueStatus() {
     approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is being called right now.`;
     viewTurnStatusBtn.querySelector("span:first-child").textContent = "Proceed to Room Now";
   } else if (info.isTurnApproaching) {
-    // Patient is next in line or 1 ahead
     inlineTurnAlert.className = "inline-turn-alert visible";
     turnAlertIcon.textContent = "🔔";
     turnAlertTitle.textContent = "Your turn is approaching!";
@@ -155,7 +186,6 @@ function renderQueueStatus() {
     approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is next in line. Please stay near the consultation room.`;
     viewTurnStatusBtn.querySelector("span:first-child").textContent = "View Turn Status";
   } else {
-    // Normal waiting state (2+ patients ahead)
     inlineTurnAlert.className = "inline-turn-alert";
     approachingViewTitle.textContent = "Your Turn Status";
     approachingViewDesc.innerHTML = `Token <strong>${info.tokenId}</strong> is currently waiting. ${info.patientsAheadDisplay} patients are ahead of you.`;
@@ -168,16 +198,85 @@ function renderQueueStatus() {
 }
 
 /**
- * Displays the invalid token error view.
- * @param {string} message 
+ * Enforces Patient-Only access control on queue-status.html.
+ * @param {object|null} user
  */
-function showInvalidToken(message) {
+function handlePatientPageAuth(user) {
+  currentPatientUser = user;
+  patientAuthGateView.style.display = "none";
+  patientAccessDeniedView.style.display = "none";
   queueStatusView.style.display = "none";
-  invalidTokenView.classList.add("visible");
-  invalidTokenDesc.textContent = message;
+  invalidTokenView.classList.remove("visible");
+  turnApproachingView.classList.remove("visible");
+
+  if (!user) {
+    // Unauthenticated: Require Patient Sign In
+    patientTopbarSession.style.display = "none";
+    patientAuthGateView.style.display = "block";
+    return;
+  }
+
+  patientTopbarSession.style.display = "flex";
+
+  if (user.role !== "patient") {
+    // Receptionist tried to open Patient Desk URL -> Block!
+    patientTopbarEmail.className = "session-role-badge staff-role";
+    patientTopbarEmail.textContent = `👩‍💼 Staff: ${user.email}`;
+    qsDeniedDesc.textContent = `You are currently signed in as Clinic Reception Staff (${user.email}). The Patient Queue Desk is strictly reserved for Patient accounts. Log out first to sign in as a patient.`;
+    patientAccessDeniedView.style.display = "block";
+    return;
+  }
+
+  // Authorized Patient -> Show Queue Status
+  patientTopbarEmail.className = "session-role-badge patient-role";
+  patientTopbarEmail.textContent = `👤 Patient: ${user.email}`;
+  renderQueueStatus();
 }
 
 // 2. Event Listeners
+if (qsPatientLoginForm) {
+  qsPatientLoginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    qsPatientAuthError.textContent = "";
+    qsPatientAuthError.classList.remove("visible");
+
+    const id = qsPatientEmail.value.trim();
+    const pwd = qsPatientPassword.value.trim();
+
+    if (!id || !pwd) {
+      qsPatientAuthError.textContent = "Please enter both patient email/token ID and passcode.";
+      qsPatientAuthError.classList.add("visible");
+      return;
+    }
+
+    try {
+      await window.FirebaseBridge.loginPatient(id, pwd);
+    } catch (err) {
+      qsPatientAuthError.textContent = err.message || "Patient sign in failed.";
+      qsPatientAuthError.classList.add("visible");
+    }
+  });
+}
+
+if (qsAutofillPatientBtn) {
+  qsAutofillPatientBtn.addEventListener("click", () => {
+    qsPatientEmail.value = "patient@clinic.com";
+    qsPatientPassword.value = "patient123";
+    qsPatientAuthError.classList.remove("visible");
+  });
+}
+
+if (patientSignOutBtn) {
+  patientSignOutBtn.addEventListener("click", async () => {
+    await window.FirebaseBridge.logout();
+  });
+}
+
+if (qsDeniedSignOutBtn) {
+  qsDeniedSignOutBtn.addEventListener("click", async () => {
+    await window.FirebaseBridge.logout();
+  });
+}
 
 // Open Turn Approaching screen (Screen 4)
 viewTurnStatusBtn.addEventListener("click", () => {
@@ -198,8 +297,7 @@ refreshBtn.addEventListener("click", () => {
   }, 250);
 });
 
-// Real-time synchronization:
-// Listens to cross-window storage events and local custom events
+// Real-time synchronization
 window.addEventListener("storage", (event) => {
   if (event.key === "clinic_queue_state") {
     renderQueueStatus();
@@ -211,4 +309,9 @@ window.addEventListener("clinic_queue_updated", () => {
 });
 
 // Initial load
-document.addEventListener("DOMContentLoaded", renderQueueStatus);
+document.addEventListener("DOMContentLoaded", async () => {
+  if (window.FirebaseBridge) {
+    await window.FirebaseBridge.initializeFirebase();
+    window.FirebaseBridge.observeAuthState(handlePatientPageAuth);
+  }
+});

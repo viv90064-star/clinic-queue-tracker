@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Receptionist Dashboard - Clinic Queue System</title>
+  <title>Receptionist Dashboard - Authorized Staff Only</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/patient.css">
   <link rel="stylesheet" href="css/reception.css">
   <link rel="stylesheet" href="css/unified.css">
 </head>
@@ -13,25 +14,20 @@
   <!-- Desktop Window Container (Matches Wireframe Sketch 3) -->
   <main class="desktop-wrapper" role="main" style="max-width: 880px;">
     
-    <!-- Top Mode Switcher Bar -->
+    <!-- Top Staff-Only Bar (NO Patient Portal Switch Tab) -->
     <header class="portal-topbar">
       <div class="portal-brand-block">
         <span class="portal-clinic-title">Patna Outpatient Clinic</span>
         <span class="portal-live-pill">
-          <span class="portal-pulse-dot"></span> Live Reception Control
+          <span class="portal-pulse-dot"></span> Reception Desk (Staff Only)
         </span>
       </div>
 
-      <!-- Segmented Tab Navigation for Patient vs Receptionist -->
-      <nav class="portal-tabs-group" role="tablist" aria-label="Clinic Queue Mode Switcher">
-        <a href="index.html" class="portal-tab-btn" style="text-decoration: none;">
-          <span aria-hidden="true">👤</span> Patient Portal
-        </a>
-        <button type="button" class="portal-tab-btn active" style="cursor: default;">
-          <span aria-hidden="true">👩‍💼</span> Reception Desk 
-          <span class="portal-badge-staff">Staff</span>
-        </button>
-      </nav>
+      <div class="session-user-bar">
+        <span class="session-role-badge staff-role">
+          👩‍💼 Staff Restricted Desk
+        </span>
+      </div>
     </header>
 
     <!-- Desktop Titlebar (Matches Wireframe "o o o") -->
@@ -50,7 +46,6 @@
         <span class="clinic-tag" style="font-size: 0.95rem;">Outpatient Clinic</span>
       </div>
       <div class="auth-user-bar">
-        <a href="index.html" class="btn-signout" style="text-decoration: none; color: #2563eb; border-color: #bfdbfe; background-color: #eff6ff;">← Patient Home</a>
         <span class="badge-reception-desk">• Reception desk</span>
         <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Not logged in</span>
         <button type="button" id="signOutBtn" class="btn-signout" style="display: none;">Log Out</button>
@@ -138,12 +133,13 @@
     </div>
 
     <!-- ============================================================
-         4. Authentication Modal (Protects Receptionist Access)
+         4. Authentication Modal (Receptionist Staff Login)
          ============================================================ -->
     <div id="authModal" class="auth-modal-overlay visible" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="auth-card">
+        <div class="role-pill-banner staff">🔒 Authorized Staff Login</div>
         <h2 id="authTitle" class="auth-title">Staff Sign In</h2>
-        <p class="auth-sub">Sign in with clinic credentials to access the receptionist queue dashboard.</p>
+        <p class="auth-sub">Sign in with clinic reception credentials to access the queue dashboard.</p>
 
         <!-- Auth Error Alert -->
         <div id="authErrorAlert" class="alert-box alert-error"></div>
@@ -184,6 +180,30 @@
           <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
             ⚡ Auto-fill demo credentials
           </button>
+        </div>
+
+        <div style="margin-top: 14px; text-align: center;">
+          <a href="index.html" style="font-size: 0.78rem; color: #2563eb; font-weight: 600; text-decoration: none;">
+            ← Go to Portal Login Gateway
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         5. Access Denied Modal (Shown if logged in as a Patient)
+         ============================================================ -->
+    <div id="receptionAccessDeniedModal" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="recDeniedTitle">
+      <div class="auth-card" style="text-align: center;">
+        <div class="access-denied-icon" aria-hidden="true">🚫</div>
+        <h2 id="recDeniedTitle" class="access-denied-title">Access Denied — Staff Only</h2>
+        <p id="recDeniedDesc" class="access-denied-desc">
+          You are currently signed in as a Patient. Patient accounts cannot view or modify the Receptionist Dashboard.
+        </p>
+
+        <div class="action-buttons-group">
+          <a href="index.html" class="btn-primary">← Return to My Patient Desk</a>
+          <button type="button" id="recDeniedSignOutBtn" class="btn-secondary">Log Out &amp; Switch Account</button>
         </div>
       </div>
     </div>

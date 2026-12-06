@@ -3,14 +3,18 @@
  * Author: Vivek Kumar (MSOT B.Tech CSE)
  * 
  * Purpose:
- * Controls the receptionist queue dashboard.
- * Requires authentication before showing controls or updating queue.
+ * Enforces Receptionist-only authentication on reception.html.
+ * Blocks unauthenticated users and rejects Patient accounts behind Access Denied.
  * Displays current token, next token, waiting tokens list.
  * Advances queue when "Call Patient" or "Update Queue" is triggered.
  */
 
 // 1. DOM Elements
 const authModal = document.getElementById("authModal");
+const receptionAccessDeniedModal = document.getElementById("receptionAccessDeniedModal");
+const recDeniedDesc = document.getElementById("recDeniedDesc");
+const recDeniedSignOutBtn = document.getElementById("recDeniedSignOutBtn");
+
 const staffLoginForm = document.getElementById("staffLoginForm");
 const staffEmailInput = document.getElementById("staffEmail");
 const staffPasswordInput = document.getElementById("staffPassword");
@@ -33,24 +37,39 @@ const resetDemoBtn = document.getElementById("resetDemoBtn");
 let currentStaffUser = null;
 
 /**
- * Updates UI based on staff login state.
+ * Updates UI based on staff login state & enforces Receptionist-only role.
  * @param {object|null} user 
  */
 function handleAuthChange(user) {
   currentStaffUser = user;
 
-  if (user) {
-    // Authenticated: Hide login modal, show user details
-    authModal.classList.remove("visible");
-    staffUserEmail.textContent = user.email;
-    signOutBtn.style.display = "inline-block";
-    renderDashboard();
-  } else {
-    // Not Authenticated: Lock dashboard behind auth modal
+  if (!user) {
+    // Not Authenticated: Lock dashboard behind staff login modal
     authModal.classList.add("visible");
+    if (receptionAccessDeniedModal) receptionAccessDeniedModal.classList.remove("visible");
     staffUserEmail.textContent = "Not logged in";
     signOutBtn.style.display = "none";
+    return;
   }
+
+  if (user.role !== "receptionist") {
+    // Patient account attempted to open reception.html -> Show Access Denied
+    authModal.classList.remove("visible");
+    if (receptionAccessDeniedModal) {
+      recDeniedDesc.textContent = `You are currently signed in as a Patient (${user.email}). Patient accounts are restricted from viewing or modifying the Receptionist Dashboard.`;
+      receptionAccessDeniedModal.classList.add("visible");
+    }
+    staffUserEmail.textContent = "Restricted (Patient)";
+    signOutBtn.style.display = "none";
+    return;
+  }
+
+  // Authorized Receptionist: Unlock dashboard
+  authModal.classList.remove("visible");
+  if (receptionAccessDeniedModal) receptionAccessDeniedModal.classList.remove("visible");
+  staffUserEmail.textContent = user.email;
+  signOutBtn.style.display = "inline-block";
+  renderDashboard();
 }
 
 /**
@@ -70,6 +89,8 @@ function showDashboardAlert(message, type = "success") {
  * Renders the dashboard metrics and table from QueueService.
  */
 function renderDashboard() {
+  if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
+
   const state = window.QueueService.getQueueState();
 
   // 1. Update 3 Top Metric Cards (Sketch 3)
@@ -96,15 +117,16 @@ function renderDashboard() {
 
   // Populate table rows matching wireframe Sketch 3
   waitingTokens.forEach((token) => {
+    const isNext = token.token_id === state.next_token;
     const row = document.createElement("tr");
     row.innerHTML = `
       <td>
         <span class="token-cell-number">${token.token_id}</span>
       </td>
       <td>
-        <span class="status-pill waiting">
+        <span class="status-pill ${isNext ? "next" : "waiting"}" style="margin-top: 0;">
           <span class="status-dot"></span>
-          Waiting
+          ${isNext ? "Next in line" : "Waiting"}
         </span>
       </td>
       <td style="text-align: right;">
@@ -151,14 +173,20 @@ autofillDemoBtn.addEventListener("click", () => {
   authErrorAlert.classList.remove("visible");
 });
 
-// Sign out button
+// Sign out buttons
 signOutBtn.addEventListener("click", async () => {
-  await window.FirebaseBridge.logoutReceptionist();
-  handleAuthChange(null);
+  await window.FirebaseBridge.logout();
 });
+
+if (recDeniedSignOutBtn) {
+  recDeniedSignOutBtn.addEventListener("click", async () => {
+    await window.FirebaseBridge.logout();
+  });
+}
 
 // Table delegate: "Call Patient →" button clicks
 queueTableBody.addEventListener("click", (e) => {
+  if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   const callBtn = e.target.closest(".btn-call-patient");
   if (!callBtn) return;
 
@@ -176,6 +204,7 @@ queueTableBody.addEventListener("click", (e) => {
 
 // Bottom bar: "Update Queue" button
 updateQueueBtn.addEventListener("click", () => {
+  if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   const result = window.QueueService.callPatient();
   if (result.success) {
     showDashboardAlert(`📢 Queue updated! Now calling Token #${result.calledToken}.`);
@@ -187,6 +216,7 @@ updateQueueBtn.addEventListener("click", () => {
 
 // Reset demo queue button
 resetDemoBtn.addEventListener("click", () => {
+  if (!currentStaffUser || currentStaffUser.role !== "receptionist") return;
   if (confirm("Reset queue back to initial demo state (Token 021 calling, 022-025 waiting)?")) {
     window.QueueService.resetQueueState();
     showDashboardAlert("🔄 Demo queue state reset successfully.");
@@ -196,7 +226,7 @@ resetDemoBtn.addEventListener("click", () => {
 
 // Cross-tab sync: Listen for queue updates
 window.addEventListener("storage", (e) => {
-  if (e.key === "clinic_queue_state" && currentStaffUser) {
+  if (e.key === "clinic_queue_state" && currentStaffUser && currentStaffUser.role === "receptionist") {
     renderDashboard();
   }
 });

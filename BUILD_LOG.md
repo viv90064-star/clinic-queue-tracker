@@ -82,6 +82,13 @@
 - [x] Preserved existing direct routes (`queue-status.html` and `reception.html`) as standalone fallbacks to guarantee 100% backward compatibility.
 - [x] Created `css/unified.css` and `js/unified-portal.js`.
 
+### Phase 7: Separate Role Logins & Strict Role-Based Access Control (RBAC)
+- [x] Replaced open tab switching with a dedicated Login Gateway offering two separate authentication forms: **Patient Login** (`patient@clinic.com` / `patient123`, plus `token021`–`token025`) and **Receptionist Login** (`reception@clinic.com` / `clinic123`).
+- [x] Enforced strict cross-role rejection in `js/firebase-config.js` using per-tab `sessionStorage` auth sessions (`clinic_active_auth_session`): staff credentials are rejected in Patient Login and patient credentials are rejected in Receptionist Login.
+- [x] Removed cross-desk navigation buttons and footer links so signed-in Patients see ONLY the Patient Desk and signed-in Receptionists see ONLY the Receptionist Desk.
+- [x] Added Access Denied screens across `index.html`, `queue-status.html`, and `reception.html` whenever a signed-in user attempts to open a route belonging to the other role.
+- [x] Verified auth role checks, controller transitions, and queue progression math using JavaScriptCore runtime tests and HTML/JS consistency validation.
+
 ---
 
 ## Git Commit History
@@ -92,3 +99,4 @@
 5. `docs: create comprehensive README with wireframe mapping, security rules, and testing guide`
 6. `chore(deploy): link project to clinic-queue-tracker-a3b1b and deploy to Firebase Hosting`
 7. `feat: unify patient portal and receptionist dashboard into single-page application on index.html`
+8. `feat: add separate patient/receptionist logins and enforce strict role-based access isolation`

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Queue Tracking System - Live MVP</title>
+  <title>Clinic Queue Tracking System - Role-Based Live Portal</title>
   <!-- Base Styles & Wireframe Components -->
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
@@ -13,55 +13,194 @@
 <body class="unified-page">
 
   <!-- ======================================================================
-       Unified Application Wrapper
-       Expands dynamically to 880px when Reception tab is active
+       Unified Role-Based Application Wrapper
+       - Unauthenticated: Shows Login Gateway (Patient Login vs Staff Login)
+       - Authenticated as Patient: Shows ONLY Patient Desk (480px)
+       - Authenticated as Receptionist: Shows ONLY Receptionist Desk (880px)
        ====================================================================== -->
   <main id="unifiedWrapper" class="unified-wrapper" role="main">
     
-    <!-- Top Mode Switcher Bar -->
+    <!-- Top Header Bar -->
     <header class="portal-topbar">
       <div class="portal-brand-block">
         <span class="portal-clinic-title">Patna Outpatient Clinic</span>
         <span id="headerLiveTicker" class="portal-live-pill">
-          <span class="portal-pulse-dot"></span> Live Queue: Serving #021
+          <span class="portal-pulse-dot"></span> Queue System Online
         </span>
       </div>
 
-      <!-- Segmented Tab Navigation for Patient vs Receptionist -->
-      <nav class="portal-tabs-group" role="tablist" aria-label="Clinic Queue Mode Switcher">
-        <button 
-          type="button" 
-          role="tab" 
-          id="tabPatient" 
-          class="portal-tab-btn active" 
-          aria-selected="true" 
-          aria-controls="patientViewSection"
-        >
-          <span aria-hidden="true">👤</span> Patient Portal
+      <!-- Guest Indicator (Shown when signed out) -->
+      <div id="topbarGuestLabel" style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">
+        🔒 Sign in required
+      </div>
+
+      <!-- Authenticated Session Bar (Shown when signed in; NO cross-role tabs) -->
+      <div id="topbarSessionBar" class="session-user-bar" style="display: none;">
+        <span id="topbarRoleBadge" class="session-role-badge patient-role">
+          👤 Patient Desk
+        </span>
+        <button type="button" id="headerSignOutBtn" class="btn-topbar-logout">
+          Log Out
         </button>
-        <button 
-          type="button" 
-          role="tab" 
-          id="tabReception" 
-          class="portal-tab-btn" 
-          aria-selected="false" 
-          aria-controls="receptionViewSection"
-        >
-          <span aria-hidden="true">👩‍💼</span> Reception Desk 
-          <span class="portal-badge-staff">Staff</span>
-        </button>
-      </nav>
+      </div>
     </header>
 
     <!-- ======================================================================
-         SECTION 1: PUBLIC PATIENT PORTAL
+         SECTION 0: ROLE-BASED LOGIN GATEWAY (Shown when NOT logged in)
          ====================================================================== -->
-    <section id="patientViewSection" class="portal-view active-view" aria-label="Patient Queue Portal">
+    <section id="authGatewaySection" class="portal-view active-view" aria-label="Role-Based Portal Sign In">
+      <div class="clinic-header">
+        <span class="clinic-tag">Outpatient Clinic</span>
+        <span class="system-tag">• Access Control</span>
+      </div>
+
+      <div class="card-content">
+        <div class="section-badge">00 / Portal Sign In</div>
+        <h1 class="page-title">Clinic Queue<br>Portal</h1>
+        <p class="page-subtitle">Please select your role and sign in with your credentials.</p>
+
+        <!-- Login Form Selector (Patient Login vs Receptionist Login) -->
+        <div class="login-role-tabs" role="tablist" aria-label="Select Login Role">
+          <button
+            type="button"
+            role="tab"
+            id="loginRoleTabPatient"
+            class="login-role-tab active-patient"
+            aria-selected="true"
+            aria-controls="patientLoginPanel"
+          >
+            <span aria-hidden="true">👤</span> Patient Login
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="loginRoleTabReception"
+            class="login-role-tab"
+            aria-selected="false"
+            aria-controls="receptionLoginPanel"
+          >
+            <span aria-hidden="true">👩‍💼</span> Receptionist <span class="portal-badge-staff">Staff</span>
+          </button>
+        </div>
+
+        <!-- PANEL A: PATIENT LOGIN FORM -->
+        <div id="patientLoginPanel" class="login-panel active-login-panel" role="tabpanel" aria-labelledby="loginRoleTabPatient">
+          <div class="role-pill-banner patient">
+            🎫 Registered Patient Access
+          </div>
+
+          <div id="patientAuthErrorAlert" class="alert-box alert-error" role="alert" aria-live="polite"></div>
+
+          <form id="patientLoginForm" novalidate>
+            <div class="form-group">
+              <label for="patientLoginEmail" class="form-label">Patient Email or Token ID</label>
+              <input
+                type="text"
+                id="patientLoginEmail"
+                class="form-input"
+                placeholder="patient@clinic.com"
+                required
+                autocomplete="username"
+              >
+              <span class="form-helper">Use your patient account or slip ID (e.g. <code>token025</code>).</span>
+            </div>
+
+            <div class="form-group">
+              <label for="patientLoginPassword" class="form-label">Patient Passcode</label>
+              <input
+                type="password"
+                id="patientLoginPassword"
+                class="form-input"
+                placeholder="••••••••"
+                required
+                autocomplete="current-password"
+              >
+            </div>
+
+            <button type="submit" id="patientLoginSubmitBtn" class="btn-primary btn-patient-login">
+              <span>Sign In to Patient Desk</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div class="auth-demo-hint patient-hint">
+            <strong>🎫 Patient Demo Credentials:</strong><br>
+            Email: <code style="font-weight: 700;">patient@clinic.com</code> (or <code style="font-weight: 700;">token025</code>)<br>
+            Passcode: <code style="font-weight: 700;">patient123</code><br>
+            <button type="button" id="autofillPatientBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
+              ⚡ Auto-fill demo patient credentials
+            </button>
+          </div>
+
+          <p class="login-policy-note">
+            Patients can only access their queue status desk. Staff queue controls are locked for patient accounts.
+          </p>
+        </div>
+
+        <!-- PANEL B: RECEPTIONIST STAFF LOGIN FORM -->
+        <div id="receptionLoginPanel" class="login-panel" role="tabpanel" aria-labelledby="loginRoleTabReception">
+          <div class="role-pill-banner staff">
+            🔒 Authorized Staff Login
+          </div>
+
+          <div id="authErrorAlert" class="alert-box alert-error" role="alert" aria-live="polite"></div>
+
+          <form id="staffLoginForm" novalidate>
+            <div class="form-group">
+              <label for="staffEmail" class="form-label">Receptionist Staff Email</label>
+              <input
+                type="email"
+                id="staffEmail"
+                class="form-input"
+                placeholder="reception@clinic.com"
+                required
+                autocomplete="username"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="staffPassword" class="form-label">Staff Password</label>
+              <input
+                type="password"
+                id="staffPassword"
+                class="form-input"
+                placeholder="••••••••"
+                required
+                autocomplete="current-password"
+              >
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn-primary btn-wireframe-shaded">
+              <span>Sign In to Receptionist Desk</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div class="auth-demo-hint">
+            <strong>🔒 Staff Demo Credentials:</strong><br>
+            Email: <code style="font-weight: 700; color: #0f172a;">reception@clinic.com</code> | Password: <code style="font-weight: 700; color: #0f172a;">clinic123</code><br>
+            <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
+              ⚡ Auto-fill staff credentials
+            </button>
+          </div>
+
+          <p class="login-policy-note">
+            Only clinic reception staff can sign in here to call patients and update the live queue.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 1: PATIENT DESK (Accessible ONLY by Role = "patient")
+         ====================================================================== -->
+    <section id="patientViewSection" class="portal-view" aria-label="Patient Queue Desk">
       
       <!-- Top Clinic Header Sub-bar -->
       <div class="clinic-header">
         <span class="clinic-tag">Outpatient Clinic</span>
-        <span class="system-tag">• Queue tracker</span>
+        <span id="patientDeskAccountTag" class="system-tag">• Patient Desk</span>
       </div>
 
       <!-- SUBVIEW 1A: Patient Token Lookup (Wireframe Sketch 1) -->
@@ -119,14 +258,6 @@
           <span class="active-token-pill">#023</span>
           <span class="active-token-pill">#024</span>
           <span class="active-token-pill">#025</span>
-        </div>
-
-        <!-- In-Card Staff Switcher Callout -->
-        <div class="role-switch-callout">
-          <span class="role-switch-label">Are you clinic reception staff?</span>
-          <button type="button" id="cardSwitchToReceptionBtn" class="btn-role-switch">
-            👩‍💼 Sign In to Receptionist Dashboard →
-          </button>
         </div>
 
         <!-- Bottom Reassurance Note -->
@@ -231,14 +362,6 @@
           <strong>*Disclaimer:</strong> Waiting times are approximate estimates only (calculated at ~5–7 mins per consultation) and may vary depending on patient care needs and doctor availability.
         </div>
 
-        <!-- In-Card Staff Switcher Callout -->
-        <div class="role-switch-callout">
-          <span class="role-switch-label">Clinic Staff Access:</span>
-          <button type="button" id="statusSwitchToReceptionBtn" class="btn-role-switch">
-            👩‍💼 Switch to Receptionist Dashboard →
-          </button>
-        </div>
-
         <!-- Reassurance Footer -->
         <footer class="card-footer">
           <p class="footer-quote-sub">
@@ -279,7 +402,7 @@
     </section>
 
     <!-- ======================================================================
-         SECTION 2: RECEPTIONIST DESK (STAFF CONTROL)
+         SECTION 2: RECEPTIONIST DESK (Accessible ONLY by Role = "receptionist")
          ====================================================================== -->
     <section id="receptionViewSection" class="portal-view" aria-label="Receptionist Staff Control">
       
@@ -293,163 +416,131 @@
         <span class="window-title-text">Patna Outpatient Clinic — Reception Queue Control</span>
       </div>
 
-      <!-- SUBVIEW 2A: Staff Authentication Guard -->
-      <div id="receptionAuthBox" class="reception-auth-box">
-        <div class="auth-card" style="margin: 0; box-shadow: none; border: 1px solid var(--border-color);">
-          <h2 id="authTitle" class="auth-title">Staff Sign In</h2>
-          <p class="auth-sub">Sign in with clinic credentials to access the receptionist queue dashboard.</p>
-
-          <!-- Auth Error Alert -->
-          <div id="authErrorAlert" class="alert-box alert-error"></div>
-
-          <form id="staffLoginForm" novalidate>
-            <div class="form-group">
-              <label for="staffEmail" class="form-label">Receptionist Email</label>
-              <input 
-                type="email" 
-                id="staffEmail" 
-                class="form-input" 
-                placeholder="reception@clinic.com"
-                required
-                autocomplete="username"
-              >
-            </div>
-
-            <div class="form-group">
-              <label for="staffPassword" class="form-label">Password</label>
-              <input 
-                type="password" 
-                id="staffPassword" 
-                class="form-input" 
-                placeholder="••••••••"
-                required
-                autocomplete="current-password"
-              >
-            </div>
-
-            <button type="submit" id="loginSubmitBtn" class="btn-primary" style="margin-top: 10px;">
-              Sign In to Dashboard
-            </button>
-          </form>
-
-          <div class="auth-demo-hint">
-            <strong>🔒 Staff Demo Credentials:</strong><br>
-            Email: <code style="font-weight: 700; color: #0f172a;">reception@clinic.com</code> | Password: <code style="font-weight: 700; color: #0f172a;">clinic123</code><br>
-            <button type="button" id="autofillDemoBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
-              ⚡ Auto-fill demo credentials
-            </button>
-          </div>
+      <!-- Reception Header -->
+      <header class="reception-header">
+        <div>
+          <span class="clinic-tag" style="font-size: 0.95rem;">Outpatient Clinic</span>
         </div>
-      </div>
+        <div class="auth-user-bar">
+          <span class="badge-reception-desk">• Reception desk</span>
+          <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;">reception@clinic.com</span>
+          <button type="button" id="signOutBtn" class="btn-signout">Log Out</button>
+        </div>
+      </header>
 
-      <!-- SUBVIEW 2B: Receptionist Live Dashboard (Wireframe Sketch 3) -->
-      <div id="receptionDashboardBox" style="display: none;">
+      <!-- Main Dashboard Body -->
+      <div class="reception-body">
         
-        <!-- Reception Header -->
-        <header class="reception-header">
-          <div>
-            <span class="clinic-tag" style="font-size: 0.95rem;">Outpatient Clinic</span>
-          </div>
-          <div class="auth-user-bar">
-            <span class="badge-reception-desk">• Reception desk</span>
-            <span id="staffUserEmail" style="font-size: 0.78rem; color: #64748b; font-weight: 600;">reception@clinic.com</span>
-            <button type="button" id="signOutBtn" class="btn-signout">Log Out</button>
-          </div>
-        </header>
-
-        <!-- Main Dashboard Body -->
-        <div class="reception-body">
-          
-          <div class="reception-title-group">
-            <h1 class="reception-title">Receptionist Dashboard</h1>
-            <p class="reception-subtitle">Manage today's patient queue.</p>
-          </div>
-
-          <!-- Status Notification Alert -->
-          <div id="receptionAlert" class="alert-box" style="margin-bottom: 20px;"></div>
-
-          <!-- 1. Three Top Metric Cards (Sketch 3) -->
-          <div class="reception-metrics-grid">
-            <div class="reception-card highlight">
-              <span class="rc-label">Current Token</span>
-              <div id="rcCurrentToken" class="rc-value">021</div>
-              <span class="rc-sub">Now being called</span>
-            </div>
-
-            <div class="reception-card">
-              <span class="rc-label">Next Token</span>
-              <div id="rcNextToken" class="rc-value">022</div>
-              <span class="rc-sub">Next in line</span>
-            </div>
-
-            <div class="reception-card">
-              <span class="rc-label">Total Waiting Patients</span>
-              <div id="rcTotalWaiting" class="rc-value">04</div>
-              <span class="rc-sub">In the waiting area</span>
-            </div>
-          </div>
-
-          <!-- 2. Patient Queue Table Section (Sketch 3) -->
-          <section class="queue-table-section">
-            <div class="table-header-bar">
-              <h2 class="table-title">Patient queue</h2>
-              <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
-            </div>
-
-            <table class="patient-table" aria-label="Waiting patients queue table">
-              <thead>
-                <tr>
-                  <th scope="col" style="width: 25%;">Token Number</th>
-                  <th scope="col" style="width: 40%;">Status</th>
-                  <th scope="col" class="col-action" style="width: 35%;">Action</th>
-                </tr>
-              </thead>
-              <tbody id="queueTableBody">
-                <!-- Dynamically populated rows for 022, 023, 024, 025 -->
-              </tbody>
-            </table>
-          </section>
-
-          <!-- 3. Bottom Action Bar (Sketch 3) -->
-          <footer class="reception-footer-bar">
-            <p class="footer-instruction-text">
-              Call the next patient to move the queue forward.
-            </p>
-            
-            <div class="footer-actions-group">
-              <button type="button" id="resetDemoBtn" class="btn-reset-demo" title="Reset sample queue to Token 021 calling and 022-025 waiting">
-                ↺ Reset Demo Queue
-              </button>
-
-              <button type="button" id="updateQueueBtn" class="btn-update-queue">
-                Update Queue
-              </button>
-            </div>
-          </footer>
-
+        <div class="reception-title-group">
+          <h1 class="reception-title">Receptionist Dashboard</h1>
+          <p class="reception-subtitle">Manage today's patient queue.</p>
         </div>
+
+        <!-- Status Notification Alert -->
+        <div id="receptionAlert" class="alert-box" style="margin-bottom: 20px;"></div>
+
+        <!-- 1. Three Top Metric Cards (Sketch 3) -->
+        <div class="reception-metrics-grid">
+          <div class="reception-card highlight">
+            <span class="rc-label">Current Token</span>
+            <div id="rcCurrentToken" class="rc-value">021</div>
+            <span class="rc-sub">Now being called</span>
+          </div>
+
+          <div class="reception-card">
+            <span class="rc-label">Next Token</span>
+            <div id="rcNextToken" class="rc-value">022</div>
+            <span class="rc-sub">Next in line</span>
+          </div>
+
+          <div class="reception-card">
+            <span class="rc-label">Total Waiting Patients</span>
+            <div id="rcTotalWaiting" class="rc-value">04</div>
+            <span class="rc-sub">In the waiting area</span>
+          </div>
+        </div>
+
+        <!-- 2. Patient Queue Table Section (Sketch 3) -->
+        <section class="queue-table-section">
+          <div class="table-header-bar">
+            <h2 class="table-title">Patient queue</h2>
+            <span id="rcWaitingBadge" class="waiting-badge">4 waiting</span>
+          </div>
+
+          <table class="patient-table" aria-label="Waiting patients queue table">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 25%;">Token Number</th>
+                <th scope="col" style="width: 40%;">Status</th>
+                <th scope="col" class="col-action" style="width: 35%;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody">
+              <!-- Dynamically populated rows for 022, 023, 024, 025 -->
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 3. Bottom Action Bar (Sketch 3) -->
+        <footer class="reception-footer-bar">
+          <p class="footer-instruction-text">
+            Call the next patient to move the queue forward.
+          </p>
+          
+          <div class="footer-actions-group">
+            <button type="button" id="resetDemoBtn" class="btn-reset-demo" title="Reset sample queue to Token 021 calling and 022-025 waiting">
+              ↺ Reset Demo Queue
+            </button>
+
+            <button type="button" id="updateQueueBtn" class="btn-update-queue">
+              Update Queue
+            </button>
+          </div>
+        </footer>
 
       </div>
 
     </section>
 
+    <!-- ======================================================================
+         SECTION 3: ACCESS DENIED SCREEN (Cross-Role Attempt Blocked)
+         ====================================================================== -->
+    <section id="accessDeniedSection" class="portal-view" aria-label="Access Restricted">
+      <div class="clinic-header">
+        <span class="clinic-tag">Outpatient Clinic</span>
+        <span class="system-tag">• Role Access Restriction</span>
+      </div>
+
+      <div class="access-denied-card">
+        <div class="access-denied-icon" aria-hidden="true">🚫</div>
+        <h2 id="accessDeniedTitle" class="access-denied-title">Access Denied</h2>
+        <p id="accessDeniedDesc" class="access-denied-desc">
+          Your current account role does not have permission to view this desk.
+        </p>
+
+        <div class="action-buttons-group">
+          <button type="button" id="returnToAuthorizedDeskBtn" class="btn-primary">
+            ← Return to My Authorized Desk
+          </button>
+          <button type="button" id="deniedSignOutBtn" class="btn-secondary">
+            Log Out &amp; Switch Account
+          </button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ======================================================================
-       Evaluator / Quick Navigation Bar
-       Provides direct links to standalone screens & project resources
+       Evaluator / Project Footer (Filtered strictly by current role)
        ====================================================================== -->
   <footer class="unified-footer-nav" role="contentinfo">
     <div class="unified-footer-header">
       <span><strong>Project:</strong> Clinic Queue Tracking System MVP</span>
       <span><strong>Student:</strong> Vivek Kumar (MSOT Roll: 2602028 | B.Tech CSE)</span>
     </div>
-    <div class="unified-footer-links">
-      <a href="index.html" title="Current unified application">🏠 Unified Home</a>
-      <a href="queue-status.html?token=025" title="Direct standalone Patient Status screen">📱 Standalone Patient Screen</a>
-      <a href="reception.html" title="Direct standalone Receptionist screen">🖥️ Standalone Reception Screen</a>
-      <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" title="View final project submission report">📄 Final Submission Report (HTML)</a>
-      <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" title="View GitHub repository">🐙 GitHub Repository</a>
+    <div id="footerLinksContainer" class="unified-footer-links">
+      <!-- Dynamically filtered based on authenticated role -->
     </div>
   </footer>
 

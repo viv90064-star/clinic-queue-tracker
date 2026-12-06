@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Queue Status - Clinic Queue Tracker</title>
+  <title>Your Queue Status - Patient Desk</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/patient.css">
+  <link rel="stylesheet" href="css/reception.css">
   <link rel="stylesheet" href="css/unified.css">
 </head>
 <body class="unified-page">
@@ -13,40 +14,111 @@
   <!-- Mobile Screen Frame (Matches Wireframe Sketch 2) -->
   <main class="unified-wrapper" role="main">
     
-    <!-- Top Mode Switcher Bar -->
+    <!-- Top Patient-Only Header Bar (NO Receptionist Links) -->
     <header class="portal-topbar">
       <div class="portal-brand-block">
         <span class="portal-clinic-title">Patna Outpatient Clinic</span>
         <span class="portal-live-pill">
-          <span class="portal-pulse-dot"></span> Live Queue Tracker
+          <span class="portal-pulse-dot"></span> Patient Desk
         </span>
       </div>
 
-      <!-- Segmented Tab Navigation for Patient vs Receptionist -->
-      <nav class="portal-tabs-group" role="tablist" aria-label="Clinic Queue Mode Switcher">
-        <a href="index.html" class="portal-tab-btn active" style="text-decoration: none;">
-          <span aria-hidden="true">👤</span> Patient Portal
-        </a>
-        <a href="index.html?tab=reception" class="portal-tab-btn" style="text-decoration: none;">
-          <span aria-hidden="true">👩‍💼</span> Reception Desk 
-          <span class="portal-badge-staff">Staff</span>
-        </a>
-      </nav>
+      <div id="patientTopbarSession" class="session-user-bar" style="display: none;">
+        <span id="patientTopbarEmail" class="session-role-badge patient-role">
+          👤 Patient
+        </span>
+        <button type="button" id="patientSignOutBtn" class="btn-topbar-logout">
+          Log Out
+        </button>
+      </div>
     </header>
 
     <!-- Top Header Bar -->
     <div class="clinic-header">
       <span class="clinic-tag">Outpatient Clinic</span>
-      <span class="system-tag">• Queue tracker</span>
+      <span class="system-tag">• Patient Queue Tracker</span>
     </div>
 
     <!-- Content Section -->
     <section class="card-content">
+
+      <!-- ============================================================
+           GATE 0: Patient Login Required (When Unauthenticated)
+           ============================================================ -->
+      <div id="patientAuthGateView" style="display: none;">
+        <div class="section-badge">00 / Patient Sign In Required</div>
+        <h1 class="page-title">Patient Login</h1>
+        <p class="page-subtitle">Sign in as a patient to view your live queue position.</p>
+
+        <div class="role-pill-banner patient">
+          🎫 Registered Patient Access Only
+        </div>
+
+        <div id="qsPatientAuthError" class="alert-box alert-error" role="alert" aria-live="polite"></div>
+
+        <form id="qsPatientLoginForm" novalidate>
+          <div class="form-group">
+            <label for="qsPatientEmail" class="form-label">Patient Email or Token ID</label>
+            <input
+              type="text"
+              id="qsPatientEmail"
+              class="form-input"
+              placeholder="patient@clinic.com"
+              required
+              autocomplete="username"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="qsPatientPassword" class="form-label">Patient Passcode</label>
+            <input
+              type="password"
+              id="qsPatientPassword"
+              class="form-input"
+              placeholder="••••••••"
+              required
+              autocomplete="current-password"
+            >
+          </div>
+
+          <button type="submit" id="qsPatientLoginSubmitBtn" class="btn-primary btn-patient-login">
+            <span>Sign In &amp; View Status</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="auth-demo-hint patient-hint">
+          <strong>🎫 Patient Demo Credentials:</strong><br>
+          Email: <code style="font-weight: 700;">patient@clinic.com</code> | Passcode: <code style="font-weight: 700;">patient123</code><br>
+          <button type="button" id="qsAutofillPatientBtn" class="btn-autofill-demo" style="margin-top: 8px; display: inline-block;">
+            ⚡ Auto-fill demo patient credentials
+          </button>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <a href="index.html" class="btn-secondary">← Back to Main Portal</a>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           GATE 1: Access Denied (When Signed In as Receptionist)
+           ============================================================ -->
+      <div id="patientAccessDeniedView" class="access-denied-card" style="display: none; padding: 24px 8px;">
+        <div class="access-denied-icon" aria-hidden="true">🚫</div>
+        <h2 class="access-denied-title">Access Denied — Patient Desk Only</h2>
+        <p id="qsDeniedDesc" class="access-denied-desc">
+          You are currently signed in with a Receptionist Staff account. Only Patient accounts can view the Patient Queue Desk.
+        </p>
+        <div class="action-buttons-group">
+          <a href="reception.html" class="btn-primary">← Return to Receptionist Desk</a>
+          <button type="button" id="qsDeniedSignOutBtn" class="btn-secondary">Log Out &amp; Switch Account</button>
+        </div>
+      </div>
       
       <!-- ============================================================
            VIEW A: Valid Queue Status View (Sketch 2)
            ============================================================ -->
-      <div id="queueStatusView">
+      <div id="queueStatusView" style="display: none;">
         
         <!-- Step Tag -->
         <div class="section-badge">02 / Your place in line</div>
@@ -128,9 +200,9 @@
             <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
 
-          <!-- Secondary: Back to Home -->
+          <!-- Secondary: Back to Patient Token Lookup -->
           <a href="index.html" class="btn-secondary">
-            ← Back to Home
+            ← Look Up Another Token
           </a>
         </div>
 
@@ -205,6 +277,7 @@
   </main>
 
   <!-- Client Scripts -->
+  <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/queue-status.js"></script>
 </body>

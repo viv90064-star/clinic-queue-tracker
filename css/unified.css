@@ -1,11 +1,12 @@
 /* ==========================================================================
-   Clinic Queue Tracking System - Unified Portal Styling
+   Clinic Queue Tracking System - Unified Role-Based Portal Styling
    Author: Vivek Kumar (MSOT B.Tech CSE)
    
    Purpose:
-   Unifies the Public Patient Portal and Receptionist Dashboard into a single
-   cohesive, responsive web application. Provides smooth mode switching,
-   responsive card transitions, and clean accessible styling.
+   Provides layout and visual distinction for:
+   1. Dual Role Login Gateway (Separate Patient Login vs Receptionist Login)
+   2. Strict Role-Locked Views (Patients see ONLY Patient Desk; Receptionists see ONLY Receptionist Desk)
+   3. Access Denied screen for cross-role route attempts
    ========================================================================== */
 
 /* 1. Page Container Overrides */
@@ -20,7 +21,7 @@ body.unified-page {
   overflow-x: hidden;
 }
 
-/* 2. Unified Card Wrapper (Expands when Reception tab is active) */
+/* 2. Unified Card Wrapper (Expands to 880px ONLY when Receptionist is logged in) */
 .unified-wrapper {
   width: 100%;
   max-width: 480px;
@@ -31,7 +32,7 @@ body.unified-page {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 640px;
+  min-height: 620px;
   position: relative;
   transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   margin-bottom: 24px;
@@ -41,7 +42,7 @@ body.unified-page {
   max-width: 880px;
 }
 
-/* 3. Top Mode Navigation Bar */
+/* 3. Top Header Bar */
 .portal-topbar {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
@@ -51,13 +52,14 @@ body.unified-page {
   justify-content: space-between;
   border-bottom: 2px solid #334155;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .portal-brand-block {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .portal-clinic-title {
@@ -95,98 +97,173 @@ body.unified-page {
   100% { transform: scale(0.95); opacity: 0.8; }
 }
 
-.portal-tabs-group {
+/* Active Session Bar in Topbar */
+.session-user-bar {
   display: flex;
-  background-color: #0b1120;
-  padding: 5px;
-  border-radius: 10px;
-  gap: 6px;
-  border: 1.5px solid #3b82f6;
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.portal-tab-btn {
+.session-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.session-role-badge.patient-role {
+  background-color: #1e3a8a;
+  color: #dbeafe;
+  border: 1px solid #3b82f6;
+}
+
+.session-role-badge.staff-role {
+  background-color: #78350f;
+  color: #fef3c7;
+  border: 1px solid #f59e0b;
+}
+
+.btn-topbar-logout {
+  background-color: rgba(239, 68, 68, 0.16);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-topbar-logout:hover {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+/* 4. Login Gateway Role Switch Tabs */
+.login-role-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background-color: #f1f5f9;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  margin-bottom: 20px;
+}
+
+.login-role-tab {
   background: transparent;
-  border: none;
-  color: #cbd5e1;
-  padding: 8px 16px;
-  font-size: 0.85rem;
+  border: 1.5px solid transparent;
+  color: var(--text-muted);
+  padding: 10px 10px;
+  font-size: 0.84rem;
   font-weight: 700;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
-.portal-tab-btn:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+.login-role-tab:hover {
+  color: var(--text-main);
+  background-color: rgba(255, 255, 255, 0.7);
 }
 
-.portal-tab-btn.active {
-  background-color: #2563eb;
+.login-role-tab.active-patient {
+  background-color: #ffffff;
+  color: #1d4ed8;
+  border-color: #3b82f6;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+}
+
+.login-role-tab.active-staff {
+  background-color: #0f172a;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.6);
+  border-color: #0f172a;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
 }
 
 .portal-badge-staff {
   background-color: #f59e0b;
   color: #0f172a;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 1px 5px;
   border-radius: 4px;
   text-transform: uppercase;
 }
 
-/* Callout to switch to Reception Desk directly from Patient view */
-.role-switch-callout {
-  margin-top: 18px;
-  padding: 12px 14px;
-  background-color: #eff6ff;
-  border: 1.5px solid #bfdbfe;
-  border-radius: var(--radius-md);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
+/* Role Login Panels */
+.login-panel {
+  display: none;
+  animation: fadeInPortal 0.2s ease-out;
 }
 
-.role-switch-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #1e40af;
+.login-panel.active-login-panel {
+  display: block;
 }
 
-.btn-role-switch {
-  width: 100%;
-  padding: 10px 14px;
-  background-color: #ffffff;
-  color: #1d4ed8;
-  border: 1.5px solid #3b82f6;
-  border-radius: var(--radius-sm);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.role-pill-banner {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
 }
 
-.btn-role-switch:hover {
-  background-color: #dbeafe;
-  border-color: #1d4ed8;
+.role-pill-banner.patient {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
 }
 
-/* 4. Active Portal Views */
+.role-pill-banner.staff {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.btn-patient-login {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.btn-patient-login:hover {
+  background-color: #1d4ed8;
+}
+
+.auth-demo-hint.patient-hint {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e3a8a;
+}
+
+.login-policy-note {
+  margin-top: 14px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* 5. Active Portal Views */
 .portal-view {
   display: none;
   width: 100%;
+  flex: 1;
 }
 
 .portal-view.active-view {
@@ -199,7 +276,7 @@ body.unified-page {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* 5. In-Place Patient Sub-Views */
+/* 6. In-Place Patient Sub-Views */
 .patient-subview {
   display: none;
 }
@@ -240,14 +317,41 @@ body.unified-page {
   border: 1px solid #86efac;
 }
 
-/* 6. Reception Auth Section inside Unified Card */
-.reception-auth-box {
-  padding: 32px 24px;
-  max-width: 480px;
+/* Reception Table Next Pill */
+.status-pill.next {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+/* 7. Access Denied Screen */
+.access-denied-card {
+  padding: 36px 24px;
+  text-align: center;
+  max-width: 440px;
   margin: 0 auto;
 }
 
-/* 7. Evaluator / Assignment Navigation Footer */
+.access-denied-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+
+.access-denied-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #991b1b;
+  margin-bottom: 10px;
+}
+
+.access-denied-desc {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 22px;
+}
+
+/* 8. Evaluator / Assignment Navigation Footer */
 .unified-footer-nav {
   width: 100%;
   max-width: 880px;
@@ -276,7 +380,7 @@ body.unified-page {
 .unified-footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 }
 
 .unified-footer-links a {
@@ -292,30 +396,25 @@ body.unified-page {
   text-decoration: underline;
 }
 
-/* 8. Mobile Responsiveness */
+/* 9. Mobile Responsiveness */
 @media (max-width: 640px) {
   body.unified-page {
     padding: 12px 8px 32px 8px;
   }
-  
+
   .portal-topbar {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .portal-brand-block {
     justify-content: space-between;
   }
-  
-  .portal-tabs-group {
-    width: 100%;
+
+  .session-user-bar {
+    justify-content: space-between;
   }
-  
-  .portal-tab-btn {
-    flex: 1;
-    justify-content: center;
-  }
-  
+
   .unified-wrapper {
     border-radius: var(--radius-md);
   }
