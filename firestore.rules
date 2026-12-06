@@ -4,7 +4,7 @@ service cloud.firestore {
 
     // Helper function: Checks if the user is authenticated via Firebase Auth
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.receptionist == true;
     }
 
     // 1. Metadata Collection (contains current_token, next_token, total_waiting)

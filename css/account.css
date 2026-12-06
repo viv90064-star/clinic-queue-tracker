@@ -1,0 +1,20 @@
+* {box-sizing:border-box}
+body {margin:0;background:#eff5f7;color:#163746;font:1rem/1.55 system-ui,sans-serif}
+main {max-width:43rem;margin:2rem auto;padding:0 1rem}
+header,.heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+header {color:#164850;padding:.7rem 0}
+header label {margin:0}
+section {background:white;border:1px solid #cfdee2;border-radius:1rem;margin:1rem 0;padding:clamp(1.25rem,4vw,2rem)}
+h1,h2 {line-height:1.2;margin:0 0 1rem}
+h1 {font-size:2rem} h2 {font-size:1.35rem}
+label {display:block;font-weight:600;margin:.8rem 0}
+input,select,button {font:inherit;border-radius:.5rem;padding:.65rem .8rem}
+input,select {border:1px solid #859aa0;background:white;color:#163746}
+form input,form select {display:block;width:100%;margin-top:.25rem}
+button {cursor:pointer;border:1px solid #10565c;background:#10565c;color:white;font-weight:600;margin:.3rem .25rem .3rem 0}
+button.secondary {color:#10565c;background:#f5fbfa}
+button:disabled {opacity:.55;cursor:wait}
+a {color:#165661}
+#feedback:not(:empty),#result:not(:empty) {background:#e1f0ee;padding:1rem;border-radius:.5rem}
+footer {margin:1.2rem 0}
+[hidden] {display:none !important}

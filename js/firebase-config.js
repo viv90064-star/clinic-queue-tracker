@@ -56,7 +56,7 @@ async function initializeFirebase() {
       console.log("✅ Firebase initialized successfully with Cloud Firestore & Auth.");
       return { isLive: true, app, auth, db };
     } catch (err) {
-      console.warn("⚠️ Failed to load Firebase CDN, falling back to local simulation mode:", err);
+      throw new Error("Firebase is unavailable.", { cause: err });
     }
   } else {
     console.log("ℹ️ Running in Local Mode (sample data). Add your Firebase credentials in js/firebase-config.js to go live!");
@@ -83,9 +83,14 @@ function notifyAuthListeners(user) {
  * Uses Firebase Auth signInWithEmailAndPassword if configured, or simulated session if local.
  */
 async function loginReceptionist(email, password) {
-  if (isFirebaseConfigured() && auth) {
+  if (isFirebaseConfigured()) {
+    if (!auth) await initializeFirebase();
     const { signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
     const cred = await signInWithEmailAndPassword(auth, email, password);
+    if (!(await cred.user.getIdTokenResult()).claims.receptionist) {
+      await logoutReceptionist();
+      throw new Error("Staff access required.");
+    }
     notifyAuthListeners(cred.user);
     window.dispatchEvent(new CustomEvent("clinic_auth_updated", { detail: cred.user }));
     return cred;
@@ -114,7 +119,8 @@ async function loginReceptionist(email, password) {
  * Staff Authentication: Sign Out
  */
 async function logoutReceptionist() {
-  if (isFirebaseConfigured() && auth) {
+  if (isFirebaseConfigured()) {
+    if (!auth) await initializeFirebase();
     const { signOut } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
     await signOut(auth);
     notifyAuthListeners(null);
@@ -137,9 +143,13 @@ async function observeAuthState(callback) {
     authListeners.push(callback);
   }
 
-  if (isFirebaseConfigured() && auth) {
+  if (isFirebaseConfigured()) {
+    if (!auth) await initializeFirebase();
     const { onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
-    return onAuthStateChanged(auth, callback);
+    return onAuthStateChanged(auth, async user => {
+      const token = user && await user.getIdTokenResult();
+      if (user === auth.currentUser) callback(token?.claims.receptionist ? user : null);
+    });
   } else {
     // Local check
     const checkLocal = () => {
