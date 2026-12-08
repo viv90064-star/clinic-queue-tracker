@@ -40,7 +40,7 @@
 }
 
 .dot-red { background-color: #f87171; }
-.dot-yellow { background-color: #fbbf24; }
+.dot-yellow { background-color: #E8BD82; }
 .dot-green { background-color: #4ade80; }
 
 .window-title-text {
@@ -489,7 +489,7 @@
   padding: 11px 22px;
   border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(73, 57, 82, 0.22);
+  box-shadow: 0 4px 12px rgba(32, 91, 99, 0.22);
   transition: background 0.18s ease, transform 0.1s ease;
 }
 

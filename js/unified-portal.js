@@ -283,7 +283,7 @@ function updateLiveHeaderTicker() {
   }
 
   if (authPreviewServingBadge) {
-    authPreviewServingBadge.innerHTML = `<span class="portal-pulse-dot" style="background-color: #161e0a;" aria-hidden="true"></span><span>${escapeHtml(t("header_serving_now", { token: current }))}</span>`;
+    authPreviewServingBadge.innerHTML = `<span class="portal-pulse-dot" style="background-color: #19343B;" aria-hidden="true"></span><span>${escapeHtml(t("header_serving_now", { token: current }))}</span>`;
   }
   if (authPreviewWaitBadge) {
     authPreviewWaitBadge.textContent = t("waiting_count_badge", { count: waiting });

@@ -7,7 +7,7 @@
 .btn-wireframe-shaded {
   background: var(--wireframe-stripe);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(73, 57, 82, 0.22);
+  box-shadow: 0 4px 12px rgba(32, 91, 99, 0.22);
 }
 
 .btn-wireframe-shaded:hover:not(:disabled) {
@@ -375,12 +375,12 @@
   margin-bottom: 4px;
   padding: 16px 20px;
   background-color: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(41, 45, 50, 0.08);
+  border: 1px solid rgba(25, 52, 59, 0.08);
   border-radius: var(--radius-md);
 }
 
 :root[data-theme="dark"] .queue-progress-wrapper {
-  background-color: rgba(20, 17, 25, 0.45);
+  background-color: rgba(16, 39, 43, 0.45);
   border-color: var(--border-subtle);
 }
 
@@ -428,7 +428,7 @@
   height: 10px;
   border-radius: 9999px;
   background-color: var(--progress-track-bg);
-  border: 1px solid rgba(41, 45, 50, 0.08);
+  border: 1px solid rgba(25, 52, 59, 0.08);
   transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -557,14 +557,14 @@
 
 .directions-card-box {
   background-color: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(41, 45, 50, 0.08);
+  border: 1px solid rgba(25, 52, 59, 0.08);
   border-radius: 14px;
   padding: 14px 16px;
   color: var(--text-main);
 }
 
 :root[data-theme="dark"] .directions-card-box {
-  background-color: rgba(27, 23, 34, 0.78);
+  background-color: rgba(25, 52, 59, 0.78);
   border-color: var(--border-subtle);
   color: var(--text-main);
 }
@@ -590,7 +590,7 @@
   justify-content: space-between;
   gap: 12px;
   background-color: rgba(255, 255, 255, 0.84);
-  border: 1px solid rgba(41, 45, 50, 0.08);
+  border: 1px solid rgba(25, 52, 59, 0.08);
   border-radius: 14px;
   padding: 12px 15px;
   color: var(--text-main);
@@ -598,7 +598,7 @@
 }
 
 :root[data-theme="dark"] .alert-switch-row {
-  background-color: rgba(27, 23, 34, 0.84);
+  background-color: rgba(25, 52, 59, 0.84);
   border-color: var(--border-subtle);
 }
 
