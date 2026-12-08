@@ -2,7 +2,7 @@
 body.public-entry .app-shell, body.public-entry.sidebar-collapsed .app-shell { grid-template-columns: minmax(0,1fr); }
 body.public-entry #appSidebar, body.public-entry #sidebarToggleBtn, body.public-entry #sidebarBackdrop { display:none !important; }
 body.public-entry .unified-wrapper { max-width:1240px; }
-body.public-home .topbar-guest-badge, body.public-home #headerServingChip, body.public-home #headerLiveTicker { display:none; }
+body.public-home .topbar-guest-badge, body.public-home #headerServingChip, body.public-home #headerLiveTicker { display:none !important; }
 .care-top-links { display:none; align-items:center; gap:22px; margin-left:clamp(12px,3vw,50px); }
 body.public-home .care-top-links { display:flex; }
 .care-top-links a, .care-back-home { color:var(--text-main); font-size:.86rem; font-weight:650; text-decoration:none; }
