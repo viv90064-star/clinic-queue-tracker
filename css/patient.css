@@ -7,7 +7,7 @@
 .btn-wireframe-shaded {
   background: var(--wireframe-stripe);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(32, 91, 99, 0.22);
+  box-shadow: 0 4px 12px rgba(25, 52, 59, 0.22);
 }
 
 .btn-wireframe-shaded:hover:not(:disabled) {
@@ -380,7 +380,7 @@
 }
 
 :root[data-theme="dark"] .queue-progress-wrapper {
-  background-color: rgba(16, 39, 43, 0.45);
+  background-color: rgba(18, 40, 46, 0.45);
   border-color: var(--border-subtle);
 }
 

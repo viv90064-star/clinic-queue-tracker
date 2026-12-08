@@ -489,7 +489,7 @@
   padding: 11px 22px;
   border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(32, 91, 99, 0.22);
+  box-shadow: 0 4px 12px rgba(25, 52, 59, 0.22);
   transition: background 0.18s ease, transform 0.1s ease;
 }
 
