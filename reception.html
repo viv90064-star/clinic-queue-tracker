@@ -7,16 +7,16 @@
   <meta name="theme-color" content="#F7F3EB">
   <title>ClinicQueue — Clinic Operations Dashboard</title>
   <script>
-    (function(){try{var s=localStorage.getItem("clinic_preferred_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#12282E":"#F7F3EB");if(localStorage.getItem("clinic_large_text_mode")==="true")document.documentElement.setAttribute("data-large-text","true");}catch(e){}})();
+    (function(){try{var s=localStorage.getItem("clinic_preferred_theme_ivory_v2");var t=(s==="dark"||s==="light")?s:"light";document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#12282E":"#F7F3EB");if(localStorage.getItem("clinic_large_text_mode")==="true")document.documentElement.setAttribute("data-large-text","true");}catch(e){}})();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0..1,0&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/patient.css">
-  <link rel="stylesheet" href="css/reception.css">
-  <link rel="stylesheet" href="css/unified.css">
+  <link rel="stylesheet" href="css/styles.css?v=ivory-slate-2">
+  <link rel="stylesheet" href="css/patient.css?v=ivory-slate-2">
+  <link rel="stylesheet" href="css/reception.css?v=ivory-slate-2">
+  <link rel="stylesheet" href="css/unified.css?v=ivory-slate-2">
 </head>
 <body class="unified-page" data-i18n-title="doc_title_reception">
   <a href="#mainContent" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
@@ -458,7 +458,7 @@
 
   <!-- Client Scripts -->
   <script src="js/i18n.js"></script>
-  <script src="js/theme.js"></script>
+  <script src="js/theme.js?v=ivory-slate-2"></script>
   <script src="js/enhancements.js"></script>
   <script src="js/ui-components.js"></script>
   <script src="js/firebase-config.js"></script>

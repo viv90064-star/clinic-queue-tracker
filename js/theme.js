@@ -3,13 +3,13 @@
  * Author: Vivek Kumar (MSOT B.Tech CSE)
  * 
  * Purpose:
- * Manages user and OS-preferred color themes ("light" | "dark"),
+ * Manages user-selected color themes ("light" | "dark"),
  * persists choices cleanly in localStorage, updates Android/Windows
  * browser theme-color metadata, enables smooth transitions post-load
  * (zero FOUC / flicker), and syncs across tabs.
  */
 
-const THEME_STORAGE_KEY = "clinic_preferred_theme";
+const THEME_STORAGE_KEY = "clinic_preferred_theme_ivory_v2";
 const LARGE_TEXT_STORAGE_KEY = "clinic_large_text_mode";
 const LIGHT_META_COLOR = "#F7F3EB";
 const DARK_META_COLOR = "#12282E";
@@ -22,7 +22,7 @@ function tTheme(key, fallback) {
 }
 
 /**
- * Resolves the initial theme cleanly: saved manual override > OS preference > light.
+ * Resolves the initial theme cleanly: saved manual override > light.
  * @returns {"light"|"dark"}
  */
 function resolvePreferredTheme() {
@@ -33,11 +33,6 @@ function resolvePreferredTheme() {
     }
   } catch (e) {}
 
-  if (typeof window !== "undefined" && window.matchMedia) {
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
-    }
-  }
   return "light";
 }
 
@@ -144,23 +139,6 @@ function initThemeControls() {
         btn.addEventListener("click", toggleTheme);
       }
     });
-  }
-
-  // Listen for OS color-scheme changes if user has NOT saved an explicit manual preference
-  if (typeof window !== "undefined" && window.matchMedia) {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemThemeChange = (e) => {
-      let hasManual = false;
-      try {
-        hasManual = Boolean(localStorage.getItem(THEME_STORAGE_KEY));
-      } catch (err) {}
-      if (!hasManual) {
-        applyTheme(e.matches ? "dark" : "light", false, false);
-      }
-    };
-    if (mq.addEventListener) {
-      mq.addEventListener("change", onSystemThemeChange);
-    }
   }
 
   // Re-translate button label whenever regional language changes

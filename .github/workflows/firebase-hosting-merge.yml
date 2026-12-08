@@ -17,3 +17,21 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CLINIC_QUEUE_TRACKER_A3B1B }}
           channelId: live
           projectId: clinic-queue-tracker-a3b1b
+      - name: Verify live Hosting serves deployed frontend assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          site=https://clinic-queue-tracker-a3b1b.web.app
+          for file in index.html css/styles.css css/unified.css css/patient.css css/reception.css js/theme.js; do
+            path="$file"
+            if [ "$file" = index.html ]; then path=""; fi
+            temp=$(mktemp)
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 30 --header 'Cache-Control: no-cache' "$site/$path?release=$GITHUB_SHA" --output "$temp"
+            if ! cmp -s "$file" "$temp"; then
+              echo "::error::Live Hosting content differs from committed $file"
+              rm -f "$temp"
+              exit 1
+            fi
+            rm -f "$temp"
+            echo "Verified $file"
+          done
