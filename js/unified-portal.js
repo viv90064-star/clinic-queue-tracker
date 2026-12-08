@@ -48,6 +48,8 @@ const footerLinksContainer = document.getElementById("footerLinksContainer");
 
 // Sections
 const authGatewaySection = document.getElementById("authGatewaySection");
+const publicHomeSection = document.getElementById("publicHomeSection");
+let pendingLandingIntent = null;
 const patientViewSection = document.getElementById("patientViewSection");
 const receptionViewSection = document.getElementById("receptionViewSection");
 const accessDeniedSection = document.getElementById("accessDeniedSection");
@@ -267,6 +269,7 @@ function switchLoginFormTab(roleTab) {
 // 5. Role-Based View Visibility & Access Control
 // ==========================================================================
 function hideAllSections() {
+  if (publicHomeSection) publicHomeSection.classList.remove("active-view");
   authGatewaySection.classList.remove("active-view");
   patientViewSection.classList.remove("active-view");
   receptionViewSection.classList.remove("active-view");
@@ -289,6 +292,10 @@ function updateLiveHeaderTicker() {
     authPreviewWaitBadge.textContent = t("waiting_count_badge", { count: waiting });
   }
 
+  const landingQueueValue = document.getElementById("landingQueueValue");
+  const landingWaitingValue = document.getElementById("landingWaitingValue");
+  if (landingQueueValue) landingQueueValue.textContent = t("header_serving_now", { token: current });
+  if (landingWaitingValue) landingWaitingValue.textContent = t("waiting_count_badge", { count: waiting });
   if (!headerLiveTicker) return;
 
   if (!currentUser) {
@@ -448,6 +455,31 @@ function clearRouteQueryParams() {
   }
 }
 
+function readLandingIntent() {
+  const params = new URLSearchParams(window.location.search);
+  const intent = params.get("intent");
+  if (intent !== "book" && intent !== "track") return null;
+  const dept = params.get("dept");
+  const departments = ["dept_general", "dept_dental", "dept_pediatrics", "dept_followup"];
+  return { intent, dept: departments.includes(dept) ? dept : null };
+}
+
+function showGuestEntry() {
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get("tab");
+  const hash = window.location.hash;
+  const showLogin = Boolean(tab || params.get("token") || params.get("intent") || hash === "#patient" || hash === "#reception");
+  document.body.classList.add("public-entry");
+  document.body.classList.toggle("public-home", !showLogin);
+  document.body.classList.remove("sidebar-open");
+  hideAllSections();
+  if (!showLogin && publicHomeSection) publicHomeSection.classList.add("active-view");
+  else {
+    authGatewaySection.classList.add("active-view");
+    switchLoginFormTab(tab === "reception" || hash === "#reception" ? "reception" : "patient");
+  }
+}
+
 function handleAuthChange(user) {
   currentUser = user;
   currentDeniedTargetRole = null;
@@ -459,17 +491,10 @@ function handleAuthChange(user) {
   const hash = window.location.hash;
 
   if (!user) {
-    // NOT LOGGED IN: Show Login Gateway ONLY
     unifiedWrapper.classList.remove("reception-expanded");
-    authGatewaySection.classList.add("active-view");
     topbarGuestLabel.style.display = "block";
     topbarSessionBar.style.display = "none";
-
-    if (requestedTab === "reception" || hash === "#reception") {
-      switchLoginFormTab("reception");
-    } else {
-      switchLoginFormTab("patient");
-    }
+    showGuestEntry();
 
     currentActiveToken = null;
     updateLiveHeaderTicker();
@@ -478,6 +503,7 @@ function handleAuthChange(user) {
     return;
   }
 
+  document.body.classList.remove("public-entry", "public-home");
   // LOGGED IN: Show topbar session badge & Log Out button
   topbarGuestLabel.style.display = "none";
   topbarSessionBar.style.display = "flex";
@@ -515,7 +541,18 @@ function handleAuthChange(user) {
     renderPatientHistoryView();
     renderPatientProfileView();
 
-    if (targetToken && window.QueueService.isValidTokenInQueue(targetToken)) {
+    const landingIntent = pendingLandingIntent || readLandingIntent();
+    pendingLandingIntent = null;
+    if (landingIntent && landingIntent.intent === "book") {
+      if (bookDepartment && landingIntent.dept) bookDepartment.value = landingIntent.dept;
+      activeSpecialistFilter = "all";
+      switchPatientDeskMode("book");
+      clearRouteQueryParams();
+    } else if (landingIntent && landingIntent.intent === "track") {
+      if (targetToken && window.QueueService.isValidTokenInQueue(targetToken)) showPatientStatusView(targetToken);
+      else showPatientLookupView();
+      clearRouteQueryParams();
+    } else if (targetToken && window.QueueService.isValidTokenInQueue(targetToken)) {
       showPatientStatusView(targetToken);
     } else if (activePatientDeskTab === "book" || activePatientDeskTab === "history" || activePatientDeskTab === "profile") {
       switchPatientDeskMode(activePatientDeskTab);
@@ -1599,6 +1636,7 @@ async function handlePatientLogin(event) {
     patientLoginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     patientLoginSubmitBtn.disabled = true;
 
+    pendingLandingIntent = readLandingIntent() || pendingLandingIntent;
     clearRouteQueryParams();
     await window.FirebaseBridge.loginPatient(identifier, password);
   } catch (err) {
@@ -1628,6 +1666,7 @@ async function handleStaffLogin(event) {
     loginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     loginSubmitBtn.disabled = true;
 
+    pendingLandingIntent = null;
     clearRouteQueryParams();
     const result = await window.FirebaseBridge.loginReceptionist(email, password);
     showReceptionAlert(t("alert_welcome_staff", { email: result.user.email }));
@@ -1642,6 +1681,7 @@ async function handleStaffLogin(event) {
 
 async function handleGlobalLogout() {
   try {
+    pendingLandingIntent = null;
     clearRouteQueryParams();
     patientLoginPasswordInput.value = "";
     staffPasswordInput.value = "";
@@ -1694,6 +1734,8 @@ document.addEventListener("DOMContentLoaded", () => {
     window.I18n.onLanguageChange(refreshDynamicViewsForLanguage);
   }
 
+  showGuestEntry();
+  updateLiveHeaderTicker();
   // 1. Login Form Selector Tabs & Sidebar Navigation
   loginRoleTabPatient.addEventListener("click", () => switchLoginFormTab("patient"));
   loginRoleTabReception.addEventListener("click", () => switchLoginFormTab("reception"));
@@ -2217,6 +2259,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Detect direct URL hash tampering
   window.addEventListener("hashchange", () => {
+    if (!currentUser && window.location.hash.startsWith("#care-") && document.body.classList.contains("public-home")) return;
     handleAuthChange(currentUser);
   });
 

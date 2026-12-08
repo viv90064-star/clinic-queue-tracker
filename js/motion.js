@@ -11,11 +11,11 @@
     ".metric-box", ".queue-timeline-card", ".room-directions-bento",
     ".dashboard-surface-card", ".reception-card", ".admin-stat-mini",
     ".history-stat-bento", ".doctor-suites-panel", ".queue-table-section",
-    ".booking-summary-lavender"
+    ".booking-summary-lavender", ".care-hero", ".care-benefits", ".care-specialty", ".care-doctor", ".care-how-grid", ".care-bottom-cta"
   ].join(",");
   const heroSelector = ".auth-hero-card, .queue-hero-editorial, .bento-hero-lookup";
   const metricSelector = [
-    "#headerServingText", "#tokenNumberDisplay", "#patientsAheadDisplay",
+    "#landingQueueValue", "#landingWaitingValue", "#headerServingText", "#tokenNumberDisplay", "#patientsAheadDisplay",
     "#waitTimeDisplay", "#rcCurrentToken", "#rcNextToken", "#rcTotalWaiting",
     "#rcTodayRegistered", "#rcCompletedCount", "#rcCancelledCount", "#rcAvgWait",
     "#histTotalCount", "#histCompletedCount", "#histNextVisitLabel"

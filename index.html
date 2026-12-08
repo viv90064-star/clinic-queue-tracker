@@ -19,9 +19,10 @@
   <link rel="stylesheet" href="css/patient.css?v=clinic-dark-4">
   <link rel="stylesheet" href="css/reception.css?v=clinic-dark-4">
   <link rel="stylesheet" href="css/unified.css?v=clinic-dark-4">
-  <link rel="stylesheet" href="css/motion.css?v=clinic-motion-2">
+  <link rel="stylesheet" href="css/motion.css?v=clinic-landing-1">
+  <link rel="stylesheet" href="css/landing.css?v=clinic-landing-1">
 </head>
-<body class="unified-page" data-i18n-title="doc_title_portal">
+<body class="unified-page public-entry public-home" data-i18n-title="doc_title_portal">
   <a href="#mainWorkspace" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
 
   <!-- Minimal Sticky Editorial Top Navigation Bar -->
@@ -57,6 +58,8 @@
       </span>
     </div>
 
+    <nav class="care-top-links" aria-label="Homepage navigation"><a href="#care-specialties">Specialties</a><a href="#care-doctors">Doctors</a><a href="#care-how">How it works</a></nav>
+    <a class="care-back-home" href="./"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Home</a>
     <div class="topbar-right-controls">
       <!-- Indian Regional Language Switcher -->
       <div class="lang-switcher-box" title="Change Language">
@@ -81,6 +84,7 @@
         <span class="theme-toggle-text" data-i18n="theme_toggle_to_dark">Dark Mode</span>
       </button>
 
+      <a class="care-header-login" href="?tab=patient"><span data-i18n="nav_guest_patient">Patient Login</span></a>
       <!-- Guest Indicator (Shown when signed out) -->
       <div id="topbarGuestLabel" class="topbar-guest-badge" data-i18n="signin_required">
         🔒 Sign in required
@@ -144,7 +148,73 @@
         <!-- ==================================================================
              SECTION 0: EDITORIAL SPLIT LOGIN GATEWAY (Shown when NOT logged in)
              ================================================================== -->
-        <section id="authGatewaySection" class="portal-view active-view" aria-label="Role-Based Portal Sign In">
+
+        <section id="publicHomeSection" class="portal-view active-view" aria-label="ClinicQueue homepage">
+          <div class="care-hero care-reveal">
+            <div class="care-hero-copy">
+              <span class="care-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">local_hospital</span> <span data-i18n="outpatient_clinic">Outpatient Clinic</span></span>
+              <h1>Better care starts<br>with <span>less waiting.</span></h1>
+              <p>Book an in-person appointment, choose your specialist and keep track of your clinic queue from wherever you are.</p>
+              <div class="care-actions">
+                <a class="care-primary" href="?tab=patient&amp;intent=book"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+                <a class="care-secondary" href="?tab=patient&amp;intent=track"><span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span><span data-i18n="patient_tab_track">Track Token</span></a>
+              </div>
+              <div class="care-hero-note"><span class="material-symbols-outlined" aria-hidden="true">info</span> In-person outpatient care · Sign in to manage your visit</div>
+            </div>
+            <div class="care-visual" aria-label="Clinic queue preview">
+              <svg class="care-orbits" viewBox="0 0 440 360" fill="none" aria-hidden="true">
+                <circle cx="236" cy="167" r="151" stroke="currentColor" stroke-opacity=".35"/>
+                <circle cx="236" cy="167" r="117" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="70 18"/>
+                <circle cx="236" cy="167" r="83" stroke="currentColor" stroke-opacity=".4"/>
+                <path d="M37 184h64l15-22 22 40 22-62 22 44h226" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-opacity=".6"/>
+                <g transform="translate(299 53)"><rect width="54" height="54" rx="15" fill="currentColor" fill-opacity=".13"/><path d="M27 12v30M12 27h30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></g>
+              </svg>
+              <div class="care-preview">
+                <div class="care-preview-top"><span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span><span data-i18n="auth_live_preview_label">Live Clinic Queue Preview</span></div>
+                <div class="care-preview-label" data-i18n="system_online">Queue System Online</div>
+                <div id="landingQueueValue" class="care-preview-number">—</div>
+                <div id="landingWaitingValue" class="care-wait-pill">—</div>
+                <div class="care-preview-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <small>Queue preview · Your personal status appears after sign-in.</small>
+              </div>
+              <div class="care-visual-badge"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Plan your visit</span></div>
+            </div>
+          </div>
+          <div class="care-benefits care-reveal" aria-label="ClinicQueue features">
+            <div><span class="material-symbols-outlined" aria-hidden="true">schedule</span><span><strong>Live queue tracking</strong><small>Check your position and estimated wait.</small></span></div>
+            <div><span class="material-symbols-outlined" aria-hidden="true">event_available</span><span><strong>Appointment booking</strong><small>Choose a department, date and slot.</small></span></div>
+            <div><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span><span><strong>Patient account</strong><small>Manage bookings and visit history.</small></span></div>
+          </div>
+          <section id="care-specialties" class="care-section care-reveal" aria-labelledby="careSpecialtiesTitle">
+            <div class="care-section-head"><div><span class="care-kicker">FIND THE RIGHT CARE</span><h2 id="careSpecialtiesTitle">Explore our specialties</h2><p>Select the department for your next clinic visit.</p></div><a class="care-text-link" href="?tab=patient&amp;intent=book">View booking options <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
+            <div class="care-specialty-grid">
+              <a class="care-specialty" href="?tab=patient&amp;intent=book&amp;dept=dept_general"><span class="care-specialty-art"><span class="material-symbols-outlined" aria-hidden="true">stethoscope</span></span><h3 data-i18n="dept_general">General Medicine (OPD)</h3><p>Routine visits and general health consultations.</p><span class="care-card-link"><span data-i18n="select_book_btn">Select &amp; Book</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>
+<a class="care-specialty" href="?tab=patient&amp;intent=book&amp;dept=dept_dental"><span class="care-specialty-art"><span class="material-symbols-outlined" aria-hidden="true">dentistry</span></span><h3 data-i18n="dept_dental">Dental Care</h3><p>Dental checkups and oral health care.</p><span class="care-card-link"><span data-i18n="select_book_btn">Select &amp; Book</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>
+<a class="care-specialty" href="?tab=patient&amp;intent=book&amp;dept=dept_pediatrics"><span class="care-specialty-art"><span class="material-symbols-outlined" aria-hidden="true">child_care</span></span><h3 data-i18n="dept_pediatrics">Pediatrics (Child Care)</h3><p>Outpatient appointments for children.</p><span class="care-card-link"><span data-i18n="select_book_btn">Select &amp; Book</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>
+<a class="care-specialty" href="?tab=patient&amp;intent=book&amp;dept=dept_followup"><span class="care-specialty-art"><span class="material-symbols-outlined" aria-hidden="true">event_repeat</span></span><h3 data-i18n="dept_followup">Follow-up Consultation</h3><p>Plan your next visit after a consultation.</p><span class="care-card-link"><span data-i18n="select_book_btn">Select &amp; Book</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>
+            </div>
+          </section>
+          <section id="care-doctors" class="care-section care-reveal" aria-labelledby="careDoctorsTitle">
+            <div class="care-section-head"><div><span class="care-kicker">CLINIC DIRECTORY</span><h2 id="careDoctorsTitle">Meet the doctors</h2><p>Demo clinic profiles from the existing appointment directory.</p></div></div>
+            <div class="care-doctor-grid">
+              <article class="care-doctor"><div class="care-doctor-top"><span class="care-avatar" aria-hidden="true">AS</span><div><span class="care-doctor-dept" data-i18n="dept_general">General Medicine (OPD)</span><h3>Dr. Arvind Sharma</h3><p>MBBS, MD (General Medicine)</p></div></div><div class="care-doctor-details"><span><span class="material-symbols-outlined" aria-hidden="true">meeting_room</span> Room 1</span><span><span class="material-symbols-outlined" aria-hidden="true">schedule</span> 09:00 AM – 06:00 PM</span></div><a class="care-primary care-doctor-cta" href="?tab=patient&amp;intent=book&amp;dept=dept_general"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></article>
+<article class="care-doctor"><div class="care-doctor-top"><span class="care-avatar" aria-hidden="true">PV</span><div><span class="care-doctor-dept" data-i18n="dept_dental">Dental Care</span><h3>Dr. Priya Verma</h3><p>BDS, MDS (Dental Care)</p></div></div><div class="care-doctor-details"><span><span class="material-symbols-outlined" aria-hidden="true">meeting_room</span> Room 2</span><span><span class="material-symbols-outlined" aria-hidden="true">schedule</span> 09:30 AM – 05:00 PM</span></div><a class="care-primary care-doctor-cta" href="?tab=patient&amp;intent=book&amp;dept=dept_dental"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></article>
+<article class="care-doctor"><div class="care-doctor-top"><span class="care-avatar" aria-hidden="true">RD</span><div><span class="care-doctor-dept" data-i18n="dept_pediatrics">Pediatrics (Child Care)</span><h3>Dr. Rohan Deshmukh</h3><p>MBBS, MD (Pediatrics)</p></div></div><div class="care-doctor-details"><span><span class="material-symbols-outlined" aria-hidden="true">meeting_room</span> Room 3</span><span><span class="material-symbols-outlined" aria-hidden="true">schedule</span> 10:00 AM – 06:00 PM</span></div><a class="care-primary care-doctor-cta" href="?tab=patient&amp;intent=book&amp;dept=dept_pediatrics"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></article>
+            </div>
+          </section>
+          <section id="care-how" class="care-section care-reveal" aria-labelledby="careHowTitle">
+            <div class="care-section-head"><div><span class="care-kicker">A SIMPLER CLINIC VISIT</span><h2 id="careHowTitle">How ClinicQueue works</h2></div></div>
+            <div class="care-how-grid">
+              <div><span class="care-step">01</span><h3>Choose your appointment</h3><p>Sign in, pick your department and select a suitable date and slot.</p></div>
+              <div><span class="care-step">02</span><h3>Get your token</h3><p>Use the token from your booking to open your queue status.</p></div>
+              <div><span class="care-step">03</span><h3>Track your turn</h3><p>Check your queue position and follow the clinic's instructions.</p></div>
+            </div>
+          </section>
+          <div class="care-bottom-cta care-reveal"><div><h2>Ready to plan your visit?</h2><p>Sign in to your patient account to get started.</p></div><a class="care-primary" href="?tab=patient"><span data-i18n="nav_guest_patient">Patient Login</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
+          <p class="care-disclaimer">Demo clinic platform · Waiting times are estimates. For emergencies, seek immediate medical assistance.</p>
+        </section>
+
+        <section id="authGatewaySection" class="portal-view" aria-label="Role-Based Portal Sign In">
           <div class="auth-portal-grid">
             <!-- Left Deep Plum Editorial Panel -->
             <div class="auth-hero-card">
@@ -1187,10 +1257,10 @@
   <script src="js/i18n.js"></script>
   <script src="js/theme.js?v=clinic-dark-4"></script>
   <script src="js/enhancements.js"></script>
-  <script src="js/motion.js?v=clinic-motion-2"></script>
+  <script src="js/motion.js?v=clinic-landing-1"></script>
   <script src="js/ui-components.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
-  <script src="js/unified-portal.js"></script>
+  <script src="js/unified-portal.js?v=clinic-landing-1"></script>
 </body>
 </html>

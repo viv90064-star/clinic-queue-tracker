@@ -12,7 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate motion JavaScript
-        run: node --check js/motion.js
+        run: |
+          node --check js/motion.js
+          node --check js/unified-portal.js
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -24,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           site=https://clinic-queue-tracker-a3b1b.web.app
-          for file in index.html queue-status.html reception.html css/styles.css css/unified.css css/patient.css css/reception.css css/motion.css js/theme.js js/motion.js; do
+          for file in index.html queue-status.html reception.html css/styles.css css/unified.css css/patient.css css/reception.css css/motion.css css/landing.css js/theme.js js/motion.js js/unified-portal.js; do
             path="$file"
             case "$file" in
               index.html) path="" ;;
