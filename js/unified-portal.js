@@ -369,19 +369,6 @@ function renderRoleFilteredSidebar(user) {
     <div style="margin-bottom: 18px;">
       ${workspaceHtml}
     </div>
-    <div>
-      <div class="sidebar-section-label sidebar-label-hide">${t("nav_section_links")}</div>
-      <div class="sidebar-nav-list">
-        <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank" class="sidebar-nav-item">
-          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">description</span>
-          <span class="sidebar-label-hide">${t("footer_report")}</span>
-        </a>
-        <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer" class="sidebar-nav-item">
-          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">code</span>
-          <span class="sidebar-label-hide">${t("footer_github")}</span>
-        </a>
-      </div>
-    </div>
   `;
 
   if (sidebarCtaContainer) {
@@ -422,25 +409,17 @@ function updateTopbarRoleLabels(user) {
 function renderRoleFilteredFooter(user) {
   if (!footerLinksContainer) return;
 
-  const baseLinks = `
-    <a href="Clinic_Queue_Final_MVP_Report.html" target="_blank">${t("footer_report")}</a>
-    <a href="https://github.com/viv90064-star/clinic-queue-tracker" target="_blank" rel="noopener noreferrer">${t("footer_github")}</a>
-  `;
-
   if (!user) {
     footerLinksContainer.innerHTML = `
       <span class="footer-signin-note">${t("footer_signin_prompt")}</span>
-      ${baseLinks}
     `;
   } else if (user.role === "patient") {
     footerLinksContainer.innerHTML = `
       <a href="queue-status.html?token=${encodeURIComponent(currentActiveToken || DEFAULT_DEMO_TOKEN)}">${t("footer_standalone_patient")}</a>
-      ${baseLinks}
     `;
   } else if (user.role === "receptionist") {
     footerLinksContainer.innerHTML = `
       <a href="reception.html">${t("footer_standalone_reception")}</a>
-      ${baseLinks}
     `;
   }
 }
