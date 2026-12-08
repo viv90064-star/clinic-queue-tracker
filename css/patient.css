@@ -380,7 +380,7 @@
 }
 
 :root[data-theme="dark"] .queue-progress-wrapper {
-  background-color: rgba(16, 41, 46, 0.45);
+  background-color: rgba(18, 18, 18, 0.45);
   border-color: var(--border-subtle);
 }
 
@@ -564,7 +564,7 @@
 }
 
 :root[data-theme="dark"] .directions-card-box {
-  background-color: rgba(25, 52, 59, 0.78);
+  background-color: rgba(38, 38, 38, 0.78);
   border-color: var(--border-subtle);
   color: var(--text-main);
 }
@@ -598,7 +598,7 @@
 }
 
 :root[data-theme="dark"] .alert-switch-row {
-  background-color: rgba(25, 52, 59, 0.84);
+  background-color: rgba(38, 38, 38, 0.84);
   border-color: var(--border-subtle);
 }
 

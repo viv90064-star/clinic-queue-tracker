@@ -945,7 +945,7 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 :root[data-theme="dark"] .bento-doctor-row {
-  background-color: rgba(25, 52, 59, 0.85);
+  background-color: rgba(38, 38, 38, 0.85);
   border-color: var(--border-subtle);
 }
 
@@ -977,7 +977,7 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 :root[data-theme="dark"] .active-tokens-badge-box {
-  background-color: rgba(16, 41, 46, 0.52);
+  background-color: rgba(18, 18, 18, 0.52);
   border-color: var(--border-subtle);
 }
 
@@ -1153,7 +1153,7 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 :root[data-theme="dark"] .summary-detail-item {
-  background-color: rgba(25, 52, 59, 0.84);
+  background-color: rgba(38, 38, 38, 0.84);
   border-color: var(--border-subtle);
 }
 
@@ -1849,3 +1849,8 @@ body.sidebar-open .sidebar-backdrop {
 
 /* Warm neutral surfaces with honey reserved for small selection and queue indicators. */
 .header-serving-pill .portal-pulse-dot { background-color: #19343B; }
+
+/* Keep dark mode neutral, including small non-status interface accents. */
+:root[data-theme="dark"] .header-serving-pill { background-color: var(--bg-elevated); color: var(--text-main); border-color: var(--border-color); }
+:root[data-theme="dark"] .header-serving-pill .portal-pulse-dot { background-color: #E8BD82; }
+:root[data-theme="dark"] .auth-preview-badge-sage { background-color: var(--bg-container-high); color: var(--text-main); }
