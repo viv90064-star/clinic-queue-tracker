@@ -89,7 +89,14 @@ function getActiveTokenId() {
   return null;
 }
 
-function renderProgressBar(activeStep, isCalling) {
+function renderProgressBar(activeStep, isCalling, status) {
+  const terminal = ["completed", "cancelled", "no_show"].includes(status);
+  const progressWrapper = progressStatusText.closest(".queue-progress-wrapper");
+  if (progressWrapper) {
+    progressWrapper.querySelectorAll(".progress-segments-container, .progress-labels-row").forEach(el => {
+      el.style.display = terminal ? "none" : "";
+    });
+  }
   progressSegments.forEach((seg, index) => {
     if (index < activeStep) {
       seg.classList.add("active");
@@ -99,7 +106,11 @@ function renderProgressBar(activeStep, isCalling) {
   });
 
   progressStatusText.removeAttribute("style");
-  if (isCalling) {
+  progressStatusText.removeAttribute("data-i18n");
+  if (terminal) {
+    progressStatusText.textContent = qsT(`status_${status}`);
+    progressStatusText.className = "progress-status-text";
+  } else if (isCalling) {
     progressStatusText.textContent = qsT("progress_now");
     progressStatusText.className = "progress-status-text state-now";
   } else if (activeStep >= 4) {
@@ -182,12 +193,32 @@ function renderQueueStatus() {
   waitTimeDisplay.textContent = info.waitMinutesOnly;
   waitUnitDisplay.textContent = info.waitUnit;
 
-  renderProgressBar(info.progressStep, info.isYourTurn);
+  renderProgressBar(info.progressStep, info.isYourTurn, info.status);
 
   const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
 
-  if (info.isYourTurn) {
+  const terminal = ["completed", "cancelled", "no_show"].includes(info.status);
+  const modalRoom = approachingRoomDisplay && approachingRoomDisplay.closest(".room-highlight-box");
+  const modalIcon = turnApproachingView.querySelector(".approaching-icon");
+  const modalBadge = turnApproachingView.querySelector(".section-badge");
+  if (modalBadge) {
+    modalBadge.removeAttribute("data-i18n");
+    modalBadge.textContent = qsT("turn_modal_heading");
+  }
+  if (modalRoom) modalRoom.style.display = terminal ? "none" : "";
+  if (qsRoomDirectionsBox) qsRoomDirectionsBox.style.display = terminal ? "none" : "";
+  if (modalIcon) modalIcon.textContent = terminal ? (info.status === "completed" ? "✓" : "ℹ") : (info.isYourTurn ? "🎉" : "🔔");
+  if (approachingViewTitle) approachingViewTitle.removeAttribute("data-i18n");
+  if (viewTurnSpan) viewTurnSpan.removeAttribute("data-i18n");
+  if (terminal) {
+    inlineTurnAlert.className = "inline-turn-alert";
+    turnAlertTitle.textContent = info.statusLabel;
+    turnAlertMsg.textContent = info.note || info.statusLabel;
+    if (approachingViewTitle) approachingViewTitle.textContent = info.statusLabel;
+    if (approachingViewDesc) approachingViewDesc.textContent = `#${info.tokenId} — ${info.note || info.statusLabel}`;
+    if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_view_turn");
+  } else if (info.isYourTurn) {
     inlineTurnAlert.className = "inline-turn-alert visible calling";
     turnAlertIcon.textContent = "🎉";
     turnAlertTitle.textContent = qsT("alert_now_title");
@@ -212,7 +243,7 @@ function renderQueueStatus() {
     if (viewTurnSpan) viewTurnSpan.textContent = qsT("btn_view_turn");
   }
 
-  if (approachingRoomDisplay) approachingRoomDisplay.textContent = qsT("consultation_room_label", { room: info.room });
+  if (approachingRoomDisplay) approachingRoomDisplay.textContent = terminal ? "" : qsT("consultation_room_label", { room: info.room });
 
   if (qsLiveQueueTimeline && window.QueueService) {
     const qState = window.QueueService.getQueueState();
