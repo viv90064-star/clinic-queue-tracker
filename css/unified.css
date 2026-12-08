@@ -204,7 +204,7 @@ body.unified-page {
 
 .theme-icon-sun {
   display: none;
-  color: #E8BD82;
+  color: var(--accent);
 }
 
 .theme-icon-moon {
@@ -462,8 +462,8 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 .sidebar-nav-item.active {
-  background-color: var(--accent-honey-soft);
-  color: #19343B;
+  background-color: var(--primary-fixed);
+  color: var(--on-primary-fixed);
   font-weight: 700;
 }
 
@@ -977,7 +977,7 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 :root[data-theme="dark"] .active-tokens-badge-box {
-  background-color: rgba(18, 40, 46, 0.52);
+  background-color: rgba(16, 41, 46, 0.52);
   border-color: var(--border-subtle);
 }
 
@@ -1804,7 +1804,7 @@ body.sidebar-open .sidebar-backdrop {
   flex: 1 1 170px;
   min-height: 46px;
   padding: 10px 16px;
-  background-color: #ba1a1a;
+  background-color: var(--danger);
   border: none;
   color: #ffffff;
   font-family: var(--font-family);
@@ -1816,7 +1816,7 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 .btn-danger-solid:hover:not(:disabled) {
-  background-color: #93000a;
+  background-color: #A93232;
 }
 
 .btn-danger-solid:disabled {
