@@ -39,7 +39,7 @@
     if (el.contains(document.activeElement) && document.activeElement !== document.body) return;
     const prior = activeAnimations.get(el);
     if (prior) prior.cancel();
-    const animation = el.animate(frames, { duration, delay, easing: ease, fill: "none" });
+    const animation = el.animate(frames, { duration, delay, easing: ease, fill: "backwards" });
     activeAnimations.set(el, animation);
     const release = () => {
       if (activeAnimations.get(el) === animation) activeAnimations.delete(el);
@@ -59,9 +59,81 @@
     const items = hero.querySelectorAll(".section-badge, .page-title, .page-subtitle, .auth-live-preview-pillcard, .auth-role-mini-card");
     items.forEach((el, index) => {
       animate(el, [
-        { opacity: .78, transform: "translateY(15px)" },
+        { opacity: .68, transform: "translateY(19px)" },
         { opacity: 1, transform: "translateY(0)" }
-      ], 620, Math.min(index, 5) * 48);
+      ], 580, Math.min(index, 5) * 45);
+    });
+  }
+
+
+  // Draw a decorative line and concentric arcs without changing layout or text.
+  function initEditorialDetails(heroes) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    heroes.forEach(hero => {
+      const orbit = document.createElement("div");
+      orbit.className = "clinic-motion-orbit";
+      orbit.setAttribute("aria-hidden", "true");
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 280 280");
+      svg.setAttribute("focusable", "false");
+      [60, 83, 106, 129].forEach((radius, index) => {
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", "140");
+        circle.setAttribute("cy", "140");
+        circle.setAttribute("r", String(radius));
+        circle.setAttribute("fill", "none");
+        circle.setAttribute("stroke", "currentColor");
+        circle.setAttribute("stroke-width", index === 1 ? "1.4" : "1");
+        circle.setAttribute("stroke-dasharray", index % 2 ? "100 25" : "none");
+        svg.appendChild(circle);
+      });
+      orbit.appendChild(svg);
+      hero.prepend(orbit);
+      const heading = hero.querySelector(".page-title");
+      if (heading) {
+        const line = document.createElement("span");
+        line.className = "clinic-motion-line";
+        line.setAttribute("aria-hidden", "true");
+        heading.insertAdjacentElement("afterend", line);
+      }
+    });
+  }
+
+  // Follow the real active tab; existing tab buttons, ARIA and focus stay intact.
+  function initSlidingTabIndicators() {
+    document.querySelectorAll(".login-role-tabs, .patient-subnav").forEach(group => {
+      group.classList.add("clinic-motion-tabs");
+      const indicator = document.createElement("span");
+      indicator.className = "clinic-tab-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      group.appendChild(indicator);
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const active = group.querySelector('[role="tab"][aria-selected="true"], .login-role-tab.active-patient, .login-role-tab.active-staff, .patient-subnav-btn.active');
+        if (!active || !isVisible(group) || !isVisible(active)) {
+          indicator.classList.remove("is-ready");
+          return;
+        }
+        const inset = Math.min(12, active.offsetWidth / 5);
+        const width = Math.max(1, active.offsetWidth - inset * 2);
+        const left = active.offsetLeft + inset;
+        const top = active.offsetTop + active.offsetHeight - 5;
+        indicator.style.transform = "translate3d(" + left + "px," + top + "px,0) scaleX(" + width + ")";
+        indicator.classList.add("is-ready");
+      };
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(update);
+      };
+      if ("MutationObserver" in window) {
+        const observer = new MutationObserver(schedule);
+        group.querySelectorAll('[role="tab"], .login-role-tab, .patient-subnav-btn').forEach(tab =>
+          observer.observe(tab, { attributes: true, attributeFilter: ["class", "aria-selected"] }));
+      }
+      if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(group);
+      window.addEventListener("resize", schedule, { passive: true });
+      group.addEventListener("click", schedule);
+      update();
     });
   }
 
@@ -69,6 +141,8 @@
     const cards = Array.from(document.querySelectorAll(cardSelector));
     cards.forEach(el => el.classList.add("clinic-motion-card"));
     const heroes = Array.from(document.querySelectorAll(heroSelector));
+    initEditorialDetails(heroes);
+    initSlidingTabIndicators();
 
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver(entries => {
@@ -146,6 +220,8 @@
           frame = 0;
           hero.style.setProperty("--motion-x", x.toFixed(1) + "%");
           hero.style.setProperty("--motion-y", y.toFixed(1) + "%");
+          hero.style.setProperty("--orbit-x", ((x - 50) * .17).toFixed(1) + "px");
+          hero.style.setProperty("--orbit-y", ((y - 50) * .17).toFixed(1) + "px");
         });
       }, { passive: true });
       hero.addEventListener("pointerleave", () => {
@@ -153,6 +229,8 @@
         frame = 0;
         hero.style.removeProperty("--motion-x");
         hero.style.removeProperty("--motion-y");
+        hero.style.removeProperty("--orbit-x");
+        hero.style.removeProperty("--orbit-y");
       }, { passive: true });
     });
 
@@ -183,6 +261,8 @@
         heroes.forEach(hero => {
           hero.style.removeProperty("--motion-x");
           hero.style.removeProperty("--motion-y");
+        hero.style.removeProperty("--orbit-x");
+        hero.style.removeProperty("--orbit-y");
         });
       }
     };

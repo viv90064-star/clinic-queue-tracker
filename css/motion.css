@@ -133,3 +133,120 @@
   }
   .clinic-scroll-progress { display: none; }
 }
+
+/* Motion refinement: editorial geometry, precise navigation and tactile feedback. */
+:root {
+  --motion-glow: rgba(32, 91, 99, .17);
+  --motion-orbit: rgba(32, 91, 99, .16);
+  --motion-line: var(--primary);
+}
+:root[data-theme="dark"] {
+  --motion-glow: rgba(255, 255, 255, .09);
+  --motion-orbit: rgba(255, 255, 255, .12);
+  --motion-line: #E8BD82;
+}
+.clinic-motion-orbit {
+  position: absolute;
+  width: min(290px, 48%);
+  aspect-ratio: 1;
+  right: -9%;
+  top: -14%;
+  z-index: -1;
+  pointer-events: none;
+  color: var(--motion-orbit);
+  translate: var(--orbit-x, 0px) var(--orbit-y, 0px);
+  transition: translate 460ms var(--motion-ease);
+}
+.clinic-motion-orbit svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: clinic-orbit-arrive 1050ms var(--motion-ease) both;
+}
+@keyframes clinic-orbit-arrive {
+  from { opacity: 0; transform: rotate(-22deg) scale(.86); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+.clinic-motion-line {
+  display: block;
+  width: 52px;
+  height: 2px;
+  border-radius: 2px;
+  margin: 10px 0 12px;
+  background: var(--motion-line);
+  transform-origin: left center;
+  animation: clinic-line-draw 700ms var(--motion-ease) both;
+  pointer-events: none;
+}
+@keyframes clinic-line-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.clinic-motion-tabs { position: relative; }
+.clinic-tab-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 3px;
+  background: var(--motion-line);
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+  transform-origin: left center;
+  transition: transform 310ms var(--motion-ease), opacity 120ms ease;
+}
+.patient-subnav .clinic-tab-indicator {
+  background: #E8BD82;
+}
+.clinic-tab-indicator.is-ready { opacity: 1; }
+.btn-patient-login .btn-arrow, .btn-track-booked .btn-arrow, .btn-primary .btn-arrow {
+  display: inline-block;
+  transition: transform 260ms var(--motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-patient-login:not(:disabled):hover .btn-arrow,
+  .btn-track-booked:not(:disabled):hover .btn-arrow,
+  .btn-primary:not(:disabled):hover .btn-arrow { transform: translateX(5px); }
+  .specialist-card:hover, .bento-doctor-row:hover {
+    border-color: var(--focus-ring);
+  }
+}
+.form-input:focus, .form-select:focus, .specialist-card:focus-visible {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.booking-success-card.visible {
+  animation: clinic-confirmation-in 460ms var(--motion-ease);
+}
+@keyframes clinic-confirmation-in {
+  from { opacity: .75; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.confirm-modal-overlay.visible .confirm-modal-card {
+  animation: clinic-dialog-in 260ms var(--motion-ease);
+}
+@keyframes clinic-dialog-in {
+  from { transform: translateY(10px) scale(.985); }
+  to { transform: translateY(0) scale(1); }
+}
+.progress-segment.active {
+  animation: clinic-segment-in 330ms var(--motion-ease);
+}
+@keyframes clinic-segment-in {
+  from { transform: scaleY(.7); }
+  to { transform: scaleY(1); }
+}
+@media (max-width: 600px) {
+  .clinic-motion-orbit { right: -4%; top: -4%; width: 42%; opacity: .65; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clinic-motion-orbit, .clinic-motion-line { display: none; }
+  .clinic-tab-indicator, .btn-patient-login .btn-arrow,
+  .btn-track-booked .btn-arrow, .btn-primary .btn-arrow { transition: none !important; }
+  .btn-patient-login:hover .btn-arrow, .btn-track-booked:hover .btn-arrow,
+  .btn-primary:hover .btn-arrow { transform: none !important; }
+  .booking-success-card.visible, .confirm-modal-overlay.visible .confirm-modal-card,
+  .progress-segment.active { animation: none !important; }
+}
