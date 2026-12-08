@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate motion JavaScript
+        run: node --check js/motion.js
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -22,16 +24,26 @@ jobs:
         run: |
           set -euo pipefail
           site=https://clinic-queue-tracker-a3b1b.web.app
-          for file in index.html css/styles.css css/unified.css css/patient.css css/reception.css js/theme.js; do
+          for file in index.html queue-status.html reception.html css/styles.css css/unified.css css/patient.css css/reception.css css/motion.css js/theme.js js/motion.js; do
             path="$file"
-            if [ "$file" = index.html ]; then path=""; fi
+            case "$file" in
+              index.html) path="" ;;
+              queue-status.html|reception.html) path="${file%.html}" ;;
+            esac
             temp=$(mktemp)
-            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 30 --header 'Cache-Control: no-cache' "$site/$path?release=$GITHUB_SHA" --output "$temp"
-            if ! cmp -s "$file" "$temp"; then
+            matched=false
+            for attempt in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --location --max-time 20 --header 'Cache-Control: no-cache' "$site/$path?release=$GITHUB_SHA&attempt=$attempt" --output "$temp" && cmp -s "$file" "$temp"; then
+                matched=true
+                break
+              fi
+              echo "Live $file not yet matched (attempt $attempt/6)"
+              if [ "$attempt" -lt 6 ]; then sleep 5; fi
+            done
+            rm -f "$temp"
+            if [ "$matched" != true ]; then
               echo "::error::Live Hosting content differs from committed $file"
-              rm -f "$temp"
               exit 1
             fi
-            rm -f "$temp"
             echo "Verified $file"
           done

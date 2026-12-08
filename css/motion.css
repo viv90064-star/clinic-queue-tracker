@@ -1,0 +1,135 @@
+/* ClinicQueue: cinematic but restrained motion. All data remains readable.
+   Animation is progressive enhancement; no JS means a fully usable interface. */
+:root {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --motion-fast: 180ms;
+  --motion-enter: 520ms;
+  --motion-glow: rgba(32, 91, 99, .10);
+  --motion-honey: rgba(232, 189, 130, .16);
+}
+:root[data-theme="dark"] {
+  --motion-glow: rgba(255, 255, 255, .065);
+  --motion-honey: rgba(232, 189, 130, .07);
+}
+
+/* A fluid, pointer-responsive light field, behind the real UI. */
+.auth-hero-card, .queue-hero-editorial, .bento-hero-lookup {
+  position: relative;
+  isolation: isolate;
+}
+.auth-hero-card::before, .queue-hero-editorial::before, .bento-hero-lookup::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at var(--motion-x, 22%) var(--motion-y, 18%), var(--motion-glow), transparent 64%),
+    radial-gradient(ellipse at 94% 94%, var(--motion-honey), transparent 55%);
+  opacity: .9;
+}
+.auth-hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 35%, var(--motion-glow) 50%, transparent 65%);
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  animation: clinic-light-sweep 1.6s var(--motion-ease) both;
+}
+@keyframes clinic-light-sweep {
+  from { background-position: 100% 0; opacity: 0; }
+  28% { opacity: 1; }
+  to { background-position: 0 0; opacity: 0; }
+}
+
+/* Short view transitions; no loading overlays or scroll hijacking. */
+.portal-view.active-view, .patient-subview.active-subview {
+  animation: clinic-view-enter 360ms var(--motion-ease);
+}
+@keyframes clinic-view-enter {
+  from { opacity: .82; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.auth-hero-card .page-title {
+  text-wrap: balance;
+}
+.auth-hero-card .section-badge {
+  letter-spacing: .10em;
+}
+.clinic-motion-card {
+  transition: translate var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clinic-motion-card:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-hover);
+  }
+  .btn-primary:not(:disabled):hover, .btn-patient-login:not(:disabled):hover,
+  .btn-update-queue:not(:disabled):hover, .sidebar-cta-btn:hover {
+    translate: 0 -1px;
+  }
+  .sidebar-nav-item:hover .material-symbols-outlined {
+    translate: 2px 0;
+  }
+}
+.sidebar-nav-item .material-symbols-outlined {
+  transition: translate var(--motion-fast) var(--motion-ease);
+}
+.btn-primary, .btn-patient-login, .btn-update-queue, .sidebar-cta-btn {
+  position: relative;
+  overflow: hidden;
+  transition: translate var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    opacity var(--motion-fast) ease, transform var(--motion-fast) ease;
+}
+.btn-primary:not(:disabled):active, .btn-patient-login:not(:disabled):active,
+.btn-update-queue:not(:disabled):active, .sidebar-cta-btn:not(:disabled):active {
+  translate: 0 1px;
+}
+.ui-btn-ripple {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .22);
+  transform: scale(0);
+  animation: clinic-ripple 480ms ease-out forwards;
+}
+@keyframes clinic-ripple {
+  to { transform: scale(2.2); opacity: 0; }
+}
+.progress-fill, .progress-segment {
+  transition: background-color 280ms ease, border-color 280ms ease;
+}
+
+/* Decorative progress indicator: never covers the navigation or captures input. */
+.clinic-scroll-progress {
+  position: fixed;
+  z-index: 210;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent, #E8BD82);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-hero-card::after { animation: none !important; opacity: 0; }
+  .auth-hero-card::before, .queue-hero-editorial::before, .bento-hero-lookup::before {
+    background: none;
+  }
+  .clinic-motion-card, .sidebar-nav-item .material-symbols-outlined,
+  .btn-primary, .btn-patient-login, .btn-update-queue, .sidebar-cta-btn {
+    translate: none !important;
+    transition: none !important;
+  }
+  .clinic-scroll-progress { display: none; }
+}
