@@ -1070,7 +1070,27 @@ function renderPatientStatus() {
   const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
 
-  if (info.isYourTurn) {
+  const terminal = ["completed", "cancelled", "no_show"].includes(info.status);
+  const modalRoom = approachingRoomDisplay && approachingRoomDisplay.closest(".room-highlight-box");
+  const modalIcon = turnApproachingModal.querySelector(".approaching-icon");
+  const modalBadge = turnApproachingModal.querySelector(".section-badge");
+  if (modalBadge) {
+    modalBadge.removeAttribute("data-i18n");
+    modalBadge.textContent = t("turn_modal_heading");
+  }
+  if (modalRoom) modalRoom.style.display = terminal ? "none" : "";
+  if (statusRoomDirectionsCard) statusRoomDirectionsCard.style.display = terminal ? "none" : "";
+  if (modalIcon) modalIcon.textContent = terminal ? (info.status === "completed" ? "✓" : "ℹ") : (info.isYourTurn ? "🎉" : "🔔");
+  if (approachingViewTitle) approachingViewTitle.removeAttribute("data-i18n");
+  if (viewTurnSpan) viewTurnSpan.removeAttribute("data-i18n");
+  if (terminal) {
+    inlineTurnAlert.className = "inline-turn-alert";
+    turnAlertTitle.textContent = info.statusLabel;
+    turnAlertMsg.textContent = info.note || info.statusLabel;
+    if (approachingViewTitle) approachingViewTitle.textContent = info.statusLabel;
+    if (approachingViewDesc) approachingViewDesc.textContent = `#${info.tokenId} — ${info.note || info.statusLabel}`;
+    if (viewTurnSpan) viewTurnSpan.textContent = t("btn_view_turn");
+  } else if (info.isYourTurn) {
     inlineTurnAlert.className = "inline-turn-alert visible calling";
     turnAlertIcon.textContent = "🎉";
     turnAlertTitle.textContent = t("alert_now_title");
@@ -1095,7 +1115,7 @@ function renderPatientStatus() {
     if (viewTurnSpan) viewTurnSpan.textContent = t("btn_view_turn");
   }
 
-  if (approachingRoomDisplay) approachingRoomDisplay.textContent = t("consultation_room_label", { room: info.room });
+  if (approachingRoomDisplay) approachingRoomDisplay.textContent = terminal ? "" : t("consultation_room_label", { room: info.room });
   renderLiveQueueTimeline(info.tokenId);
 }
 
