@@ -1007,7 +1007,14 @@ function showPatientStatusView(tokenId) {
   renderRoleFilteredFooter(currentUser);
 }
 
-function renderPatientProgressBar(activeStep, isCalling) {
+function renderPatientProgressBar(activeStep, isCalling, status) {
+  const terminal = ["completed", "cancelled", "no_show"].includes(status);
+  const progressWrapper = progressStatusText.closest(".queue-progress-wrapper");
+  if (progressWrapper) {
+    progressWrapper.querySelectorAll(".progress-segments-container, .progress-labels-row").forEach(el => {
+      el.style.display = terminal ? "none" : "";
+    });
+  }
   progressSegments.forEach((seg, index) => {
     if (index < activeStep) {
       seg.classList.add("active");
@@ -1017,7 +1024,11 @@ function renderPatientProgressBar(activeStep, isCalling) {
   });
 
   progressStatusText.removeAttribute("style");
-  if (isCalling) {
+  progressStatusText.removeAttribute("data-i18n");
+  if (terminal) {
+    progressStatusText.textContent = t(`status_${status}`);
+    progressStatusText.className = "progress-status-text";
+  } else if (isCalling) {
     progressStatusText.textContent = t("progress_now");
     progressStatusText.className = "progress-status-text state-now";
   } else if (activeStep >= 4) {
@@ -1054,7 +1065,7 @@ function renderPatientStatus() {
   waitTimeDisplay.textContent = info.waitMinutesOnly;
   waitUnitDisplay.textContent = info.waitUnit;
 
-  renderPatientProgressBar(info.progressStep, info.isYourTurn);
+  renderPatientProgressBar(info.progressStep, info.isYourTurn, info.status);
 
   const tokenHtml = `<strong id="approachingTokenDisplay" class="approaching-token-strong">${info.tokenId}</strong>`;
   const viewTurnSpan = viewTurnStatusBtn.querySelector("span:first-child");
