@@ -15,7 +15,7 @@
   ].join(",");
   const heroSelector = ".auth-hero-card, .queue-hero-editorial, .bento-hero-lookup";
   const metricSelector = [
-    "#landingQueueValue", "#landingWaitingValue", "#headerServingText", "#tokenNumberDisplay", "#patientsAheadDisplay",
+    "#headerServingText", "#tokenNumberDisplay", "#patientsAheadDisplay",
     "#waitTimeDisplay", "#rcCurrentToken", "#rcNextToken", "#rcTotalWaiting",
     "#rcTodayRegistered", "#rcCompletedCount", "#rcCancelledCount", "#rcAvgWait",
     "#histTotalCount", "#histCompletedCount", "#histNextVisitLabel"

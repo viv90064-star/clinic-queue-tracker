@@ -229,13 +229,12 @@
     box(root,.43,.40,.43,3.15,.37,.15,"wood");
     sphere(root,.32,3.15,.78,.15,"teal",.75,1.3,.75);
     sphere(root,.24,3.01,.69,.20,"teal",1.1,.75,.8);
-    // A real queue display reads the same live label as the rest of the page.
+    // A decorative clinic sign, without public queue information.
     const boardCanvas=document.createElement("canvas");boardCanvas.width=512;boardCanvas.height=256;
     const boardCtx=boardCanvas.getContext("2d");
     const boardTexture=new T.CanvasTexture(boardCanvas);boardTexture.colorSpace=T.SRGBColorSpace;
     const board=new T.Mesh(new T.PlaneGeometry(1.48,.74),new T.MeshBasicMaterial({map:boardTexture}));
     board.position.set(2.22,1.25,-2.80);root.add(board);
-    const queue=document.getElementById("landingQueueValue");
     let themeDark=false;
     const hemi=new T.HemisphereLight(0xffffff,0x9ab7ad,2.2);scene.add(hemi);
     const key=new T.DirectionalLight(0xffffff,3.0);key.position.set(4,9,6);scene.add(key);
@@ -247,10 +246,9 @@
       if(!boardCtx)return;
       boardCtx.fillStyle="#19343B";boardCtx.fillRect(0,0,512,256);
       boardCtx.fillStyle="#DCECE8";boardCtx.font="600 36px sans-serif";boardCtx.textAlign="center";
-      boardCtx.fillText("CLINIC QUEUE",256,66);
-      const raw=queue?queue.textContent:"";
-      const token=(raw.match(/#\s*([0-9]+)/)||[])[1];
-      boardCtx.font="bold 92px sans-serif";boardCtx.fillStyle=themeDark?"#E8BD82":"#FFFFFF";boardCtx.fillText(token?"#"+token:"—",256,177);
+      boardCtx.fillText("CLINIC CARE",256,72);
+      boardCtx.fillStyle=themeDark?"#8FC9BE":"#DCECE8";
+      boardCtx.beginPath();boardCtx.roundRect(228,100,56,110,8);boardCtx.roundRect(201,127,110,56,8);boardCtx.fill();
       boardTexture.needsUpdate=true;render();
     }
     function applyTheme(){
@@ -324,7 +322,7 @@
     if(reduced.addEventListener)reduced.addEventListener("change",motionChange);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(visible){render();wake(500);}});
     if("MutationObserver" in window){
-      if(queue)new MutationObserver(boardUpdate).observe(queue,{childList:true,subtree:true,characterData:true});
+
       new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
       new MutationObserver(()=>{if(!home.classList.contains("active-view"))setVisible(false);}).observe(home,{attributes:true,attributeFilter:["class"]});
     }

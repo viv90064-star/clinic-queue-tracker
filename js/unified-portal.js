@@ -292,10 +292,6 @@ function updateLiveHeaderTicker() {
     authPreviewWaitBadge.textContent = t("waiting_count_badge", { count: waiting });
   }
 
-  const landingQueueValue = document.getElementById("landingQueueValue");
-  const landingWaitingValue = document.getElementById("landingWaitingValue");
-  if (landingQueueValue) landingQueueValue.textContent = t("header_serving_now", { token: current });
-  if (landingWaitingValue) landingWaitingValue.textContent = t("waiting_count_badge", { count: waiting });
   if (!headerLiveTicker) return;
 
   if (!currentUser) {
