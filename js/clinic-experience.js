@@ -9,6 +9,28 @@
   const grid = document.querySelector(".care-doctor-grid");
   const controls = document.getElementById("careCarouselControls");
   let startScene = false;
+  const journeyStops = [
+    { title:"Book your appointment", description:"Choose a specialist and a suitable time before visiting the clinic.", label:"Reception", target:[-1.4,.75,.45], visitor:[-1.9,1.65], zone:[-1.9,.65], zoom:1.10 },
+    { title:"Track your turn", description:"Check your queue position and estimated waiting time after signing in.", label:"Waiting area", target:[1.05,.65,1.1], visitor:[1.35,1.05], zone:[1.35,1.65], zoom:1.10 },
+    { title:"Meet your doctor", description:"Head to the consultation room when the clinic calls your token.", label:"Consultation", target:[.95,.85,-1.1], visitor:[.35,-.65], zone:[.75,-1.65], zoom:1.12 }
+  ];
+  const journeyButtons = Array.from(document.querySelectorAll("[data-journey-stop]"));
+  let journeyIndex=0, onJourneyChange=null;
+  function selectJourney(index, announce=true){
+    if(!Number.isInteger(index)||index<0||index>=journeyStops.length)return;
+    const changed=journeyIndex!==index;
+    journeyIndex=index;
+    const item=journeyStops[index];
+    journeyButtons.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+    const title=document.getElementById("clinicJourneyTitle"), description=document.getElementById("clinicJourneyDescription"), count=document.getElementById("clinicJourneyCount");
+    if(title&&title.textContent!==item.title)title.textContent=item.title;
+    if(description&&description.textContent!==item.description)description.textContent=item.description;
+    if(count)count.textContent=String(index+1).padStart(2,"0")+" / 03";
+    if(changed&&onJourneyChange)onJourneyChange(index);
+  }
+  function initJourney(){
+    journeyButtons.forEach((button,i)=>button.addEventListener("click",()=>selectJourney(i)));
+  }
 
   function initCarousel() {
     if (!grid || !controls) return;
@@ -175,8 +197,11 @@
     function sphere(parent,r,x,y,z,k,sx=1,sy=1,sz=1){const mesh=new T.Mesh(new T.SphereGeometry(r,16,12),mats[k]);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;}
     function person(x,z,coat,skin="skin"){
       const p=new T.Group();p.position.set(x,.16,z);root.add(p);
-      box(p,.19,.44,.23,-.13,.24,0,"slate");box(p,.19,.44,.23,.13,.24,0,"slate");
-      box(p,.23,.10,.35,-.13,.07,.05,"slate");box(p,.23,.10,.35,.13,.07,.05,"slate");
+      const legs=[-.13,.13].map(x=>{
+        const leg=new T.Group();leg.position.set(x,.46,0);p.add(leg);
+        box(leg,.19,.44,.23,0,-.22,0,"slate");box(leg,.23,.10,.35,0,-.39,.05,"slate");
+        return leg;
+      });
       sphere(p,.38,0,.78,0,coat,.8,1.05,.55);
       sphere(p,.26,0,1.32,0,skin,.9,1, .95);
       sphere(p,.25,0,1.43,-.025,"slate",1,.62,1);
@@ -186,7 +211,7 @@
       const left=new T.Group();left.position.set(-.31,.99,0);p.add(left);left.rotation.z=-.12;
       box(left,.16,.39,.18,0,-.15,0,coat);sphere(left,.10,0,-.39,0,skin);
       if(coat==="white"){box(p,.13,.05,.018,.10,.91,.21,"teal");}
-      return {p,arm};
+      return {p,arm,left,legs};
     }
     // Platform and two low back walls, with a clear cutaway front.
     box(root,7.8,.28,6.1,0,0,0,"teal");
@@ -216,7 +241,17 @@
       [-.25,.25].forEach(dx=>[-.25,.25].forEach(dz=>box(root,.075,.32,.075,x+dx,.35,z+dz,"wood")));
     }
     chair(.3,1.95);chair(1.28,1.95);chair(2.26,1.95);
-    const visitor=person(2.28,.85,"honey");visitor.p.rotation.y=-.65;
+    const visitor=person(-1.9,1.65,"honey");visitor.p.rotation.y=Math.PI;
+    visitor.p.position.y=.23;
+    const rings=journeyStops.map(item=>{
+      const material=new T.MeshBasicMaterial({color:0x205B63,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
+      const ring=new T.Mesh(new T.RingGeometry(.72,.80,48),material);
+      ring.rotation.x=-Math.PI/2;ring.position.set(item.zone[0],.242,item.zone[1]);root.add(ring);return ring;
+    });
+    const floorHits=journeyStops.map(item=>{
+      const hit=new T.Mesh(new T.CircleGeometry(1.15,32),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}));
+      hit.rotation.x=-Math.PI/2;hit.position.set(item.zone[0],.245,item.zone[1]);root.add(hit);return hit;
+    });
     // Consultation table, examination couch and privacy partition.
     box(root,1.2,.55,.82,2.24,.48,-1.76,"sage");
     box(root,1.32,.18,.92,2.24,.86,-1.76,"white");
@@ -240,7 +275,64 @@
     const key=new T.DirectionalLight(0xffffff,3.0);key.position.set(4,9,6);scene.add(key);
     const fill=new T.DirectionalLight(0xcbe9e5,.8);fill.position.set(-6,4,-2);scene.add(fill);
     let visible=false,raf=0,last=0,deadline=0,px=0,py=0,scrollLean=0;
-    let viewWidth=0,viewHeight=0;
+    let viewWidth=0,viewHeight=0,roomHover=-1;
+    const look=new T.Vector3(0,1,0), cameraOffset=new T.Vector3(9.5,7.5,10.5);
+    const desiredLook=new T.Vector3(...journeyStops[journeyIndex].target);
+    let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetUntil=0;
+    let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
+    const ease=t=>t*t*(3-2*t);
+    const lerp=(a,b,t)=>a+(b-a)*t;
+    function updateView(){
+      camera.position.copy(look).add(cameraOffset);
+      camera.lookAt(look);
+      camera.zoom=zoom;
+      camera.updateProjectionMatrix();
+    }
+    function updateRings(){
+      rings.forEach((ring,i)=>{
+        ring.material.color.setHex(themeDark?0x8FC9BE:0x205B63);
+        ring.material.opacity=i===journeyIndex?.75:i===roomHover?.40:.06;
+      });
+    }
+    function resetPose(){
+      visitor.legs.forEach(leg=>leg.rotation.x=0);
+      visitor.arm.rotation.x=0;visitor.left.rotation.x=0;visitor.p.position.y=.23;
+      nurse.arm.rotation.z=.16;doctor.arm.rotation.z=.2;
+    }
+    function snapJourney(){
+      const item=journeyStops[journeyIndex];
+      look.copy(desiredLook);zoom=desiredZoom;
+      visitor.p.position.set(item.visitor[0],.23,item.visitor[1]);
+      visitor.p.rotation.y=journeyIndex===0?Math.PI:journeyIndex===1?0:Math.PI;
+      transition=null;resetPose();updateView();updateRings();
+    }
+    function goToJourney(index){
+      const item=journeyStops[index];
+      desiredLook.set(...item.target);desiredZoom=item.zoom;
+      if(reduced.matches||!visible||document.hidden){snapJourney();render();return;}
+      const from=visitor.p.position.clone();
+      // Travel through the open central aisle instead of through furniture.
+      const to=new T.Vector3(item.visitor[0],.23,item.visitor[1]);
+      const path=[from];
+      if(Math.abs(from.x-to.x)>.9)path.push(new T.Vector3(from.x,.23,1.36),new T.Vector3(to.x,.23,1.36));
+      path.push(to);
+      const points=path.filter((p,i)=>i===0||p.distanceTo(path[i-1])>.025);
+      if(points.length<2)points.push(to.clone().add(new T.Vector3(.001,0,0)));
+      const curve=new T.CatmullRomCurve3(points,false,"centripetal");
+      transition={start:performance.now(),fromLook:look.clone(),fromZoom:zoom,curve,duration:Math.max(1050,Math.min(2300,curve.getLength()*520))};
+      greetUntil=transition.start+transition.duration+850;
+      updateRings();wake(transition.duration+950);
+    }
+    onJourneyChange=goToJourney;
+    const raycaster=new T.Raycaster(),pointer=new T.Vector2();
+    function roomAt(e){
+      const r=stage.getBoundingClientRect();if(!r.width||!r.height)return -1;
+      pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+      scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+      raycaster.setFromCamera(pointer,camera);
+      const hits=raycaster.intersectObjects(floorHits,false);
+      return hits.length?floorHits.indexOf(hits[0].object):-1;
+    }
     function render(){if(viewWidth>0&&viewHeight>0&&visible&&!document.hidden)renderer.render(scene,camera);}
     function boardUpdate(){
       if(!boardCtx)return;
@@ -261,18 +353,17 @@
       mats.teal.color.setHex(themeDark?0x558D82:palette.teal);
       mats.honey.color.setHex(themeDark?0xC9A370:palette.honey);
       mats.wood.color.setHex(themeDark?0x8D765C:palette.wood);
-      hemi.intensity=themeDark?1.65:2.2;
-      key.intensity=themeDark?2.05:3.0;
-      fill.intensity=themeDark?.65:.8;
-      boardUpdate();
-      render();
+      lightingTarget={hemi:themeDark?1.65:2.2,key:themeDark?2.05:3.0,fill:themeDark?.65:.8};
+      if(!visible||reduced.matches){hemi.intensity=lightingTarget.hemi;key.intensity=lightingTarget.key;fill.intensity=lightingTarget.fill;lightTransition=null;}
+      else {lightTransition={start:performance.now(),hemi:hemi.intensity,key:key.intensity,fill:fill.intensity};wake(500);}
+      updateRings();boardUpdate();render();
     }
     function resize(){
       const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
       viewWidth=w;viewHeight=h;renderer.setSize(w,h,false);
       const aspect=w/h,half=Math.max(4.5,5.5/aspect);
       camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-      camera.updateProjectionMatrix();render();
+      updateView();render();
     }
     function animate(now){
       raf=0;
@@ -280,14 +371,36 @@
       if(now-last>=30){
         const dt=last?Math.min((now-last)/1000,.06):.03;last=now;
         const follow=1-Math.exp(-dt*7);
-        root.rotation.y+=(px*.15+scrollLean*.08-root.rotation.y)*follow;
-        root.rotation.x+=(py*.035-root.rotation.x)*follow;
-        const t=Math.max(0,(deadline-now)/1000);
-        doctor.arm.rotation.z=2.25+(t>0?Math.sin(now*.007)*.34:0);
+        root.rotation.y+=(px*.10+scrollLean*.06-root.rotation.y)*follow;
+        root.rotation.x+=(py*.025-root.rotation.x)*follow;
+        if(lightTransition){
+          const t=ease(Math.min(1,(now-lightTransition.start)/420));
+          hemi.intensity=lerp(lightTransition.hemi,lightingTarget.hemi,t);
+          key.intensity=lerp(lightTransition.key,lightingTarget.key,t);
+          fill.intensity=lerp(lightTransition.fill,lightingTarget.fill,t);
+          if(t>=1)lightTransition=null;
+        }
+        if(transition){
+          const t=Math.min(1,(now-transition.start)/transition.duration);
+          const cameraT=ease(Math.min(1,(now-transition.start)/1050));
+          look.copy(transition.fromLook).lerp(desiredLook,cameraT);zoom=lerp(transition.fromZoom,desiredZoom,cameraT);updateView();
+          const pos=transition.curve.getPointAt(ease(t));
+          const tangent=transition.curve.getTangentAt(Math.min(.999,ease(t)));
+          visitor.p.position.copy(pos);
+          if(tangent.lengthSq()>.001)visitor.p.rotation.y=Math.atan2(tangent.x,tangent.z);
+          const stride=Math.sin(now*.018)*.38*Math.sin(Math.PI*t);
+          visitor.legs[0].rotation.x=stride;visitor.legs[1].rotation.x=-stride;
+          visitor.arm.rotation.x=-stride*.65;visitor.left.rotation.x=stride*.65;
+          visitor.p.position.y=.23+Math.abs(stride)*.06;
+          if(t>=1){transition=null;resetPose();visitor.p.rotation.y=journeyIndex===1?0:Math.PI;}
+        }
+        const greeting=now<greetUntil&&!transition;
+        nurse.arm.rotation.z=journeyIndex===0&&greeting?1.9+Math.sin(now*.012)*.24:.16;
+        doctor.arm.rotation.z=journeyIndex===2&&greeting?2.1+Math.sin(now*.012)*.24:.2;
         render();
       }
-      if(now<deadline||Math.abs(root.rotation.y-px*.15-scrollLean*.08)>.002||Math.abs(root.rotation.x-py*.035)>.002)raf=requestAnimationFrame(animate);
-      else {doctor.arm.rotation.z=2.25;render();last=0;}
+      if(now<deadline||transition||lightTransition||Math.abs(root.rotation.y-px*.10-scrollLean*.06)>.002||Math.abs(root.rotation.x-py*.025)>.002)raf=requestAnimationFrame(animate);
+      else {resetPose();render();last=0;}
     }
     function wake(ms=750){
       if(!visible||reduced.matches||document.hidden)return;
@@ -296,11 +409,12 @@
     }
     function stop(){
       if(raf)cancelAnimationFrame(raf);raf=0;last=0;deadline=0;
-      root.rotation.set(0,0,0);doctor.arm.rotation.z=2.25;render();
+      root.rotation.set(0,0,0);snapJourney();
+      hemi.intensity=lightingTarget.hemi;key.intensity=lightingTarget.key;fill.intensity=lightingTarget.fill;lightTransition=null;render();
     }
     function setVisible(next){
       const was=visible;visible=next;
-      if(visible){resize();boardUpdate();render();if(!was)wake(2100);}
+      if(visible){resize();boardUpdate();render();if(!was){greetUntil=performance.now()+1800;wake(1800);}}
       else stop();
     }
     if("IntersectionObserver" in window)new IntersectionObserver(e=>setVisible(e[0].isIntersecting&&home.classList.contains("active-view")),{threshold:.03}).observe(stage);
@@ -308,11 +422,21 @@
     if("ResizeObserver" in window)new ResizeObserver(resize).observe(stage);
     else window.addEventListener("resize",resize,{passive:true});
     stage.addEventListener("pointermove",e=>{
-      if(!fine.matches||e.pointerType!=="mouse"||reduced.matches)return;
+      if(!fine.matches||e.pointerType!=="mouse")return;
+      roomHover=roomAt(e);stage.classList.toggle("is-room-hovered",roomHover>=0);updateRings();render();
+      if(reduced.matches)return;
       const r=stage.getBoundingClientRect();
       px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;wake(600);
     },{passive:true});
-    stage.addEventListener("pointerleave",()=>{px=0;py=0;wake(700);},{passive:true});
+    stage.addEventListener("pointerleave",()=>{px=0;py=0;roomHover=-1;stage.classList.remove("is-room-hovered");updateRings();render();wake(700);},{passive:true});
+    let pointerStart=null;
+    stage.addEventListener("pointerdown",e=>{pointerStart={x:e.clientX,y:e.clientY};},{passive:true});
+    stage.addEventListener("pointercancel",()=>{pointerStart=null;});
+    stage.addEventListener("click",e=>{
+      if(!stage.classList.contains("is-ready")||!pointerStart)return;
+      const moved=Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y);pointerStart=null;
+      if(moved>9)return;const index=roomAt(e);if(index>=0)selectJourney(index);
+    });
     let scrollFrame=0;
     window.addEventListener("scroll",()=>{
       if(scrollFrame||!visible||reduced.matches)return;
@@ -327,12 +451,13 @@
       new MutationObserver(()=>{if(!home.classList.contains("active-view"))setVisible(false);}).observe(home,{attributes:true,attributeFilter:["class"]});
     }
     renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();stop();stage.classList.remove("is-ready");});
-    applyTheme();resize();boardUpdate();
+    snapJourney();applyTheme();resize();boardUpdate();
     stage.classList.add("is-ready");
   }
 
   function init(){
     initCarousel();
+    initJourney();
     if(!stage||!home)return;
     if("IntersectionObserver" in window){
       const observer=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&home.classList.contains("active-view")){observer.disconnect();loadScene().catch(()=>stage.classList.remove("is-ready"));}},{rootMargin:"100px"});
