@@ -1854,3 +1854,19 @@ body.sidebar-open .sidebar-backdrop {
 :root[data-theme="dark"] .header-serving-pill { background-color: var(--bg-elevated); color: var(--text-main); border-color: var(--border-color); }
 :root[data-theme="dark"] .header-serving-pill .portal-pulse-dot { background-color: #E8BD82; }
 :root[data-theme="dark"] .auth-preview-badge-sage { background-color: var(--bg-container-high); color: var(--text-main); }
+
+/* Midnight Sage contrast */
+:root[data-theme="dark"] .brand-logo-icon,
+:root[data-theme="dark"] .sidebar-cta-btn,
+:root[data-theme="dark"] .btn-patient-login,
+:root[data-theme="dark"] .patient-subnav-btn.active,
+:root[data-theme="dark"] .active-token-pill.calling,
+:root[data-theme="dark"] .active-token-pill.in_consultation,
+:root[data-theme="dark"] .slot-pill-btn.active,
+:root[data-theme="dark"] .btn-track-booked,
+:root[data-theme="dark"] .apt-token-chip,
+:root[data-theme="dark"] .reason-pill-chip.selected { color:var(--primary-btn-text); }
+
+:root[data-theme="dark"] .header-serving-pill { color:var(--accent); }
+:root[data-theme="dark"] .auth-preview-badge-sage { background:var(--accent-blue-soft-bg);color:var(--accent-blue-soft-text); }
+:root[data-theme="dark"] .auth-preview-badge-sage .portal-pulse-dot { background-color:var(--brand-primary)!important; }

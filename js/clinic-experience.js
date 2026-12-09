@@ -250,15 +250,23 @@
       boardCtx.fillText("CLINIC QUEUE",256,66);
       const raw=queue?queue.textContent:"";
       const token=(raw.match(/#\s*([0-9]+)/)||[])[1];
-      boardCtx.font="bold 92px sans-serif";boardCtx.fillStyle="#FFFFFF";boardCtx.fillText(token?"#"+token:"—",256,177);
+      boardCtx.font="bold 92px sans-serif";boardCtx.fillStyle=themeDark?"#E8BD82":"#FFFFFF";boardCtx.fillText(token?"#"+token:"—",256,177);
       boardTexture.needsUpdate=true;render();
     }
     function applyTheme(){
       themeDark=document.documentElement.dataset.theme==="dark";
-      mats.ivory.color.setHex(themeDark?0x484848:palette.ivory);
-      mats.white.color.setHex(themeDark?0xE4E4E4:palette.white);
-      mats.sage.color.setHex(themeDark?0x777F7C:palette.sage);
-      mats.teal.color.setHex(themeDark?0x4D6B70:palette.teal);
+      // Use the same graphite and sage tones as the interface, while
+      // retaining the doctor's coat and skin tones for legibility.
+      mats.ivory.color.setHex(themeDark?0x363D3E:palette.ivory);
+      mats.white.color.setHex(themeDark?0xDCECE8:palette.white);
+      mats.sage.color.setHex(themeDark?0x526B65:palette.sage);
+      mats.teal.color.setHex(themeDark?0x558D82:palette.teal);
+      mats.honey.color.setHex(themeDark?0xC9A370:palette.honey);
+      mats.wood.color.setHex(themeDark?0x8D765C:palette.wood);
+      hemi.intensity=themeDark?1.65:2.2;
+      key.intensity=themeDark?2.05:3.0;
+      fill.intensity=themeDark?.65:.8;
+      boardUpdate();
       render();
     }
     function resize(){

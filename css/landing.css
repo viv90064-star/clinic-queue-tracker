@@ -83,3 +83,6 @@ body.public-entry:not(.public-home) .care-back-home { display:inline-flex; align
 @media(max-width:900px){.care-top-links{display:none!important}.care-specialty-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.care-doctor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.care-hero{grid-template-columns:1fr}.care-visual{min-height:300px}.care-benefits{grid-template-columns:1fr;gap:14px}.care-how-grid{grid-template-columns:1fr}}
 @media(max-width:540px){.care-specialty-grid,.care-doctor-grid{grid-template-columns:1fr 1fr;gap:10px}.care-doctor-grid{grid-template-columns:1fr}.care-specialty{padding:14px}.care-specialty-art{width:50px;height:50px}.care-specialty-art .material-symbols-outlined{font-size:28px}.care-specialty h3{font-size:.9rem}.care-hero{padding:22px 17px;gap:20px}.care-actions>a{flex:1 1 100%}.care-visual{min-height:270px}.care-header-login{padding:9px 12px}.care-back-home{font-size:.76rem}.care-top-links{display:none!important}}
 @media(prefers-reduced-motion:reduce){.care-orbits{animation:none}.care-preview,.care-specialty,.care-doctor,.care-primary,.care-secondary,.care-specialty-art .material-symbols-outlined{transition:none!important;transform:none!important}}
+
+/* Midnight Sage contrast */
+:root[data-theme="dark"] .care-header-login { color:var(--primary-btn-text); }

@@ -8,7 +8,7 @@
   --motion-honey: rgba(232, 189, 130, .16);
 }
 :root[data-theme="dark"] {
-  --motion-glow: rgba(255, 255, 255, .065);
+  --motion-glow: rgba(143, 201, 190, .09);
   --motion-honey: rgba(232, 189, 130, .07);
 }
 
@@ -141,9 +141,9 @@
   --motion-line: var(--primary);
 }
 :root[data-theme="dark"] {
-  --motion-glow: rgba(255, 255, 255, .09);
-  --motion-orbit: rgba(255, 255, 255, .12);
-  --motion-line: #E8BD82;
+  --motion-glow: rgba(143, 201, 190, .12);
+  --motion-orbit: rgba(143, 201, 190, .16);
+  --motion-line: #8FC9BE;
 }
 .clinic-motion-orbit {
   position: absolute;

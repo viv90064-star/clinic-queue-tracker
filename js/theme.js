@@ -12,7 +12,7 @@
 const THEME_STORAGE_KEY = "clinic_preferred_theme_ivory_v2";
 const LARGE_TEXT_STORAGE_KEY = "clinic_large_text_mode";
 const LIGHT_META_COLOR = "#F7F8F4";
-const DARK_META_COLOR = "#121212";
+const DARK_META_COLOR = "#151718";
 
 function tTheme(key, fallback) {
   if (typeof window !== "undefined" && window.I18n) {

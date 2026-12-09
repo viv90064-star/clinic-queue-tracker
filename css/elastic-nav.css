@@ -8,7 +8,7 @@
 .elastic-nav-rail path { fill:none; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .elastic-nav-base { stroke:var(--border-color); stroke-width:1.2; }
 .elastic-nav-highlight { stroke:var(--primary); stroke-width:1.8; }
-:root[data-theme="dark"] .elastic-nav-highlight { stroke:#E8BD82; }
+:root[data-theme="dark"] .elastic-nav-highlight { stroke:var(--brand-primary); }
 .elastic-nav-host > a, .elastic-nav-host > button { position:relative; z-index:1; }
 .sidebar-nav-list.elastic-nav-host .sidebar-nav-item { transition:color 180ms ease,background-color 180ms ease,border-color 180ms ease; }
 .sidebar-nav-list.elastic-nav-host .sidebar-nav-item:hover { background-color:transparent; color:var(--text-main); }

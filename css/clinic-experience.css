@@ -55,7 +55,7 @@
   background:radial-gradient(ellipse at var(--doctor-spot-x,50%) var(--doctor-spot-y,30%),rgba(32,91,99,.13),transparent 65%);
   opacity:0;transition:opacity .25s ease;
 }
-:root[data-theme="dark"] .care-doctor::before { background:radial-gradient(ellipse at var(--doctor-spot-x,50%) var(--doctor-spot-y,30%),rgba(232,189,130,.13),transparent 65%); }
+:root[data-theme="dark"] .care-doctor::before { background:radial-gradient(ellipse at var(--doctor-spot-x,50%) var(--doctor-spot-y,30%),rgba(143,201,190,.14),transparent 65%); }
 .care-doctor.is-tracking::before { opacity:1; }
 .care-doctor-top .care-avatar { transition:transform 380ms cubic-bezier(.22,1,.36,1),box-shadow 240ms ease; }
 .care-doctor.is-tracking .care-avatar { transform:translateY(-3px) rotate(-4deg);box-shadow:0 5px 12px rgba(0,0,0,.09); }
@@ -88,3 +88,10 @@
   .care-doctor::before { display:none; }
   .care-doctor-profile[open] .care-doctor-details,.care-specialty .care-specialty-art { animation:none!important; }
 }
+
+:root[data-theme="dark"] .clinic-scene-stage { background:radial-gradient(ellipse at 50% 35%,#293633,#202425 76%); }
+:root[data-theme="dark"] .care-doctor.is-featured { border-color:#638C83; }
+:root[data-theme="dark"] .care-doctor.is-featured .care-avatar { background:#324844;color:#A7DBD1; }
+:root[data-theme="dark"] .care-specialty-art { background:#293C39;color:#8FC9BE;box-shadow:inset 0 1px 0 rgba(143,201,190,.16),0 5px 0 #363D3E,0 8px 12px rgba(0,0,0,.16); }
+:root[data-theme="dark"] .clinic-scene-fallback { filter:brightness(.78) saturate(.84); }
+:root[data-theme="dark"] .clinic-diorama .care-preview-number { color:#E8BD82; }

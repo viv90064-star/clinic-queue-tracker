@@ -907,3 +907,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Midnight Sage contrast */
+:root[data-theme="dark"] .btn-wireframe-shaded { color:var(--primary-btn-text); }

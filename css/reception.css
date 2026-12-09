@@ -752,3 +752,6 @@
     width: 100%;
   }
 }
+
+/* Midnight Sage contrast */
+:root[data-theme="dark"] .btn-update-queue { color:var(--primary-btn-text); }
