@@ -11,8 +11,8 @@
   let startScene = false;
   const journeyStops = [
     { title:"Book your appointment", description:"Choose a specialist and a suitable time before visiting the clinic.", label:"Reception", target:[-1.4,.75,.45], visitor:[-1.9,1.65], zone:[-1.9,.65], zoom:1.10 },
-    { title:"Track your turn", description:"Check your queue position and estimated waiting time after signing in.", label:"Waiting area", target:[1.05,.65,1.1], visitor:[1.35,1.05], zone:[1.35,1.65], zoom:1.10 },
-    { title:"Meet your doctor", description:"Head to the consultation room when the clinic calls your token.", label:"Consultation", target:[.95,.85,-1.1], visitor:[.35,-.65], zone:[.75,-1.65], zoom:1.12 }
+    { title:"Track your turn", description:"Check your queue position and estimated waiting time after signing in.", label:"Waiting area", target:[1.28,.87,1.95], visitor:[1.28,2.04], zone:[1.28,1.95], zoom:1.19 },
+    { title:"Meet your doctor", description:"Head to the consultation room when the clinic calls your token.", label:"Consultation", target:[.2,1.0,-1.12], visitor:[.1,-.47], zone:[.25,-1.25], zoom:1.25 }
   ];
   const journeyButtons = Array.from(document.querySelectorAll("[data-journey-stop]"));
   let journeyIndex=0, onJourneyChange=null;
@@ -26,7 +26,7 @@
     if(title&&title.textContent!==item.title)title.textContent=item.title;
     if(description&&description.textContent!==item.description)description.textContent=item.description;
     if(count)count.textContent=String(index+1).padStart(2,"0")+" / 03";
-    if(changed&&onJourneyChange)onJourneyChange(index);
+    if(onJourneyChange)onJourneyChange(index,!changed);
   }
   function initJourney(){
     journeyButtons.forEach((button,i)=>button.addEventListener("click",()=>selectJourney(i)));
@@ -179,7 +179,7 @@
     let T,renderer;
     try {
       T=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");
-      renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});
+      renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
     } catch(err) { return; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
     renderer.setClearColor(0x000000,0);
@@ -198,8 +198,12 @@
     function person(x,z,coat,skin="skin"){
       const p=new T.Group();p.position.set(x,.16,z);root.add(p);
       const legs=[-.13,.13].map(x=>{
-        const leg=new T.Group();leg.position.set(x,.46,0);p.add(leg);
-        box(leg,.19,.44,.23,0,-.22,0,"slate");box(leg,.23,.10,.35,0,-.39,.05,"slate");
+        const leg=new T.Group();leg.position.set(x,.51,0);p.add(leg);
+        box(leg,.19,.22,.23,0,-.105,0,"slate");
+        const knee=new T.Group();knee.position.y=-.21;leg.add(knee);
+        box(knee,.17,.25,.20,0,-.125,0,"slate");
+        box(knee,.23,.10,.35,0,-.25,.05,"slate");
+        leg.userData.knee=knee;
         return leg;
       });
       sphere(p,.38,0,.78,0,coat,.8,1.05,.55);
@@ -233,12 +237,12 @@
     const nurse=person(-2.05,-.43,"teal");
     nurse.p.rotation.y=.15;
     const doctor=person(.25,-1.75,"white");
-    doctor.p.rotation.y=.15;doctor.arm.rotation.z=2.25;
+    doctor.p.rotation.y=-.10;doctor.arm.rotation.z=.16;
     // Waiting chairs with back rests, seat cushions and four legs.
     function chair(x,z){
-      box(root,.68,.14,.69,x,.54,z,"honey");
-      box(root,.68,.65,.13,x,.86,z-.31,"honey");
-      [-.25,.25].forEach(dx=>[-.25,.25].forEach(dz=>box(root,.075,.32,.075,x+dx,.35,z+dz,"wood")));
+      box(root,.68,.14,.69,x,.45,z,"honey");
+      box(root,.68,.65,.13,x,.78,z-.31,"honey");
+      [-.25,.25].forEach(dx=>[-.25,.25].forEach(dz=>box(root,.075,.18,.075,x+dx,.32,z+dz,"wood")));
     }
     chair(.3,1.95);chair(1.28,1.95);chair(2.26,1.95);
     const visitor=person(-1.9,1.65,"honey");visitor.p.rotation.y=Math.PI;
@@ -276,9 +280,10 @@
     const fill=new T.DirectionalLight(0xcbe9e5,.8);fill.position.set(-6,4,-2);scene.add(fill);
     let visible=false,raf=0,last=0,deadline=0,px=0,py=0,scrollLean=0;
     let viewWidth=0,viewHeight=0,roomHover=-1;
-    const look=new T.Vector3(0,1,0), cameraOffset=new T.Vector3(9.5,7.5,10.5);
+    const look=new T.Vector3(0,1,0), cameraOffset=new T.Vector3(9.5,7.5,10.5), desiredOffset=new T.Vector3(9.5,7.5,10.5);
     const desiredLook=new T.Vector3(...journeyStops[journeyIndex].target);
-    let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetUntil=0;
+    let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetStart=0,seatAmount=0,pendingPointer=null;
+    const GREET_MS=2300, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
     let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
     const ease=t=>t*t*(3-2*t);
     const lerp=(a,b,t)=>a+(b-a)*t;
@@ -294,34 +299,65 @@
         ring.material.opacity=i===journeyIndex?.75:i===roomHover?.40:.06;
       });
     }
-    function resetPose(){
-      visitor.legs.forEach(leg=>leg.rotation.x=0);
-      visitor.arm.rotation.x=0;visitor.left.rotation.x=0;visitor.p.position.y=.23;
-      nurse.arm.rotation.z=.16;doctor.arm.rotation.z=.2;
+    function turnToward(current,target,t){return current+Math.atan2(Math.sin(target-current),Math.cos(target-current))*t;}
+    function facing(index){return index===1?0:index===2?Math.atan2(.15,-1.28):Math.PI;}
+    function setSeat(amount,stride=0){
+      seatAmount=amount;
+      visitor.legs.forEach((leg,i)=>{
+        const swing=stride*(i===0?1:-1);
+        leg.rotation.x=-1.17*amount+swing*(1-amount);
+        leg.userData.knee.rotation.x=1.17*amount+Math.max(0,-swing)*.45*(1-amount);
+      });
+      visitor.p.position.y=lerp(STAND_Y,SEAT_Y,amount)+Math.abs(stride)*.035*(1-amount);
+      visitor.p.rotation.x=.055*amount;
+      visitor.arm.rotation.x=-.33*amount-stride*.55*(1-amount);
+      visitor.left.rotation.x=-.30*amount+stride*.55*(1-amount);
+    }
+    function restArms(){
+      nurse.arm.rotation.z=.16;doctor.arm.rotation.z=.16;
+      doctor.arm.rotation.x=0;visitor.arm.rotation.z=0;
     }
     function snapJourney(){
       const item=journeyStops[journeyIndex];
-      look.copy(desiredLook);zoom=desiredZoom;
-      visitor.p.position.set(item.visitor[0],.23,item.visitor[1]);
-      visitor.p.rotation.y=journeyIndex===0?Math.PI:journeyIndex===1?0:Math.PI;
-      transition=null;resetPose();updateView();updateRings();
+      look.copy(desiredLook);cameraOffset.copy(desiredOffset);zoom=desiredZoom;
+      visitor.p.position.set(item.visitor[0],STAND_Y,item.visitor[1]);
+      visitor.p.rotation.y=facing(journeyIndex);
+      transition=null;setSeat(journeyIndex===1?1:0);restArms();updateView();updateRings();
     }
-    function goToJourney(index){
+    function beginGreeting(){
+      greetStart=performance.now();
+      wake(GREET_MS+100);
+    }
+    function goToJourney(index,replay=false){
       const item=journeyStops[index];
       desiredLook.set(...item.target);desiredZoom=item.zoom;
+      desiredOffset.set(index===2?6.8:9.5,index===2?6.4:7.5,index===2?12:10.5);
       if(reduced.matches||!visible||document.hidden){snapJourney();render();return;}
-      const from=visitor.p.position.clone();
-      // Travel through the open central aisle instead of through furniture.
-      const to=new T.Vector3(item.visitor[0],.23,item.visitor[1]);
-      const path=[from];
-      if(Math.abs(from.x-to.x)>.9)path.push(new T.Vector3(from.x,.23,1.36),new T.Vector3(to.x,.23,1.36));
+      if(replay){if(!transition&&index!==1)beginGreeting();return;}
+      const from=visitor.p.position.clone(), initialSeat=seatAmount;
+      const standPoint=new T.Vector3(from.x,STAND_Y,from.z);
+      const leavingChair=initialSeat>.01;
+      if(leavingChair)standPoint.z=FRONT_Z;
+      const to=new T.Vector3(item.visitor[0],STAND_Y,index===1?FRONT_Z:item.visitor[1]);
+      // Route around the chair row via the clear aisle.
+      const path=[standPoint];
+      if(standPoint.z>2.22){
+        path.push(new T.Vector3(-.48,STAND_Y,FRONT_Z),new T.Vector3(-.48,STAND_Y,1.30));
+      }else if(Math.abs(standPoint.x-to.x)>.8){
+        path.push(new T.Vector3(standPoint.x,STAND_Y,1.30));
+      }
+      if(index===1){
+        path.push(new T.Vector3(-.48,STAND_Y,1.30),new T.Vector3(-.48,STAND_Y,FRONT_Z));
+      }else if(Math.abs(standPoint.x-to.x)>.8||standPoint.z>2.22){
+        path.push(new T.Vector3(to.x,STAND_Y,1.30));
+      }
       path.push(to);
       const points=path.filter((p,i)=>i===0||p.distanceTo(path[i-1])>.025);
       if(points.length<2)points.push(to.clone().add(new T.Vector3(.001,0,0)));
       const curve=new T.CatmullRomCurve3(points,false,"centripetal");
-      transition={start:performance.now(),fromLook:look.clone(),fromZoom:zoom,curve,duration:Math.max(1050,Math.min(2300,curve.getLength()*520))};
-      greetUntil=transition.start+transition.duration+850;
-      updateRings();wake(transition.duration+950);
+      const rise=leavingChair?560:0, walk=Math.max(850,Math.min(3200,curve.getLength()*430)), settle=index===1?720:380;
+      transition={start:performance.now(),fromLook:look.clone(),fromZoom:zoom,fromOffset:cameraOffset.clone(),from,fromAngle:visitor.p.rotation.y,initialSeat,standPoint,to,curve,distance:curve.getLength(),rise,walk,settle,duration:rise+walk+settle,settleAngle:null};
+      greetStart=0;updateRings();wake(transition.duration+GREET_MS+150);
     }
     onJourneyChange=goToJourney;
     const raycaster=new T.Raycaster(),pointer=new T.Vector2();
@@ -368,39 +404,63 @@
     function animate(now){
       raf=0;
       if(!visible||reduced.matches||document.hidden)return;
-      if(now-last>=30){
-        const dt=last?Math.min((now-last)/1000,.06):.03;last=now;
-        const follow=1-Math.exp(-dt*7);
-        root.rotation.y+=(px*.10+scrollLean*.06-root.rotation.y)*follow;
-        root.rotation.x+=(py*.025-root.rotation.x)*follow;
-        if(lightTransition){
-          const t=ease(Math.min(1,(now-lightTransition.start)/420));
-          hemi.intensity=lerp(lightTransition.hemi,lightingTarget.hemi,t);
-          key.intensity=lerp(lightTransition.key,lightingTarget.key,t);
-          fill.intensity=lerp(lightTransition.fill,lightingTarget.fill,t);
-          if(t>=1)lightTransition=null;
-        }
-        if(transition){
-          const t=Math.min(1,(now-transition.start)/transition.duration);
-          const cameraT=ease(Math.min(1,(now-transition.start)/1050));
-          look.copy(transition.fromLook).lerp(desiredLook,cameraT);zoom=lerp(transition.fromZoom,desiredZoom,cameraT);updateView();
-          const pos=transition.curve.getPointAt(ease(t));
-          const tangent=transition.curve.getTangentAt(Math.min(.999,ease(t)));
-          visitor.p.position.copy(pos);
-          if(tangent.lengthSq()>.001)visitor.p.rotation.y=Math.atan2(tangent.x,tangent.z);
-          const stride=Math.sin(now*.018)*.38*Math.sin(Math.PI*t);
-          visitor.legs[0].rotation.x=stride;visitor.legs[1].rotation.x=-stride;
-          visitor.arm.rotation.x=-stride*.65;visitor.left.rotation.x=stride*.65;
-          visitor.p.position.y=.23+Math.abs(stride)*.06;
-          if(t>=1){transition=null;resetPose();visitor.p.rotation.y=journeyIndex===1?0:Math.PI;}
-        }
-        const greeting=now<greetUntil&&!transition;
-        nurse.arm.rotation.z=journeyIndex===0&&greeting?1.9+Math.sin(now*.012)*.24:.16;
-        doctor.arm.rotation.z=journeyIndex===2&&greeting?2.1+Math.sin(now*.012)*.24:.2;
-        render();
+      // Use the display refresh rate, rather than discarding every other frame.
+      const dt=last?Math.min((now-last)/1000,.05):1/60;last=now;
+      const follow=1-Math.exp(-dt*7);
+      root.rotation.y+=(px*.055+scrollLean*.035-root.rotation.y)*follow;
+      root.rotation.x+=(py*.016-root.rotation.x)*follow;
+      if(pendingPointer){
+        const hover=roomAt(pendingPointer);pendingPointer=null;
+        if(hover!==roomHover){roomHover=hover;stage.classList.toggle("is-room-hovered",hover>=0);updateRings();}
       }
-      if(now<deadline||transition||lightTransition||Math.abs(root.rotation.y-px*.10-scrollLean*.06)>.002||Math.abs(root.rotation.x-py*.025)>.002)raf=requestAnimationFrame(animate);
-      else {resetPose();render();last=0;}
+      if(lightTransition){
+        const t=ease(Math.min(1,(now-lightTransition.start)/420));
+        hemi.intensity=lerp(lightTransition.hemi,lightingTarget.hemi,t);
+        key.intensity=lerp(lightTransition.key,lightingTarget.key,t);
+        fill.intensity=lerp(lightTransition.fill,lightingTarget.fill,t);
+        if(t>=1)lightTransition=null;
+      }
+      if(transition){
+        const tr=transition, elapsed=Math.max(0,now-tr.start);
+        const cameraT=ease(Math.min(1,elapsed/1250));
+        look.copy(tr.fromLook).lerp(desiredLook,cameraT);
+        cameraOffset.copy(tr.fromOffset).lerp(desiredOffset,cameraT);
+        zoom=lerp(tr.fromZoom,desiredZoom,cameraT);updateView();
+        if(elapsed<tr.rise){
+          const t=ease(elapsed/tr.rise);
+          visitor.p.position.copy(tr.from).lerp(tr.standPoint,t);
+          visitor.p.rotation.y=turnToward(tr.fromAngle,0,t);setSeat(tr.initialSeat*(1-t));
+        }else if(elapsed<tr.rise+tr.walk){
+          const t=(elapsed-tr.rise)/tr.walk, progress=ease(t);
+          visitor.p.position.copy(tr.curve.getPointAt(progress));
+          const tangent=tr.curve.getTangentAt(Math.min(.999,progress));
+          if(tangent.lengthSq()>.001)visitor.p.rotation.y=turnToward(visitor.p.rotation.y,Math.atan2(tangent.x,tangent.z),1-Math.exp(-dt*12));
+          const stride=Math.sin(progress*tr.distance*10)*.31*Math.min(1,t*7,(1-t)*7);
+          setSeat(0,stride);
+        }else{
+          const t=ease(Math.min(1,(elapsed-tr.rise-tr.walk)/tr.settle));
+          if(tr.settleAngle===null)tr.settleAngle=visitor.p.rotation.y;
+          const item=journeyStops[journeyIndex];
+          visitor.p.position.set(lerp(tr.to.x,item.visitor[0],t),STAND_Y,lerp(tr.to.z,item.visitor[1],t));
+          visitor.p.rotation.y=turnToward(tr.settleAngle,facing(journeyIndex),t);
+          setSeat(journeyIndex===1?t:0);
+          if(t>=1){
+            transition=null;look.copy(desiredLook);cameraOffset.copy(desiredOffset);zoom=desiredZoom;updateView();
+            visitor.p.rotation.y=facing(journeyIndex);setSeat(journeyIndex===1?1:0);
+            if(journeyIndex!==1){greetStart=now;deadline=Math.max(deadline,now+GREET_MS+100);}
+          }
+        }
+      }
+      const greeting=greetStart?Math.min(1,Math.max(0,(now-greetStart)/GREET_MS)):1;
+      const envelope=ease(Math.min(1,greeting/.20))*ease(Math.min(1,(1-greeting)/.22));
+      const wave=(1.95+.30*Math.sin(greeting*Math.PI*6))*envelope;
+      nurse.arm.rotation.z=.16+(journeyIndex===0&&!transition?wave:0);
+      doctor.arm.rotation.z=.16+(journeyIndex===2&&!transition?wave:0);
+      doctor.arm.rotation.x=journeyIndex===2&&!transition?-.16*envelope:0;
+      visitor.arm.rotation.z=journeyIndex===2&&!transition?.56*envelope:0;
+      render();
+      if(now<deadline||transition||lightTransition||pendingPointer||Math.abs(root.rotation.y-px*.055-scrollLean*.035)>.001||Math.abs(root.rotation.x-py*.016)>.001)raf=requestAnimationFrame(animate);
+      else {restArms();render();last=0;}
     }
     function wake(ms=750){
       if(!visible||reduced.matches||document.hidden)return;
@@ -409,12 +469,12 @@
     }
     function stop(){
       if(raf)cancelAnimationFrame(raf);raf=0;last=0;deadline=0;
-      root.rotation.set(0,0,0);snapJourney();
+      root.rotation.set(0,0,0);pendingPointer=null;greetStart=0;snapJourney();
       hemi.intensity=lightingTarget.hemi;key.intensity=lightingTarget.key;fill.intensity=lightingTarget.fill;lightTransition=null;render();
     }
     function setVisible(next){
       const was=visible;visible=next;
-      if(visible){resize();boardUpdate();render();if(!was){greetUntil=performance.now()+1800;wake(1800);}}
+      if(visible){resize();boardUpdate();render();if(!was&&journeyIndex!==1)beginGreeting();}
       else stop();
     }
     if("IntersectionObserver" in window)new IntersectionObserver(e=>setVisible(e[0].isIntersecting&&home.classList.contains("active-view")),{threshold:.03}).observe(stage);
@@ -423,12 +483,12 @@
     else window.addEventListener("resize",resize,{passive:true});
     stage.addEventListener("pointermove",e=>{
       if(!fine.matches||e.pointerType!=="mouse")return;
-      roomHover=roomAt(e);stage.classList.toggle("is-room-hovered",roomHover>=0);updateRings();render();
-      if(reduced.matches)return;
-      const r=stage.getBoundingClientRect();
+      if(reduced.matches){roomHover=roomAt(e);stage.classList.toggle("is-room-hovered",roomHover>=0);updateRings();render();return;}
+      const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
+      pendingPointer={clientX:e.clientX,clientY:e.clientY};
       px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;wake(600);
     },{passive:true});
-    stage.addEventListener("pointerleave",()=>{px=0;py=0;roomHover=-1;stage.classList.remove("is-room-hovered");updateRings();render();wake(700);},{passive:true});
+    stage.addEventListener("pointerleave",()=>{px=0;py=0;pendingPointer=null;roomHover=-1;stage.classList.remove("is-room-hovered");updateRings();render();wake(700);},{passive:true});
     let pointerStart=null;
     stage.addEventListener("pointerdown",e=>{pointerStart={x:e.clientX,y:e.clientY};},{passive:true});
     stage.addEventListener("pointercancel",()=>{pointerStart=null;});
