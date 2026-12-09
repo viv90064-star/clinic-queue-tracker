@@ -778,12 +778,12 @@ function renderLiveQueueTimeline(targetTokenId) {
     timelineActiveCount.textContent = String(activeRows.length);
   }
 
-  liveQueueTimelineList.innerHTML = activeRows.map((tok) => {
+  const timelineHtml = activeRows.map((tok) => {
     const isSelf = tok.token_id === targetTokenId;
     const badgeHtml = window.ClinicUI ? window.ClinicUI.renderStatusBadgeHtml(tok.status) : `<span>${escapeHtml(tok.status)}</span>`;
     const deptLabel = tok.departmentKey ? t(tok.departmentKey) : t("dept_general");
     return `
-      <div class="timeline-row ${isSelf ? "is-you" : ""}">
+      <div class="timeline-row ${isSelf ? "is-you" : ""}" data-motion-key="${escapeHtml(tok.token_id)}" data-motion-status="${escapeHtml(tok.status)}">
         <div class="timeline-row-left">
           <span class="timeline-token-id">#${escapeHtml(tok.token_id)}</span>
           <div>
@@ -794,7 +794,8 @@ function renderLiveQueueTimeline(targetTokenId) {
         ${badgeHtml}
       </div>
     `;
-  }).join("");
+  }).join("")
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(liveQueueTimelineList,timelineHtml);else liveQueueTimelineList.innerHTML=timelineHtml;;
 
   if (statusRoomDirectionsCard) {
     const doc = window.QueueService.getDoctorInfo("dept_general");
@@ -825,16 +826,16 @@ function renderSpecialistGrid() {
   }
 
   const visible = entries.filter(e => activeSpecialistFilter === "all" || e.dept === activeSpecialistFilter);
-  specialistCardsGrid.innerHTML = visible.map(({ dept, doc }) => {
+  const specialistHtml = visible.map(({ dept, doc }) => {
     const isSelected = dept === currentDept;
     const availKey = doc.id === "doc-01" ? (qState.doctor_availability || "available") : "available";
     const availHtml = window.ClinicUI ? window.ClinicUI.renderDoctorAvailabilityHtml(availKey) : `<span>${escapeHtml(availKey)}</span>`;
     const roomStr = doc.room === "Room 1" ? t("room_name") : doc.room;
     return `
-      <button type="button" class="specialist-card ${isSelected ? "selected" : ""}" data-select-dept="${escapeHtml(dept)}">
+      <button type="button" class="specialist-card ${isSelected ? "selected" : ""}" data-motion-key="${escapeHtml(dept)}" data-select-dept="${escapeHtml(dept)}" aria-pressed="${isSelected}">
         <div>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
-            ${availHtml}
+            ${availHtml}<span class="clinic-selection-tick" aria-hidden="true">✓</span>
           </div>
           <div class="suite-doctor-name" style="font-size: 1rem;">${escapeHtml(doc.name)}</div>
           <div class="suite-doctor-meta">${escapeHtml(t(dept))} • ${escapeHtml(roomStr)}</div>
@@ -844,7 +845,8 @@ function renderSpecialistGrid() {
         </div>
       </button>
     `;
-  }).join("");
+  }).join("")
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(specialistCardsGrid,specialistHtml);else specialistCardsGrid.innerHTML=specialistHtml;;
 }
 
 function syncSlotPillsUI() {
@@ -875,6 +877,7 @@ function updateBookingSummaryCard() {
   if (summaryDepartmentLabel) summaryDepartmentLabel.textContent = `${t(deptKey)} • ${roomStr}`;
   if (summaryDateText && bookDate) summaryDateText.textContent = bookDate.value || window.QueueService.getTodayDateISO();
   if (summaryTimeText && bookTimeSlot) summaryTimeText.textContent = t(bookTimeSlot.value || "slot_0930");
+  window.ClinicMotion?.updateBooking();
 }
 
 function renderPatientHistoryView() {
@@ -1427,6 +1430,7 @@ function handleAppointmentSubmit(event) {
 
     bookVisitNote.value = "";
     renderBookingConfirmation(result.appointment);
+    window.ClinicMotion?.bookingSuccess();
     renderMyAppointments();
     renderPatientDashboardBento();
     syncSlotPillsUI();
@@ -1522,7 +1526,7 @@ function renderReceptionDashboard() {
     return true;
   });
 
-  queueTableBody.innerHTML = "";
+  const queueRows = document.createDocumentFragment();
   if (filteredRows.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
@@ -1530,12 +1534,15 @@ function renderReceptionDashboard() {
         ${t("empty_queue_msg")}
       </td>
     `;
-    queueTableBody.appendChild(emptyRow);
+    queueRows.appendChild(emptyRow);
+    if(window.ClinicMotion)window.ClinicMotion.renderRows(queueTableBody,queueRows);else queueTableBody.replaceChildren(queueRows);
     return;
   }
 
   filteredRows.forEach((item) => {
     const row = document.createElement("tr");
+    row.dataset.motionKey=String(item.appointmentId || item.tokenId);
+    row.dataset.motionStatus=String(item.status);
     const deptText = t(item.departmentKey || "dept_general");
     const slotText = item.timeSlotKey ? t(item.timeSlotKey) : "";
     const aptTag = item.isAppointment
@@ -1591,8 +1598,9 @@ function renderReceptionDashboard() {
       <td>${badgeHtml}</td>
       <td class="col-action">${actionsHtml}</td>
     `;
-    queueTableBody.appendChild(row);
+    queueRows.appendChild(row);
   });
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(queueTableBody,queueRows);else queueTableBody.replaceChildren(queueRows);
 }
 
 function callTokenAndSync(tokenId) {
@@ -1631,6 +1639,7 @@ async function handlePatientLogin(event) {
   try {
     patientLoginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     patientLoginSubmitBtn.disabled = true;
+    patientLoginSubmitBtn.setAttribute("aria-busy","true");
 
     pendingLandingIntent = readLandingIntent() || pendingLandingIntent;
     clearRouteQueryParams();
@@ -1641,6 +1650,7 @@ async function handlePatientLogin(event) {
   } finally {
     patientLoginSubmitBtn.innerHTML = `<span data-i18n="btn_patient_signin">${t("btn_patient_signin")}</span><span class="btn-arrow" aria-hidden="true">→</span>`;
     patientLoginSubmitBtn.disabled = false;
+    patientLoginSubmitBtn.removeAttribute("aria-busy");
   }
 }
 
@@ -1661,6 +1671,7 @@ async function handleStaffLogin(event) {
   try {
     loginSubmitBtn.innerHTML = `<span>${t("btn_signing_in")}</span>`;
     loginSubmitBtn.disabled = true;
+    loginSubmitBtn.setAttribute("aria-busy","true");
 
     pendingLandingIntent = null;
     clearRouteQueryParams();
@@ -1672,6 +1683,7 @@ async function handleStaffLogin(event) {
   } finally {
     loginSubmitBtn.innerHTML = `<span data-i18n="btn_staff_signin">${t("btn_staff_signin")}</span><span class="btn-arrow" aria-hidden="true">→</span>`;
     loginSubmitBtn.disabled = false;
+    loginSubmitBtn.removeAttribute("aria-busy");
   }
 }
 
@@ -2071,11 +2083,14 @@ document.addEventListener("DOMContentLoaded", () => {
   backToLookupBtn.addEventListener("click", showPatientLookupView);
 
   refreshBtn.addEventListener("click", () => {
-    refreshBtn.innerHTML = `<span>↻ ${t("btn_checking")}</span>`;
+    if(refreshBtn.getAttribute("aria-busy")==="true")return;
+    refreshBtn.setAttribute("aria-busy","true");
+    refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span>${t("btn_checking")}</span>`;
     setTimeout(() => {
       renderPatientStatus();
       updateLiveHeaderTicker();
-      refreshBtn.innerHTML = `<span aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${t("btn_refresh_queue")}</span>`;
+      refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${t("btn_refresh_queue")}</span>`;
+      refreshBtn.removeAttribute("aria-busy");
     }, 250);
   });
 

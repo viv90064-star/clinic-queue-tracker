@@ -252,14 +252,14 @@ function renderQueueStatus() {
     if (qsTimelineCount) {
       qsTimelineCount.textContent = String(activeRows.length);
     }
-    qsLiveQueueTimeline.innerHTML = activeRows.map((tok) => {
+    const timelineHtml = activeRows.map((tok) => {
       const isSelf = tok.token_id === info.tokenId;
       const badgeHtml = window.ClinicUI
         ? window.ClinicUI.renderStatusBadgeHtml(tok.status)
         : `<span class="status-pill ${tok.status}">${esc(tok.status)}</span>`;
       const deptLabel = tok.departmentKey ? qsT(tok.departmentKey) : qsT("dept_general");
       return `
-        <div class="timeline-row ${isSelf ? "is-you" : ""}">
+        <div class="timeline-row ${isSelf ? "is-you" : ""}" data-motion-key="${esc(tok.token_id)}" data-motion-status="${esc(tok.status)}">
           <div class="timeline-row-left">
             <span class="timeline-token-id">#${esc(tok.token_id)}</span>
             <div>
@@ -270,7 +270,8 @@ function renderQueueStatus() {
           ${badgeHtml}
         </div>
       `;
-    }).join("");
+    }).join("")
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(qsLiveQueueTimeline,timelineHtml);else qsLiveQueueTimeline.innerHTML=timelineHtml;;
   }
 
   if (qsRoomDirectionsBox && window.QueueService) {
@@ -369,10 +370,13 @@ closeTurnStatusBtn.addEventListener("click", () => {
 });
 
 refreshBtn.addEventListener("click", () => {
-  refreshBtn.innerHTML = `<span>↻ ${qsT("btn_checking")}</span>`;
+  if(refreshBtn.getAttribute("aria-busy")==="true")return;
+    refreshBtn.setAttribute("aria-busy","true");
+    refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span>${qsT("btn_checking")}</span>`;
   setTimeout(() => {
     renderQueueStatus();
-    refreshBtn.innerHTML = `<span aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${qsT("btn_refresh_queue")}</span>`;
+    refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${qsT("btn_refresh_queue")}</span>`;
+      refreshBtn.removeAttribute("aria-busy");
   }, 250);
 });
 

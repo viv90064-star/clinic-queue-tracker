@@ -192,16 +192,19 @@ function renderDashboard() {
     return true;
   });
 
-  queueTableBody.innerHTML = "";
+  const queueRows = document.createDocumentFragment();
   if (filteredRows.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `<td colspan="4" class="table-empty-cell">${recT("empty_queue_msg")}</td>`;
-    queueTableBody.appendChild(emptyRow);
+    queueRows.appendChild(emptyRow);
+    if(window.ClinicMotion)window.ClinicMotion.renderRows(queueTableBody,queueRows);else queueTableBody.replaceChildren(queueRows);
     return;
   }
 
   filteredRows.forEach((item) => {
     const row = document.createElement("tr");
+    row.dataset.motionKey=String(item.appointmentId || item.tokenId);
+    row.dataset.motionStatus=String(item.status);
     const deptText = recT(item.departmentKey || "dept_general");
     const slotText = item.timeSlotKey ? recT(item.timeSlotKey) : "";
     const aptTag = item.isAppointment
@@ -253,8 +256,9 @@ function renderDashboard() {
       <td>${badgeHtml}</td>
       <td class="col-action">${actionsHtml}</td>
     `;
-    queueTableBody.appendChild(row);
+    queueRows.appendChild(row);
   });
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(queueTableBody,queueRows);else queueTableBody.replaceChildren(queueRows);
 }
 
 function openRecCancelModal(ctx, triggerEl) {
