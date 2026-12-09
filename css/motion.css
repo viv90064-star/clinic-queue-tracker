@@ -250,3 +250,68 @@
   .booking-success-card.visible, .confirm-modal-overlay.visible .confirm-modal-card,
   .progress-segment.active { animation: none !important; }
 }
+
+/* Patient portal: flowing silk ribbons and quiet, theme-aware ambient light.
+   The decorative layer is clipped independently of the content and controls. */
+.bento-hero-lookup, .queue-hero-editorial {
+  --silk-stroke: #205B63;
+  --silk-soft-stroke: #77AFA4;
+  --silk-sage: rgba(143,201,190,.20);
+  --silk-honey: rgba(232,189,130,.13);
+}
+:root[data-theme="dark"] .bento-hero-lookup,
+:root[data-theme="dark"] .queue-hero-editorial {
+  --silk-stroke: #8FC9BE;
+  --silk-soft-stroke: #A7DBD1;
+  --silk-sage: rgba(143,201,190,.085);
+  --silk-honey: rgba(232,189,130,.065);
+}
+.bento-hero-lookup::before, .queue-hero-editorial::before {
+  background: radial-gradient(ellipse at 92% 8%,var(--silk-sage),transparent 62%),
+    radial-gradient(ellipse at 95% 94%,var(--silk-honey),transparent 54%);
+  opacity:1;
+}
+.clinic-motion-silk {
+  position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;
+  pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 20%,rgba(0,0,0,.18) 42%,#000 77%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 20%,rgba(0,0,0,.18) 42%,#000 77%);
+}
+.clinic-motion-silk svg {
+  position:absolute;inset:-12% -9% -12% 15%;width:94%;height:124%;
+  overflow:visible;color:var(--silk-stroke);
+  transform:translate3d(var(--orbit-x,0px),var(--orbit-y,0px),0);
+  transition:transform 750ms var(--motion-ease);
+}
+.clinic-silk-ribbon { opacity:.21; }
+.clinic-silk-ribbon--soft { color:var(--silk-soft-stroke);opacity:.15; }
+:root[data-theme="dark"] .clinic-silk-ribbon { opacity:.22; }
+:root[data-theme="dark"] .clinic-silk-ribbon--soft { opacity:.13; }
+/* Gentle finite movement, not a persistent animated background. */
+.clinic-motion-silk.is-flowing .clinic-silk-ribbon {
+  animation:clinic-silk-flow 4.6s cubic-bezier(.42,0,.58,1) both;
+  transform-origin:76% 45%;
+}
+.clinic-motion-silk.is-flowing .clinic-silk-ribbon--soft {
+  animation:clinic-silk-soft-flow 4.6s cubic-bezier(.42,0,.58,1) both;
+  transform-origin:76% 55%;
+}
+@keyframes clinic-silk-flow {
+  0%,100% { transform:translate(0,0) skewY(0deg); }
+  50% { transform:translate(-13px,7px) skewY(-3deg); }
+}
+@keyframes clinic-silk-soft-flow {
+  0%,100% { transform:translate(0,0); }
+  50% { transform:translate(9px,-9px) skewY(2deg); }
+}
+@media(max-width:600px) {
+  .clinic-motion-silk { opacity:.7;mask-image:linear-gradient(90deg,transparent 30%,#000 95%);-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 95%); }
+  .clinic-motion-silk svg { left:26%;width:84%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .clinic-motion-silk svg { transform:none!important;transition:none!important; }
+  .clinic-motion-silk .clinic-silk-ribbon { animation:none!important;transform:none!important; }
+  .bento-hero-lookup::before,.queue-hero-editorial::before {
+    background:radial-gradient(ellipse at 92% 8%,var(--silk-sage),transparent 62%),radial-gradient(ellipse at 95% 94%,var(--silk-honey),transparent 54%);
+  }
+}

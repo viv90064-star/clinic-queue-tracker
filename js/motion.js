@@ -66,29 +66,69 @@
   }
 
 
-  // Draw a decorative line and concentric arcs without changing layout or text.
+  // Draw decorative lines and patient-specific silk ribbons without changing layout or text.
   function initEditorialDetails(heroes) {
     const svgNS = "http://www.w3.org/2000/svg";
     heroes.forEach(hero => {
-      const orbit = document.createElement("div");
-      orbit.className = "clinic-motion-orbit";
-      orbit.setAttribute("aria-hidden", "true");
-      const svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("viewBox", "0 0 280 280");
-      svg.setAttribute("focusable", "false");
-      [60, 83, 106, 129].forEach((radius, index) => {
-        const circle = document.createElementNS(svgNS, "circle");
-        circle.setAttribute("cx", "140");
-        circle.setAttribute("cy", "140");
-        circle.setAttribute("r", String(radius));
-        circle.setAttribute("fill", "none");
-        circle.setAttribute("stroke", "currentColor");
-        circle.setAttribute("stroke-width", index === 1 ? "1.4" : "1");
-        circle.setAttribute("stroke-dasharray", index % 2 ? "100 25" : "none");
-        svg.appendChild(circle);
-      });
-      orbit.appendChild(svg);
-      hero.prepend(orbit);
+      if (hero.matches(".bento-hero-lookup, .queue-hero-editorial")) {
+        const silk = document.createElement("div");
+        silk.className = "clinic-motion-silk";
+        silk.setAttribute("aria-hidden", "true");
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", "0 0 640 300");
+        svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+        svg.setAttribute("focusable", "false");
+        // Two families of open Bezier curves; the text remains on the quiet side.
+        for (let family=0;family<2;family++) {
+          const group = document.createElementNS(svgNS, "g");
+          group.setAttribute("class", family ? "clinic-silk-ribbon clinic-silk-ribbon--soft" : "clinic-silk-ribbon");
+          for(let i=0;i<(family?5:9);i++){
+            const p=document.createElementNS(svgNS,"path");
+            const n=i*15+family*21;
+            p.setAttribute("d",family
+              ? "M 180 "+(315+n)+" C 380 "+(315+n)+", 290 "+(-70+n)+", 710 "+(35+n)
+              : "M 125 "+(-90+n)+" C 340 "+(-95+n)+", 325 "+(330+n)+", 710 "+(112+n));
+            p.setAttribute("fill","none");
+            p.setAttribute("stroke","currentColor");
+            p.setAttribute("stroke-width",family?"0.9":"1.1");
+            p.setAttribute("vector-effect","non-scaling-stroke");
+            group.appendChild(p);
+          }
+          svg.appendChild(group);
+        }
+        silk.appendChild(svg);
+        hero.prepend(silk);
+        // A short entrance motion once visible; stop after one pass.
+        if ("IntersectionObserver" in window) {
+          const observer=new IntersectionObserver(entries=>{
+            if(entries.some(entry=>entry.isIntersecting)){
+              if(!reduced.matches)silk.classList.add("is-flowing");
+              observer.disconnect();
+            }
+          },{threshold:.08});
+          observer.observe(hero);
+        } else if(!reduced.matches)silk.classList.add("is-flowing");
+      } else {
+        const orbit = document.createElement("div");
+        orbit.className = "clinic-motion-orbit";
+        orbit.setAttribute("aria-hidden", "true");
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", "0 0 280 280");
+        svg.setAttribute("focusable", "false");
+        [60, 83, 106, 129].forEach((radius, index) => {
+          const circle = document.createElementNS(svgNS, "circle");
+          circle.setAttribute("cx", "140");
+          circle.setAttribute("cy", "140");
+          circle.setAttribute("r", String(radius));
+          circle.setAttribute("fill", "none");
+          circle.setAttribute("stroke", "currentColor");
+          circle.setAttribute("stroke-width", index === 1 ? "1.4" : "1");
+          circle.setAttribute("stroke-dasharray", index % 2 ? "100 25" : "none");
+          svg.appendChild(circle);
+        });
+        orbit.appendChild(svg);
+        hero.prepend(orbit);
+      }
       const heading = hero.querySelector(".page-title");
       if (heading) {
         const line = document.createElement("span");
@@ -220,8 +260,9 @@
           frame = 0;
           hero.style.setProperty("--motion-x", x.toFixed(1) + "%");
           hero.style.setProperty("--motion-y", y.toFixed(1) + "%");
-          hero.style.setProperty("--orbit-x", ((x - 50) * .17).toFixed(1) + "px");
-          hero.style.setProperty("--orbit-y", ((y - 50) * .17).toFixed(1) + "px");
+          const factor = hero.matches(".bento-hero-lookup, .queue-hero-editorial") ? .10 : .17;
+          hero.style.setProperty("--orbit-x", ((x - 50) * factor).toFixed(1) + "px");
+          hero.style.setProperty("--orbit-y", ((y - 50) * factor).toFixed(1) + "px");
         });
       }, { passive: true });
       hero.addEventListener("pointerleave", () => {
