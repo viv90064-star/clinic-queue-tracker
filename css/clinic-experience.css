@@ -35,3 +35,56 @@
 .care-doctor-grid.is-carousel .care-doctor:hover { transform:scale(1); }
 @media(max-width:600px){.clinic-scene-stage{height:240px}.care-doctor-grid.is-carousel{--card-width:85%;gap:12px}.care-doctor-grid.is-carousel::before,.care-doctor-grid.is-carousel::after{flex-basis:max(0px,calc((100% - var(--card-width))/2 - 12px));}}
 @media(prefers-reduced-motion:reduce){.clinic-scene-canvas,.care-specialty-art .material-symbols-outlined,.care-doctor-grid.is-carousel .care-doctor{transition:none!important;transform:none!important}.care-carousel-button{transition:none!important}}
+
+/* Doctor directory micro-interactions. The interactive hit targets stay still. */
+.care-doctor-grid.is-carousel { position:relative; }
+.care-doctor-grid.is-carousel .care-doctor {
+  --doctor-scale:.97;
+  --doctor-tilt-x:0deg;
+  --doctor-tilt-y:0deg;
+  position:relative;
+  isolation:isolate;
+  transform:perspective(900px) rotateX(var(--doctor-tilt-x)) rotateY(var(--doctor-tilt-y)) scale(var(--doctor-scale));
+  transition:transform 260ms cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .25s ease;
+}
+.care-doctor-grid.is-carousel .care-doctor.is-featured,
+.care-doctor-grid.is-carousel .care-doctor:hover { --doctor-scale:1; transform:perspective(900px) rotateX(var(--doctor-tilt-x)) rotateY(var(--doctor-tilt-y)) scale(var(--doctor-scale)); }
+.care-doctor-grid.is-carousel .care-doctor.is-tracking { transition:transform 85ms ease-out,border-color .25s ease,box-shadow .25s ease; }
+.care-doctor::before {
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at var(--doctor-spot-x,50%) var(--doctor-spot-y,30%),rgba(32,91,99,.13),transparent 65%);
+  opacity:0;transition:opacity .25s ease;
+}
+:root[data-theme="dark"] .care-doctor::before { background:radial-gradient(ellipse at var(--doctor-spot-x,50%) var(--doctor-spot-y,30%),rgba(232,189,130,.13),transparent 65%); }
+.care-doctor.is-tracking::before { opacity:1; }
+.care-doctor-top .care-avatar { transition:transform 380ms cubic-bezier(.22,1,.36,1),box-shadow 240ms ease; }
+.care-doctor.is-tracking .care-avatar { transform:translateY(-3px) rotate(-4deg);box-shadow:0 5px 12px rgba(0,0,0,.09); }
+.care-doctor-profile { border-top:1px solid var(--border-subtle);margin:16px 0 14px;padding-top:10px; }
+.care-doctor-profile summary {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;
+  cursor:pointer;list-style:none;color:var(--text-main);font-size:.83rem;font-weight:650;
+}
+.care-doctor-profile summary::-webkit-details-marker { display:none; }
+.care-doctor-profile summary:focus-visible { outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:5px; }
+.care-doctor-profile summary .material-symbols-outlined { font-size:20px;transition:transform 250ms cubic-bezier(.22,1,.36,1); }
+.care-doctor-profile[open] summary .material-symbols-outlined { transform:rotate(180deg); }
+.care-doctor-profile .care-doctor-details { margin:0;padding:7px 0 5px;border:0;display:flex;flex-direction:column;gap:9px; }
+.care-doctor-profile[open] .care-doctor-details { animation:doctor-details-in 260ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes doctor-details-in { from{opacity:.5;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)} }
+.care-doctor-cta { position:relative;overflow:hidden; }
+.care-doctor-cta .material-symbols-outlined { transform:translate(var(--doctor-arrow-x,0px),var(--doctor-arrow-y,0px));transition:transform 220ms cubic-bezier(.22,1,.36,1); }
+.care-doctor-cta:hover .material-symbols-outlined { transform:translate(calc(3px + var(--doctor-arrow-x,0px)),var(--doctor-arrow-y,0px)); }
+.care-doctor-grid.is-carousel.is-dragging { scroll-snap-type:none;cursor:grabbing;user-select:none; }
+.care-doctor-grid.is-carousel.is-dragging .care-doctor { --doctor-tilt-x:0deg!important;--doctor-tilt-y:0deg!important;cursor:grabbing;transition:none; }
+@media(hover:hover) and (pointer:fine) {
+  .care-doctor-grid.is-carousel .care-doctor-top { cursor:grab; }
+  .care-doctor-grid.is-carousel.is-dragging .care-doctor-top { cursor:grabbing; }
+  .care-specialty:hover .care-specialty-art,.care-specialty:focus-visible .care-specialty-art { animation:specialty-icon-pop 440ms cubic-bezier(.22,1,.36,1); }
+}
+@keyframes specialty-icon-pop { 0%,100%{transform:translateY(0)}45%{transform:translateY(-5px) rotate(-3deg)} }
+@media(prefers-reduced-motion:reduce) {
+  .care-doctor-grid.is-carousel .care-doctor,.care-doctor-grid.is-carousel .care-doctor.is-featured,.care-doctor-grid.is-carousel .care-doctor:hover,
+  .care-doctor .care-avatar,.care-doctor-cta .material-symbols-outlined,.care-doctor-profile summary .material-symbols-outlined { transition:none!important;transform:none!important; }
+  .care-doctor::before { display:none; }
+  .care-doctor-profile[open] .care-doctor-details,.care-specialty .care-specialty-art { animation:none!important; }
+}

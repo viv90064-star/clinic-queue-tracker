@@ -17,7 +17,8 @@
     const prev = document.getElementById("careDoctorPrev");
     const next = document.getElementById("careDoctorNext");
     const count = document.getElementById("careDoctorCount");
-    let active = 0, frame = 0;
+    let active = 0, frame = 0, drag = null, suppressClick = false;
+    let releaseTimer = 0;
     grid.classList.add("is-carousel");
     controls.hidden = false;
     function paint(index) {
@@ -25,22 +26,26 @@
       cards.forEach((card,i) => card.classList.toggle("is-featured", i === active));
       prev.disabled = active === 0;
       next.disabled = active === cards.length - 1;
-      count.textContent = String(active+1) + " / " + cards.length;
+      const label = String(active+1) + " / " + cards.length;
+      if (count.textContent !== label) count.textContent = label;
+    }
+    // Use layout coordinates rather than the tilted visual rectangle.
+    function cardCenter(card) { return card.offsetLeft + card.offsetWidth/2; }
+    function nearest() {
+      const center=grid.scrollLeft+grid.clientWidth/2;
+      let best=Infinity, selected=active;
+      cards.forEach((card,i)=>{const d=Math.abs(cardCenter(card)-center);if(d<best){best=d;selected=i;}});
+      return selected;
     }
     function move(index, animate) {
       index = Math.max(0, Math.min(cards.length-1,index));
       paint(index);
-      const r = grid.getBoundingClientRect(), c = cards[index].getBoundingClientRect();
-      const left = grid.scrollLeft + c.left - r.left + c.width/2 - r.width/2;
-      grid.scrollTo({left, behavior: animate && !reduced.matches ? "smooth" : "auto"});
+      if(!grid.clientWidth)return;
+      grid.scrollTo({left:cardCenter(cards[index])-grid.clientWidth/2,behavior:animate&&!reduced.matches?"smooth":"auto"});
     }
     function sync() {
       frame=0;
-      const r=grid.getBoundingClientRect(), center=r.left+r.width/2;
-      if (!r.width) return;
-      let best=Infinity, selected=active;
-      cards.forEach((card,i)=>{const c=card.getBoundingClientRect(),d=Math.abs(c.left+c.width/2-center);if(d<best){best=d;selected=i;}});
-      paint(selected);
+      if(grid.clientWidth)paint(nearest());
     }
     grid.addEventListener("scroll",()=>{if(!frame)frame=requestAnimationFrame(sync);},{passive:true});
     prev.addEventListener("click",()=>move(active-1,true));
@@ -48,11 +53,100 @@
     grid.addEventListener("keydown",e=>{
       if(e.target!==grid)return;
       if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(active+(e.key==="ArrowRight"?1:-1),true);}
+      if(e.key==="Home"||e.key==="End"){e.preventDefault();move(e.key==="Home"?0:cards.length-1,true);}
     });
     grid.tabIndex=0;
-    grid.setAttribute("aria-label","Doctor profiles, use arrow keys or scroll");
+    grid.setAttribute("aria-label","Doctor profiles, drag, swipe, or use arrow keys to browse");
+    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+    const interactive="a,button,summary,input,select,textarea,[contenteditable]";
+    function reset(card){
+      card.classList.remove("is-tracking");
+      card.style.removeProperty("--doctor-tilt-x");
+      card.style.removeProperty("--doctor-tilt-y");
+      card.style.removeProperty("--doctor-spot-x");
+      card.style.removeProperty("--doctor-spot-y");
+    }
+    cards.forEach(card=>{
+      let pointerFrame=0, pending=null;
+      function clear(){
+        if(pointerFrame)cancelAnimationFrame(pointerFrame);
+        pointerFrame=0;pending=null;reset(card);
+      }
+      card.addEventListener("pointermove",e=>{
+        if(e.pointerType!=="mouse"||!fine.matches||reduced.matches||drag?.moved||e.target.closest(interactive)||card.matches(":focus-within")){clear();return;}
+        pending={x:e.clientX,y:e.clientY};
+        if(pointerFrame)return;
+        pointerFrame=requestAnimationFrame(()=>{
+          pointerFrame=0;if(!pending)return;
+          const r=card.getBoundingClientRect();
+          if(!r.width||!r.height)return;
+          const x=clamp((pending.x-r.left)/r.width,0,1);
+          const y=clamp((pending.y-r.top)/r.height,0,1);
+          card.classList.add("is-tracking");
+          card.style.setProperty("--doctor-tilt-x",((.5-y)*8).toFixed(2)+"deg");
+          card.style.setProperty("--doctor-tilt-y",((x-.5)*8).toFixed(2)+"deg");
+          card.style.setProperty("--doctor-spot-x",(x*100).toFixed(1)+"%");
+          card.style.setProperty("--doctor-spot-y",(y*100).toFixed(1)+"%");
+        });
+      },{passive:true});
+      card.addEventListener("pointerleave",clear,{passive:true});
+      card.addEventListener("focusin",clear);
+      const cta=card.querySelector(".care-doctor-cta");
+      if(cta){
+        const resetArrow=()=>{cta.style.removeProperty("--doctor-arrow-x");cta.style.removeProperty("--doctor-arrow-y");};
+        cta.addEventListener("pointermove",e=>{
+          if(reduced.matches||!fine.matches||e.pointerType!=="mouse")return;
+          const r=cta.getBoundingClientRect();
+          cta.style.setProperty("--doctor-arrow-x",clamp((e.clientX-r.left-r.width/2)*.035,-3,3).toFixed(1)+"px");
+          cta.style.setProperty("--doctor-arrow-y",clamp((e.clientY-r.top-r.height/2)*.12,-3,3).toFixed(1)+"px");
+        },{passive:true});
+        cta.addEventListener("pointerleave",resetArrow);
+        cta.addEventListener("blur",resetArrow);
+      }
+      const profile=card.querySelector("details");
+      if(profile)profile.addEventListener("toggle",()=>{
+        if(profile.open)cards.forEach(other=>{if(other!==card){const detail=other.querySelector("details");if(detail)detail.open=false;}});
+      });
+    });
+    // Touch uses the browser's own swipe scrolling. Desktop drag starts only
+    // from noninteractive content, and never turns a drag into a booking click.
+    grid.addEventListener("pointerdown",e=>{
+      if(e.pointerType!=="mouse"||e.button!==0||!fine.matches||e.target.closest(interactive))return;
+      if(grid.scrollWidth<=grid.clientWidth)return;
+      drag={id:e.pointerId,startX:e.clientX,startLeft:grid.scrollLeft,moved:false};
+    });
+    grid.addEventListener("pointermove",e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      if(!(e.buttons&1)){finish(e);return;}
+      const dx=e.clientX-drag.startX;
+      if(!drag.moved&&Math.abs(dx)<7)return;
+      if(!drag.moved){
+        drag.moved=true;grid.classList.add("is-dragging");cards.forEach(reset);
+        try{grid.setPointerCapture(e.pointerId);}catch(err){}
+      }
+      e.preventDefault();grid.scrollLeft=drag.startLeft-dx;
+    },{passive:false});
+    function finish(e){
+      if(!drag||drag.id!==e.pointerId)return;
+      const moved=drag.moved;
+      drag=null;
+      if(grid.hasPointerCapture(e.pointerId))grid.releasePointerCapture(e.pointerId);
+      if(!moved)return;
+      const target=nearest();
+      grid.classList.remove("is-dragging");
+      suppressClick=true;
+      clearTimeout(releaseTimer);
+      releaseTimer=setTimeout(()=>{suppressClick=false;},0);
+      move(target,true);
+    }
+    grid.addEventListener("pointerup",finish);
+    grid.addEventListener("pointercancel",finish);
+    grid.addEventListener("lostpointercapture",finish);
+    grid.addEventListener("pointerleave",e=>{if(drag&&!drag.moved)finish(e);});
+    grid.addEventListener("click",e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false;}},true);
+    if(reduced.addEventListener)reduced.addEventListener("change",()=>{if(reduced.matches)cards.forEach(reset);});
     paint(0);
-    if("ResizeObserver" in window)new ResizeObserver(()=>{if(grid.clientWidth)move(active,false);}).observe(grid);
+    if("ResizeObserver" in window)new ResizeObserver(()=>{if(grid.clientWidth&&!drag?.moved)move(active,false);}).observe(grid);
   }
 
   async function loadScene() {
