@@ -5,7 +5,7 @@
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   const stage = document.getElementById("clinicSceneStage");
   const home = document.getElementById("publicHomeSection");
-  const toggle = document.getElementById("clinicSceneToggle");
+
   const grid = document.querySelector(".care-doctor-grid");
   const controls = document.getElementById("careCarouselControls");
   let startScene = false;
@@ -240,7 +240,7 @@
     const hemi=new T.HemisphereLight(0xffffff,0x9ab7ad,2.2);scene.add(hemi);
     const key=new T.DirectionalLight(0xffffff,3.0);key.position.set(4,9,6);scene.add(key);
     const fill=new T.DirectionalLight(0xcbe9e5,.8);fill.position.set(-6,4,-2);scene.add(fill);
-    let visible=false,paused=false,raf=0,last=0,deadline=0,px=0,py=0,scrollLean=0;
+    let visible=false,raf=0,last=0,deadline=0,px=0,py=0,scrollLean=0;
     let viewWidth=0,viewHeight=0;
     function render(){if(viewWidth>0&&viewHeight>0&&visible&&!document.hidden)renderer.render(scene,camera);}
     function boardUpdate(){
@@ -278,7 +278,7 @@
     }
     function animate(now){
       raf=0;
-      if(!visible||paused||reduced.matches||document.hidden)return;
+      if(!visible||reduced.matches||document.hidden)return;
       if(now-last>=30){
         const dt=last?Math.min((now-last)/1000,.06):.03;last=now;
         const follow=1-Math.exp(-dt*7);
@@ -292,7 +292,7 @@
       else {doctor.arm.rotation.z=2.25;render();last=0;}
     }
     function wake(ms=750){
-      if(!visible||paused||reduced.matches||document.hidden)return;
+      if(!visible||reduced.matches||document.hidden)return;
       deadline=Math.max(deadline,performance.now()+ms);
       if(!raf)raf=requestAnimationFrame(animate);
     }
@@ -310,19 +310,17 @@
     if("ResizeObserver" in window)new ResizeObserver(resize).observe(stage);
     else window.addEventListener("resize",resize,{passive:true});
     stage.addEventListener("pointermove",e=>{
-      if(!fine.matches||e.pointerType!=="mouse"||paused||reduced.matches)return;
+      if(!fine.matches||e.pointerType!=="mouse"||reduced.matches)return;
       const r=stage.getBoundingClientRect();
       px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;wake(600);
     },{passive:true});
     stage.addEventListener("pointerleave",()=>{px=0;py=0;wake(700);},{passive:true});
     let scrollFrame=0;
     window.addEventListener("scroll",()=>{
-      if(scrollFrame||!visible||reduced.matches||paused)return;
+      if(scrollFrame||!visible||reduced.matches)return;
       scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;const r=stage.getBoundingClientRect();scrollLean=Math.max(-1,Math.min(1,(r.top+r.height/2-innerHeight/2)/innerHeight));wake(400);});
     },{passive:true});
-    toggle.hidden=reduced.matches;
-    toggle.addEventListener("click",()=>{paused=!paused;toggle.setAttribute("aria-pressed",String(paused));toggle.textContent=paused?"Resume motion":"Pause motion";if(paused)stop();else wake(1800);});
-    const motionChange=()=>{toggle.hidden=reduced.matches;if(reduced.matches)stop();else if(!paused)wake(1000);};
+    const motionChange=()=>{if(reduced.matches)stop();else wake(1000);};
     if(reduced.addEventListener)reduced.addEventListener("change",motionChange);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(visible){render();wake(500);}});
     if("MutationObserver" in window){
@@ -330,7 +328,7 @@
       new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
       new MutationObserver(()=>{if(!home.classList.contains("active-view"))setVisible(false);}).observe(home,{attributes:true,attributeFilter:["class"]});
     }
-    renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();stop();stage.classList.remove("is-ready");toggle.hidden=true;});
+    renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();stop();stage.classList.remove("is-ready");});
     applyTheme();resize();boardUpdate();
     stage.classList.add("is-ready");
   }

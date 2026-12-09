@@ -8,10 +8,7 @@
 .clinic-scene-stage.is-ready .clinic-scene-fallback { visibility:hidden; }
 .clinic-scene-label { position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-color);border-radius:10px;padding:6px 9px;font-size:.72rem;font-weight:650;pointer-events:none; }
 .clinic-scene-label .material-symbols-outlined { font-size:16px;color:var(--brand-primary); }
-.clinic-scene-controls { position:absolute;bottom:9px;right:9px;display:flex;gap:6px; }
-.clinic-scene-toggle { min-height:36px;padding:7px 10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card);color:var(--text-main);font:600 .72rem var(--font-family);cursor:pointer; }
-.clinic-scene-toggle[hidden] { display:none; }
-.clinic-scene-toggle:focus-visible,.care-carousel-button:focus-visible { outline:2px solid var(--focus-ring);outline-offset:3px; }
+.care-carousel-button:focus-visible { outline:2px solid var(--focus-ring);outline-offset:3px; }
 .clinic-diorama .care-preview { width:100%;border-radius:0;transform:none!important;box-shadow:none;border:0;border-top:1px solid var(--border-color);padding:15px 18px; }
 .clinic-diorama .care-preview-top { font-size:.78rem; }
 .clinic-diorama .care-preview-label { margin-top:8px; }
