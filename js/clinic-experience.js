@@ -210,10 +210,18 @@
       sphere(p,.26,0,1.32,0,skin,.9,1, .95);
       sphere(p,.25,0,1.43,-.025,"slate",1,.62,1);
       sphere(p,.045,-.085,1.33,.225,"slate");sphere(p,.045,.085,1.33,.225,"slate");
-      const arm=new T.Group();arm.position.set(.31,.99,0);p.add(arm);
-      box(arm,.16,.4,.18,0,-.14,0,coat);sphere(arm,.10,0,-.38,0,skin);
-      const left=new T.Group();left.position.set(-.31,.99,0);p.add(left);left.rotation.z=-.12;
-      box(left,.16,.39,.18,0,-.15,0,coat);sphere(left,.10,0,-.39,0,skin);
+      // Articulated upper arm, elbow and forearm for readable greeting gestures.
+      function makeArm(side){
+        const shoulder=new T.Group();shoulder.position.set(side*.31,.99,0);p.add(shoulder);
+        shoulder.rotation.z=side*.12;
+        box(shoulder,.16,.23,.18,0,-.105,0,coat);
+        const elbow=new T.Group();elbow.position.y=-.21;shoulder.add(elbow);
+        box(elbow,.15,.18,.17,0,-.085,0,coat);
+        sphere(elbow,.10,0,-.21,0,skin);
+        shoulder.userData.elbow=elbow;
+        return shoulder;
+      }
+      const arm=makeArm(1),left=makeArm(-1);
       if(coat==="white"){box(p,.13,.05,.018,.10,.91,.21,"teal");}
       return {p,arm,left,legs};
     }
@@ -283,7 +291,7 @@
     const look=new T.Vector3(0,1,0), cameraOffset=new T.Vector3(9.5,7.5,10.5), desiredOffset=new T.Vector3(9.5,7.5,10.5);
     const desiredLook=new T.Vector3(...journeyStops[journeyIndex].target);
     let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetStart=0,seatAmount=0,pendingPointer=null;
-    const GREET_MS=2300, WELCOME_MS=2800, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
+    const GREET_MS=3200, WELCOME_MS=2800, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
     let welcomeStart=0,welcomeDone=false;
     const welcomeLabel=document.getElementById('clinicWelcomeLabel');
     let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
@@ -302,7 +310,13 @@
       });
     }
     function turnToward(current,target,t){return current+Math.atan2(Math.sin(target-current),Math.cos(target-current))*t;}
-    function facing(index){return index===1?0:index===2?Math.atan2(.15,-1.28):Math.PI;}
+    function facePerson(from,to){return Math.atan2(to.position.x-from.position.x,to.position.z-from.position.z);}
+    function facing(index){
+      if(index===1)return 0;
+      const destination=journeyStops[index].visitor;
+      const partner=index===0?nurse:doctor;
+      return Math.atan2(partner.p.position.x-destination[0],partner.p.position.z-destination[1]);
+    }
     function setSeat(amount,stride=0){
       seatAmount=amount;
       visitor.legs.forEach((leg,i)=>{
@@ -316,8 +330,23 @@
       visitor.left.rotation.x=-.30*amount+stride*.55*(1-amount);
     }
     function restArms(){
-      nurse.arm.rotation.z=.16;doctor.arm.rotation.z=.16;
-      doctor.arm.rotation.x=0;visitor.arm.rotation.z=0;nurse.p.rotation.y=.15;nurse.arm.rotation.x=0;
+      [nurse,doctor,visitor].forEach(person=>{
+        person.arm.rotation.z=.12;person.left.rotation.z=-.12;
+        person.arm.userData.elbow.rotation.set(0,0,0);
+        person.left.userData.elbow.rotation.set(0,0,0);
+      });
+      nurse.arm.rotation.x=0;doctor.arm.rotation.x=0;
+      nurse.p.rotation.y=journeyIndex===0?facePerson(nurse.p,visitor.p):.15;
+      doctor.p.rotation.y=journeyIndex===2?facePerson(doctor.p,visitor.p):-.10;
+      // Keep the seated pose intact when the animation settles.
+      setSeat(seatAmount);
+    }
+    function greetingArm(arm,side,progress){
+      const t=Math.max(0,Math.min(1,progress));
+      const lift=ease(Math.min(1,t/.23))*ease(Math.min(1,(1-t)/.25));
+      arm.rotation.z=side*(.12+1.16*lift);
+      arm.rotation.x=-.22*lift;
+      arm.userData.elbow.rotation.z=side*(.96+.30*Math.sin(t*Math.PI*8))*lift;
     }
     function snapJourney(){
       const item=journeyStops[journeyIndex];
@@ -465,29 +494,43 @@
           }
         }
       }
-      const greeting=greetStart?Math.min(1,Math.max(0,(now-greetStart)/GREET_MS)):1;
-      const envelope=ease(Math.min(1,greeting/.20))*ease(Math.min(1,(1-greeting)/.22));
-      const wave=(1.95+.30*Math.sin(greeting*Math.PI*6))*envelope;
-      nurse.arm.rotation.z=.16+(journeyIndex===0&&!transition?wave:0);
-      doctor.arm.rotation.z=.16+(journeyIndex===2&&!transition?wave:0);
-      doctor.arm.rotation.x=journeyIndex===2&&!transition?-.16*envelope:0;
-      visitor.arm.rotation.z=journeyIndex===2&&!transition?.56*envelope:0;
+      // Staff greet first, and the yellow patient clearly returns the wave.
+      // Left arm is on the camera-facing side of the patient at both desks.
+      const elapsedGreeting=greetStart?now-greetStart:GREET_MS;
+      const staffT=Math.max(0,Math.min(1,elapsedGreeting/2550));
+      const patientT=Math.max(0,Math.min(1,(elapsedGreeting-420)/2600));
+      const greetingActive=!!greetStart&&!transition&&elapsedGreeting<GREET_MS;
+      if(!transition){
+        setSeat(journeyIndex===1?1:0);
+        if(journeyIndex!==1)visitor.p.rotation.y=turnToward(visitor.p.rotation.y,facing(journeyIndex),follow);
+      }
+      [nurse,doctor,visitor].forEach(person=>{
+        person.arm.rotation.z=.12;person.left.rotation.z=-.12;
+        person.arm.userData.elbow.rotation.z=0;person.left.userData.elbow.rotation.z=0;
+      });
+      nurse.arm.rotation.x=0;doctor.arm.rotation.x=0;
+      if(greetingActive&&journeyIndex!==1){
+        greetingArm(journeyIndex===0?nurse.arm:doctor.arm,1,staffT);
+        greetingArm(visitor.left,-1,patientT);
+      }
+      doctor.p.rotation.y=turnToward(doctor.p.rotation.y,journeyIndex===2&&!transition?facePerson(doctor.p,visitor.p):-.10,follow);
       // One short welcome for the arriving website visitor, separate from
       // the patient's reception and consultation gestures.
       if(welcomeStart&&!transition&&journeyIndex===0){
         const t=Math.min(1,Math.max(0,(now-welcomeStart)/WELCOME_MS));
         const facingWeight=ease(Math.min(1,t/.18))*ease(Math.min(1,(1-t)/.22));
-        const waveWeight=ease(Math.min(1,t/.24))*ease(Math.min(1,(1-t)/.22));
         root.updateMatrixWorld(true);
         const localCamera=root.worldToLocal(camera.position.clone());
         const viewerAngle=Math.atan2(localCamera.x-nurse.p.position.x,localCamera.z-nurse.p.position.z);
-        nurse.p.rotation.y=turnToward(.15,viewerAngle,facingWeight);
-        nurse.arm.rotation.z=.16+(2.05+.27*Math.sin(t*Math.PI*8))*waveWeight;
-        nurse.arm.rotation.x=-.22*waveWeight;
-        if(t>=1)finishWelcome();
+        nurse.p.rotation.y=turnToward(facePerson(nurse.p,visitor.p),viewerAngle,facingWeight);
+        greetingArm(nurse.arm,1,t);
+        if(t>=1){
+          finishWelcome();
+          // After the homepage welcome, show the reception exchange as well.
+          greetStart=now;deadline=Math.max(deadline,now+GREET_MS+100);
+        }
       }else{
-        nurse.p.rotation.y=turnToward(nurse.p.rotation.y,.15,follow);
-        nurse.arm.rotation.x=0;
+        nurse.p.rotation.y=turnToward(nurse.p.rotation.y,journeyIndex===0&&!transition?facePerson(nurse.p,visitor.p):.15,follow);
       }
       render();
       if(now<deadline||transition||lightTransition||pendingPointer||Math.abs(root.rotation.y-px*.055-scrollLean*.035)>.001||Math.abs(root.rotation.x-py*.016)>.001)raf=requestAnimationFrame(animate);
@@ -505,7 +548,7 @@
     }
     function setVisible(next){
       const was=visible;visible=next;
-      if(visible){resize();boardUpdate();render();if(!was){if(!welcomeDone&&journeyIndex===0)beginWelcome();else if(journeyIndex===2)beginGreeting();}}
+      if(visible){resize();boardUpdate();render();if(!was){if(!welcomeDone&&journeyIndex===0)beginWelcome();else if(journeyIndex!==1)beginGreeting();}}
       else stop();
     }
     if("IntersectionObserver" in window)new IntersectionObserver(e=>setVisible(e[0].isIntersecting&&home.classList.contains("active-view")),{threshold:.03}).observe(stage);
