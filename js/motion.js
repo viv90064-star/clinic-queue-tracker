@@ -206,13 +206,14 @@
     });
     // Skip equivalent renders entirely, including recurring Firestore updates.
     if(old.length===desired.length&&old.every((el,i)=>el===desired[i]))return;
+    if(visible)old.forEach(el=>{const anim=activeAnimations.get(el);if(anim)anim.cancel();});
     const keep=new Set(desired);
     old.forEach(el=>{if(!keep.has(el)){const anim=activeAnimations.get(el);if(anim)anim.cancel();el.remove();}});
     desired.forEach((el,i)=>{if(container.children[i]!==el)container.insertBefore(el,container.children[i]||null);});
     // Preserve the action's focus if a live status update replaced its row.
     if(focusRow&&focusAttr&&key(focusRow)&&!focused.isConnected){
       const row=desired.find(el=>key(el)===key(focusRow));
-      const next=row&&Array.from(row.querySelectorAll("button,a")).find(el=>el.getAttribute(focusAttr)===focused.getAttribute(focusAttr));
+      const next=row&&[row,...row.querySelectorAll("button,a")].find(el=>el.getAttribute(focusAttr)===focused.getAttribute(focusAttr));
       if(next&&!next.disabled)next.focus({preventScroll:true});
     }
     if(!visible||!old.length)return;
@@ -275,8 +276,11 @@
     if(specialistGrid)specialistGrid.addEventListener("click",e=>{
       const target=e.target.closest("[data-select-dept]");
       if(!target)return;
-      const selected=specialistGrid.querySelector(".specialist-card.selected");
-      if(selected)animate(selected.querySelector(".clinic-selection-tick")||selected,[{opacity:.55,scale:".8"},{opacity:1,scale:"1"}],230);
+      const dept=target.dataset.selectDept;
+      requestAnimationFrame(()=>{
+        const selected=Array.from(specialistGrid.querySelectorAll(".specialist-card.selected")).find(el=>el.dataset.selectDept===dept);
+        if(selected)animate(selected.querySelector(".clinic-selection-tick")||selected,[{opacity:.55,scale:".8"},{opacity:1,scale:"1"}],230);
+      });
     });
     const how=document.querySelector(".care-how-grid");
     if(how){
@@ -288,13 +292,20 @@
         observer.observe(how);
       }else how.classList.add("is-seen");
     }
+    const refresh=document.getElementById("refreshBtn");
+    const timeline=document.getElementById("liveQueueTimelineList")||document.getElementById("qsLiveQueueTimeline");
+    if(refresh&&timeline&&"MutationObserver" in window){
+      const syncBusy=()=>{const busy=refresh.getAttribute("aria-busy")==="true";if(busy)timeline.setAttribute("aria-busy","true");else timeline.removeAttribute("aria-busy");};
+      new MutationObserver(syncBusy).observe(refresh,{attributes:true,attributeFilter:["aria-busy"]});
+      syncBusy();
+    }
     const alert=document.getElementById("inlineTurnAlert");
     if(alert&&"MutationObserver" in window){
       let prev=alert.classList.contains("visible")?(alert.classList.contains("calling")?"calling":"approaching"):"hidden";
       new MutationObserver(()=>{
         const next=alert.classList.contains("visible")?(alert.classList.contains("calling")?"calling":"approaching"):"hidden";
         if(next===prev)return;prev=next;
-        if(next!=="hidden")animate(alert,[{opacity:.7,transform:"translateY(-5px)"},{opacity:1,transform:"translateY(0)"}],260);
+        if(next!=="hidden")animate(alert,[{opacity:.7,transform:"translateY(-5px)",clipPath:"inset(0 0 10% 0)"},{opacity:1,transform:"translateY(0)",clipPath:"inset(0)"}],260);
       }).observe(alert,{attributes:true,attributeFilter:["class"]});
     }
     // A small calendar illustration is purely decorative; actual empty text stays.

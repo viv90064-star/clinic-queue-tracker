@@ -270,8 +270,8 @@ function renderQueueStatus() {
           ${badgeHtml}
         </div>
       `;
-    }).join("")
-  if(window.ClinicMotion)window.ClinicMotion.renderRows(qsLiveQueueTimeline,timelineHtml);else qsLiveQueueTimeline.innerHTML=timelineHtml;;
+    }).join("");
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(qsLiveQueueTimeline,timelineHtml);else qsLiveQueueTimeline.innerHTML=timelineHtml;
   }
 
   if (qsRoomDirectionsBox && window.QueueService) {
@@ -373,11 +373,14 @@ refreshBtn.addEventListener("click", () => {
   if(refreshBtn.getAttribute("aria-busy")==="true")return;
     refreshBtn.setAttribute("aria-busy","true");
     refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span>${qsT("btn_checking")}</span>`;
-  setTimeout(() => {
-    renderQueueStatus();
-    refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${qsT("btn_refresh_queue")}</span>`;
-      refreshBtn.removeAttribute("aria-busy");
-  }, 250);
+    setTimeout(() => {
+      try {
+        renderQueueStatus();
+      } finally {
+        refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${qsT("btn_refresh_queue")}</span>`;
+        refreshBtn.removeAttribute("aria-busy");
+      }
+    }, 250);
 });
 
 window.addEventListener("storage", (event) => {

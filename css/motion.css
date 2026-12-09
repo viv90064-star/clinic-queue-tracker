@@ -329,7 +329,8 @@
 .clinic-selection-tick {display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent-blue-soft-bg);color:var(--brand-primary);font-size:13px;opacity:0;transform:scale(.75);transition:opacity .18s ease,transform .24s var(--motion-ease);flex-shrink:0;}
 .specialist-card.selected .clinic-selection-tick {opacity:1;transform:scale(1);}
 .slot-pill-btn {position:relative;}
-.slot-pill-btn.active:not(:disabled)::after {content:"✓";display:inline-block;margin-inline-start:5px;font-weight:750;animation:clinic-tick-in .22s var(--motion-ease) both;}
+.slot-pill-btn::after {content:"✓";display:inline-block;width:1em;margin-inline-start:4px;font-weight:750;visibility:hidden;}
+.slot-pill-btn.active:not(:disabled)::after {visibility:visible;animation:clinic-tick-in .22s var(--motion-ease) both;}
 @keyframes clinic-tick-in {from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
 .booking-success-title {display:flex;align-items:center;gap:9px;}
 .clinic-success-mark {width:30px;height:30px;flex:none;color:var(--success-card-title);overflow:visible;}
@@ -371,3 +372,11 @@
   .clinic-success-mark circle,.clinic-success-mark path,.slot-pill-btn.active::after,.btn-refresh .clinic-refresh-icon {animation:none!important;}
   .btn-refresh[aria-busy="true"]::after,.btn-primary[aria-busy="true"]::after,.btn-patient-login[aria-busy="true"]::after {animation:none!important;display:none;}
 }
+
+/* Keep the timeline readable while its real refresh action is busy. */
+.queue-timeline-list[aria-busy="true"] {position:relative;}
+.queue-timeline-list[aria-busy="true"]::after {content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--brand-primary),transparent);background-size:60% 100%;background-repeat:no-repeat;pointer-events:none;animation:clinic-timeline-shimmer .85s ease-in-out infinite;}
+@keyframes clinic-timeline-shimmer{from{background-position:-150% 0}to{background-position:250% 0}}
+.clinic-success-mark.is-drawing {animation:clinic-success-glow .9s ease-out both;}
+@keyframes clinic-success-glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 5px var(--success-card-title))}}
+@media(prefers-reduced-motion:reduce){.queue-timeline-list[aria-busy="true"]::after,.clinic-success-mark.is-drawing{animation:none!important;}.queue-timeline-list[aria-busy="true"]::after{display:none;}}

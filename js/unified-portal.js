@@ -794,8 +794,8 @@ function renderLiveQueueTimeline(targetTokenId) {
         ${badgeHtml}
       </div>
     `;
-  }).join("")
-  if(window.ClinicMotion)window.ClinicMotion.renderRows(liveQueueTimelineList,timelineHtml);else liveQueueTimelineList.innerHTML=timelineHtml;;
+  }).join("");
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(liveQueueTimelineList,timelineHtml);else liveQueueTimelineList.innerHTML=timelineHtml;
 
   if (statusRoomDirectionsCard) {
     const doc = window.QueueService.getDoctorInfo("dept_general");
@@ -845,8 +845,8 @@ function renderSpecialistGrid() {
         </div>
       </button>
     `;
-  }).join("")
-  if(window.ClinicMotion)window.ClinicMotion.renderRows(specialistCardsGrid,specialistHtml);else specialistCardsGrid.innerHTML=specialistHtml;;
+  }).join("");
+  if(window.ClinicMotion)window.ClinicMotion.renderRows(specialistCardsGrid,specialistHtml);else specialistCardsGrid.innerHTML=specialistHtml;
 }
 
 function syncSlotPillsUI() {
@@ -2087,10 +2087,13 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBtn.setAttribute("aria-busy","true");
     refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span>${t("btn_checking")}</span>`;
     setTimeout(() => {
-      renderPatientStatus();
-      updateLiveHeaderTicker();
-      refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${t("btn_refresh_queue")}</span>`;
-      refreshBtn.removeAttribute("aria-busy");
+      try {
+        renderPatientStatus();
+        updateLiveHeaderTicker();
+      } finally {
+        refreshBtn.innerHTML = `<span class="clinic-refresh-icon" aria-hidden="true">↻</span> <span data-i18n="btn_refresh_queue">${t("btn_refresh_queue")}</span>`;
+        refreshBtn.removeAttribute("aria-busy");
+      }
     }, 250);
   });
 
