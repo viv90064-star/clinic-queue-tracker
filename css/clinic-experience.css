@@ -105,3 +105,10 @@
 .clinic-scene-stage .clinic-scene-label { z-index:2; }
 @media(max-width:600px){.clinic-journey{padding:13px 12px 15px}.clinic-journey-tabs button{font-size:.7rem;min-height:52px}.clinic-journey-caption{min-height:70px}}
 @media(prefers-reduced-motion:reduce){.clinic-journey-tabs button{transition:none!important}}
+
+/* In-scene welcome, not a popup or blocking overlay. */
+.clinic-welcome-label { max-width:calc(100% - 24px);background:var(--bg-card);color:var(--text-main);transition:border-color .25s ease,box-shadow .25s ease; }
+.clinic-welcome-label.is-greeting { border-color:var(--brand-primary);box-shadow:0 4px 16px rgba(32,91,99,.10); }
+.clinic-welcome-label.is-greeting .material-symbols-outlined { transform-origin:70% 80%;animation:clinic-welcome-wave 850ms ease-in-out 3; }
+@keyframes clinic-welcome-wave { 0%,100%{transform:rotate(0)}25%{transform:rotate(15deg)}65%{transform:rotate(-12deg)} }
+@media(prefers-reduced-motion:reduce){.clinic-welcome-label,.clinic-welcome-label .material-symbols-outlined{transition:none!important;animation:none!important}}

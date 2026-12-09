@@ -283,7 +283,9 @@
     const look=new T.Vector3(0,1,0), cameraOffset=new T.Vector3(9.5,7.5,10.5), desiredOffset=new T.Vector3(9.5,7.5,10.5);
     const desiredLook=new T.Vector3(...journeyStops[journeyIndex].target);
     let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetStart=0,seatAmount=0,pendingPointer=null;
-    const GREET_MS=2300, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
+    const GREET_MS=2300, WELCOME_MS=2800, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
+    let welcomeStart=0,welcomeDone=false;
+    const welcomeLabel=document.getElementById('clinicWelcomeLabel');
     let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
     const ease=t=>t*t*(3-2*t);
     const lerp=(a,b,t)=>a+(b-a)*t;
@@ -315,7 +317,7 @@
     }
     function restArms(){
       nurse.arm.rotation.z=.16;doctor.arm.rotation.z=.16;
-      doctor.arm.rotation.x=0;visitor.arm.rotation.z=0;
+      doctor.arm.rotation.x=0;visitor.arm.rotation.z=0;nurse.p.rotation.y=.15;nurse.arm.rotation.x=0;
     }
     function snapJourney(){
       const item=journeyStops[journeyIndex];
@@ -328,7 +330,19 @@
       greetStart=performance.now();
       wake(GREET_MS+100);
     }
+    function beginWelcome(){
+      welcomeDone=true;
+      if(reduced.matches)return;
+      welcomeStart=performance.now();greetStart=0;
+      if(welcomeLabel)welcomeLabel.classList.add('is-greeting');
+      wake(WELCOME_MS+150);
+    }
+    function finishWelcome(){
+      welcomeStart=0;
+      if(welcomeLabel)welcomeLabel.classList.remove('is-greeting');
+    }
     function goToJourney(index,replay=false){
+      finishWelcome();
       const item=journeyStops[index];
       desiredLook.set(...item.target);desiredZoom=item.zoom;
       desiredOffset.set(index===2?6.8:9.5,index===2?6.4:7.5,index===2?12:10.5);
@@ -458,6 +472,23 @@
       doctor.arm.rotation.z=.16+(journeyIndex===2&&!transition?wave:0);
       doctor.arm.rotation.x=journeyIndex===2&&!transition?-.16*envelope:0;
       visitor.arm.rotation.z=journeyIndex===2&&!transition?.56*envelope:0;
+      // One short welcome for the arriving website visitor, separate from
+      // the patient's reception and consultation gestures.
+      if(welcomeStart&&!transition&&journeyIndex===0){
+        const t=Math.min(1,Math.max(0,(now-welcomeStart)/WELCOME_MS));
+        const facingWeight=ease(Math.min(1,t/.18))*ease(Math.min(1,(1-t)/.22));
+        const waveWeight=ease(Math.min(1,t/.24))*ease(Math.min(1,(1-t)/.22));
+        root.updateMatrixWorld(true);
+        const localCamera=root.worldToLocal(camera.position.clone());
+        const viewerAngle=Math.atan2(localCamera.x-nurse.p.position.x,localCamera.z-nurse.p.position.z);
+        nurse.p.rotation.y=turnToward(.15,viewerAngle,facingWeight);
+        nurse.arm.rotation.z=.16+(2.05+.27*Math.sin(t*Math.PI*8))*waveWeight;
+        nurse.arm.rotation.x=-.22*waveWeight;
+        if(t>=1)finishWelcome();
+      }else{
+        nurse.p.rotation.y=turnToward(nurse.p.rotation.y,.15,follow);
+        nurse.arm.rotation.x=0;
+      }
       render();
       if(now<deadline||transition||lightTransition||pendingPointer||Math.abs(root.rotation.y-px*.055-scrollLean*.035)>.001||Math.abs(root.rotation.x-py*.016)>.001)raf=requestAnimationFrame(animate);
       else {restArms();render();last=0;}
@@ -469,12 +500,12 @@
     }
     function stop(){
       if(raf)cancelAnimationFrame(raf);raf=0;last=0;deadline=0;
-      root.rotation.set(0,0,0);pendingPointer=null;greetStart=0;snapJourney();
+      root.rotation.set(0,0,0);pendingPointer=null;greetStart=0;finishWelcome();snapJourney();
       hemi.intensity=lightingTarget.hemi;key.intensity=lightingTarget.key;fill.intensity=lightingTarget.fill;lightTransition=null;render();
     }
     function setVisible(next){
       const was=visible;visible=next;
-      if(visible){resize();boardUpdate();render();if(!was&&journeyIndex!==1)beginGreeting();}
+      if(visible){resize();boardUpdate();render();if(!was){if(!welcomeDone&&journeyIndex===0)beginWelcome();else if(journeyIndex===2)beginGreeting();}}
       else stop();
     }
     if("IntersectionObserver" in window)new IntersectionObserver(e=>setVisible(e[0].isIntersecting&&home.classList.contains("active-view")),{threshold:.03}).observe(stage);
