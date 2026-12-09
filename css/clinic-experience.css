@@ -1,0 +1,37 @@
+/* Public homepage: lightweight interactive clinic diorama and doctor carousel. */
+.care-visual.clinic-diorama { display:flex;flex-direction:column;gap:0;min-height:0;padding:0;align-items:stretch;justify-content:flex-start; }
+.clinic-scene-stage { position:relative;isolation:isolate;width:100%;height:clamp(230px,29vw,350px);overflow:hidden;background:radial-gradient(ellipse at 50% 35%,var(--bg-card),var(--bg-container-high) 75%); }
+.clinic-scene-fallback,.clinic-scene-canvas { position:absolute;inset:0;width:100%;height:100%;display:block; }
+.clinic-scene-fallback { padding:12px; }
+.clinic-scene-canvas { opacity:0;transition:opacity 400ms ease; }
+.clinic-scene-stage.is-ready .clinic-scene-canvas { opacity:1; }
+.clinic-scene-stage.is-ready .clinic-scene-fallback { visibility:hidden; }
+.clinic-scene-label { position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-color);border-radius:10px;padding:6px 9px;font-size:.72rem;font-weight:650;pointer-events:none; }
+.clinic-scene-label .material-symbols-outlined { font-size:16px;color:var(--brand-primary); }
+.clinic-scene-controls { position:absolute;bottom:9px;right:9px;display:flex;gap:6px; }
+.clinic-scene-toggle { min-height:36px;padding:7px 10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card);color:var(--text-main);font:600 .72rem var(--font-family);cursor:pointer; }
+.clinic-scene-toggle[hidden] { display:none; }
+.clinic-scene-toggle:focus-visible,.care-carousel-button:focus-visible { outline:2px solid var(--focus-ring);outline-offset:3px; }
+.clinic-diorama .care-preview { width:100%;border-radius:0;transform:none!important;box-shadow:none;border:0;border-top:1px solid var(--border-color);padding:15px 18px; }
+.clinic-diorama .care-preview-top { font-size:.78rem; }
+.clinic-diorama .care-preview-label { margin-top:8px; }
+.clinic-diorama .care-preview-number { font-size:1.35rem; }
+.clinic-diorama .care-wait-pill { margin-top:6px; }
+.clinic-diorama .care-preview-steps { display:none; }
+.clinic-diorama .care-preview small { margin-top:8px; }
+.care-specialty-art { box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--border-color),0 8px 12px rgba(0,0,0,.07);perspective:180px; }
+.care-specialty-art .material-symbols-outlined { transition:transform 320ms cubic-bezier(.22,1,.36,1); }
+@media(hover:hover) and (pointer:fine){.care-specialty:hover .care-specialty-art .material-symbols-outlined { transform:rotateY(-17deg) rotate(-7deg) translateY(-3px) scale(1.1); }}
+.care-carousel-controls { display:flex;align-items:center;gap:8px; }
+.care-carousel-controls[hidden] { display:none; }
+.care-carousel-button { width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--border-color);color:var(--text-main);background:var(--bg-card);cursor:pointer;transition:background .2s ease; }
+.care-carousel-button:disabled { opacity:.4;cursor:default; }
+.care-carousel-button:not(:disabled):hover { background:var(--bg-hover); }
+.care-carousel-count { font-size:.8rem;color:var(--text-muted);font-variant-numeric:tabular-nums; }
+.care-doctor-grid.is-carousel { --card-width: min(420px, 77%);display:flex;gap:16px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:14px 0 24px; }
+.care-doctor-grid.is-carousel::before,.care-doctor-grid.is-carousel::after { content:"";flex:0 0 max(0px,calc((100% - var(--card-width))/2 - 16px)); }
+.care-doctor-grid.is-carousel .care-doctor { flex:0 0 var(--card-width);scroll-snap-align:center;transform:scale(.97);transform-origin:center;transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .25s ease; }
+.care-doctor-grid.is-carousel .care-doctor.is-featured { transform:scale(1);border-color:var(--focus-ring);box-shadow:var(--shadow-hover); }
+.care-doctor-grid.is-carousel .care-doctor:hover { transform:scale(1); }
+@media(max-width:600px){.clinic-scene-stage{height:240px}.care-doctor-grid.is-carousel{--card-width:85%;gap:12px}.care-doctor-grid.is-carousel::before,.care-doctor-grid.is-carousel::after{flex-basis:max(0px,calc((100% - var(--card-width))/2 - 12px));}}
+@media(prefers-reduced-motion:reduce){.clinic-scene-canvas,.care-specialty-art .material-symbols-outlined,.care-doctor-grid.is-carousel .care-doctor{transition:none!important;transform:none!important}.care-carousel-button{transition:none!important}}

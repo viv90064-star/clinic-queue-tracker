@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="css/motion.css?v=clinic-landing-1">
   <link rel="stylesheet" href="css/elastic-nav.css?v=elastic-1">
   <link rel="stylesheet" href="css/landing.css?v=clinic-landing-2">
+  <link rel="stylesheet" href="css/clinic-experience.css?v=clinic-3d-1">
 </head>
 <body class="unified-page public-entry public-home" data-i18n-title="doc_title_portal">
   <a href="#mainWorkspace" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
@@ -162,14 +163,27 @@
               </div>
               <div class="care-hero-note"><span class="material-symbols-outlined" aria-hidden="true">info</span> In-person outpatient care · Sign in to manage your visit</div>
             </div>
-            <div class="care-visual" aria-label="Clinic queue preview">
-              <svg class="care-orbits" viewBox="0 0 440 360" fill="none" aria-hidden="true">
-                <circle cx="236" cy="167" r="151" stroke="currentColor" stroke-opacity=".35"/>
-                <circle cx="236" cy="167" r="117" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="70 18"/>
-                <circle cx="236" cy="167" r="83" stroke="currentColor" stroke-opacity=".4"/>
-                <path d="M37 184h64l15-22 22 40 22-62 22 44h226" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-opacity=".6"/>
-                <g transform="translate(299 53)"><rect width="54" height="54" rx="15" fill="currentColor" fill-opacity=".13"/><path d="M27 12v30M12 27h30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></g>
-              </svg>
+            <div class="care-visual clinic-diorama" aria-label="Interactive clinic and live queue preview">
+              <div class="clinic-scene-stage" id="clinicSceneStage">
+                <svg class="clinic-scene-fallback" viewBox="0 0 480 325" role="img" aria-label="Illustrated miniature clinic with reception, waiting area and consultation room" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="clinicFloor" x2="0" y2="1"><stop stop-color="#f7f8f4"/><stop offset="1" stop-color="#dcece8"/></linearGradient></defs>
+<ellipse cx="240" cy="279" rx="185" ry="24" fill="#19343B" opacity=".10"/>
+<path d="M40 192 233 87 443 190 248 298Z" fill="#b2d2cc"/><path d="M40 181 233 76 443 179 248 287Z" fill="url(#clinicFloor)" stroke="#a0b9b4" stroke-width="1.3"/><path d="M40 181v11l208 106v-11Z" fill="#95b5af"/><path d="M248 287v11l195-108v-11Z" fill="#789d96"/>
+<path d="M40 181V88L233 0v76Z" fill="#dcece8" stroke="#abc6c0"/><path d="M233 0 443 88v91L233 76Z" fill="#fff" stroke="#abc6c0"/>
+<path d="M65 99 113 76v47l-48 25Z" fill="#a4ced3" stroke="#205b63"/><path d="M120 72 167 50v48l-47 24Z" fill="#a4ced3" stroke="#205b63"/>
+<path d="m288 53 74 34v38l-74-35Z" fill="#205b63"/><text x="306" y="83" fill="#fff" font-size="10" transform="rotate(25 306 83)">QUEUE</text>
+<g fill="#205b63"><path d="m80 172 57-31 44 22-57 31Z"/><path d="m80 172 44 22v36l-44-22Z" fill="#19494f"/><path d="m124 194 57-31v36l-57 31Z" fill="#39767d"/></g>
+<path d="m133 160 15-8 17 8-15 9Z" fill="#19343b"/><path d="M148 152v-14l17 8v14Z" fill="#52676b"/>
+<g transform="translate(185 121)"><ellipse cx="0" cy="45" rx="15" ry="5" fill="#19343b" opacity=".12"/><path d="M-13 20Q0 8 13 20L10 44h-20Z" fill="#fff"/><circle cy="3" r="10" fill="#c58c68"/><path d="M-10 1Q-9-12 0-9 11-9 10 2" fill="#19343b"/><path d="M-6 44v14M6 44v14" stroke="#205b63" stroke-width="5" stroke-linecap="round"/><path d="M13 22 24 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="translate(255 166)"><path d="M0 0 30-15 50-5 20 10Z" fill="#e8bd82"/><path d="M0 0v24l20 10V10Z" fill="#b38c58"/><path d="M20 10 50-5v24L20 34Z" fill="#d5a96c"/><path d="m0 0 30-15v-20L0-20Z" fill="#f0d4ad"/></g>
+<g transform="translate(315 198)"><path d="M0 0 30-15 50-5 20 10Z" fill="#e8bd82"/><path d="M0 0v24l20 10V10Z" fill="#b38c58"/><path d="M20 10 50-5v24L20 34Z" fill="#d5a96c"/><path d="m0 0 30-15v-20L0-20Z" fill="#f0d4ad"/></g>
+<path d="m336 145 44-23 33 16-44 24Z" fill="#fff"/><path d="m336 145 33 17v28l-33-16Z" fill="#b2c9c3"/><path d="m369 162 44-24v28l-44 24Z" fill="#c6ddd7"/>
+<g transform="translate(287 143)"><ellipse cy="40" rx="13" ry="5" fill="#19343b" opacity=".12"/><path d="M-12 13Q0 6 12 13L10 40h-20Z" fill="#39767d"/><circle cy="0" r="9" fill="#9c654e"/><path d="M-9-1Q-7-12 4-8 10-4 9 1" fill="#19343b"/></g>
+<g transform="translate(215 62)" stroke="#205b63" stroke-width="5" stroke-linecap="round"><path d="M0-10v20M-10 0h20"/></g>
+</svg>
+                <div class="clinic-scene-label"><span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span> Clinic preview</div>
+                <div class="clinic-scene-controls"><button type="button" id="clinicSceneToggle" class="clinic-scene-toggle" aria-pressed="false" hidden>Pause motion</button></div>
+              </div>
               <div class="care-preview">
                 <div class="care-preview-top"><span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span><span data-i18n="auth_live_preview_label">Live Clinic Queue Preview</span></div>
                 <div class="care-preview-label" data-i18n="system_online">Queue System Online</div>
@@ -178,7 +192,6 @@
                 <div class="care-preview-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                 <small>Queue preview · Your personal status appears after sign-in.</small>
               </div>
-              <div class="care-visual-badge"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Plan your visit</span></div>
             </div>
           </div>
           <div class="care-benefits care-reveal" aria-label="ClinicQueue features">
@@ -196,7 +209,7 @@
             </div>
           </section>
           <section id="care-doctors" class="care-section care-reveal" aria-labelledby="careDoctorsTitle">
-            <div class="care-section-head"><div><span class="care-kicker">CLINIC DIRECTORY</span><h2 id="careDoctorsTitle">Meet the doctors</h2><p>Demo clinic profiles from the existing appointment directory.</p></div></div>
+            <div class="care-section-head"><div><span class="care-kicker">CLINIC DIRECTORY</span><h2 id="careDoctorsTitle">Meet the doctors</h2><p>Demo clinic profiles from the existing appointment directory.</p></div><div id="careCarouselControls" class="care-carousel-controls" hidden><button type="button" id="careDoctorPrev" class="care-carousel-button" aria-label="Previous doctor"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button><span id="careDoctorCount" class="care-carousel-count" aria-live="polite">1 / 3</span><button type="button" id="careDoctorNext" class="care-carousel-button" aria-label="Next doctor"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button></div></div>
             <div class="care-doctor-grid">
               <article class="care-doctor"><div class="care-doctor-top"><span class="care-avatar" aria-hidden="true">AS</span><div><span class="care-doctor-dept" data-i18n="dept_general">General Medicine (OPD)</span><h3>Dr. Arvind Sharma</h3><p>MBBS, MD (General Medicine)</p></div></div><div class="care-doctor-details"><span><span class="material-symbols-outlined" aria-hidden="true">meeting_room</span> Room 1</span><span><span class="material-symbols-outlined" aria-hidden="true">schedule</span> 09:00 AM – 06:00 PM</span></div><a class="care-primary care-doctor-cta" href="?tab=patient&amp;intent=book&amp;dept=dept_general"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></article>
 <article class="care-doctor"><div class="care-doctor-top"><span class="care-avatar" aria-hidden="true">PV</span><div><span class="care-doctor-dept" data-i18n="dept_dental">Dental Care</span><h3>Dr. Priya Verma</h3><p>BDS, MDS (Dental Care)</p></div></div><div class="care-doctor-details"><span><span class="material-symbols-outlined" aria-hidden="true">meeting_room</span> Room 2</span><span><span class="material-symbols-outlined" aria-hidden="true">schedule</span> 09:30 AM – 05:00 PM</span></div><a class="care-primary care-doctor-cta" href="?tab=patient&amp;intent=book&amp;dept=dept_dental"><span data-i18n="patient_tab_book">Book Appointment</span><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></article>
@@ -1264,5 +1277,6 @@
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/unified-portal.js?v=clinic-landing-1"></script>
+  <script src="js/clinic-experience.js?v=clinic-3d-1"></script>
 </body>
 </html>

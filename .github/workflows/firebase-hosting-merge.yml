@@ -15,6 +15,7 @@ jobs:
         run: |
           node --check js/motion.js
           node --check js/elastic-nav.js
+          node --check js/clinic-experience.js
           node --check js/unified-portal.js
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -27,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           site=https://clinic-queue-tracker-a3b1b.web.app
-          for file in index.html queue-status.html reception.html css/styles.css css/unified.css css/patient.css css/reception.css css/motion.css css/landing.css css/elastic-nav.css js/elastic-nav.js js/theme.js js/motion.js js/unified-portal.js; do
+          for file in index.html queue-status.html reception.html css/styles.css css/unified.css css/patient.css css/reception.css css/motion.css css/landing.css css/elastic-nav.css css/clinic-experience.css js/clinic-experience.js js/elastic-nav.js js/theme.js js/motion.js js/unified-portal.js; do
             path="$file"
             case "$file" in
               index.html) path="" ;;
