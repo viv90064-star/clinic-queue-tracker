@@ -184,6 +184,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=T.SRGBColorSpace;
+    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
     renderer.domElement.className="clinic-scene-canvas";
     renderer.domElement.setAttribute("aria-hidden","true");
     stage.insertBefore(renderer.domElement,stage.firstChild.nextSibling);
@@ -191,10 +192,26 @@
     const camera=new T.OrthographicCamera(-6,6,5,-5,.1,60);
     camera.position.set(9.5,8.5,10.5);camera.lookAt(0,1,0);
     const root=new T.Group();scene.add(root);
-    const palette={ivory:0xF7F8F4,white:0xFFFFFF,sage:0xDCECE8,teal:0x205B63,honey:0xE8BD82,slate:0x19343B,skin:0xC98F69,wood:0xB69A78,gray:0xA5B4B0};
+    const palette={ivory:0xF7F8F4,white:0xFFFFFF,sage:0xDCECE8,teal:0x205B63,honey:0xE8BD82,slate:0x19343B,skin:0xC98F69,wood:0xB69A78,gray:0xA5B4B0,glass:0xB8DDE0,leaf:0x4D8271,trim:0xCABDA6,screen:0x7EC5C3};
     const mats={}; Object.keys(palette).forEach(k=>mats[k]=new T.MeshStandardMaterial({color:palette[k],roughness:.8,metalness:0}));
     function box(parent,w,h,d,x,y,z,k){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mats[k]);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
     function sphere(parent,r,x,y,z,k,sx=1,sy=1,sz=1){const mesh=new T.Mesh(new T.SphereGeometry(r,16,12),mats[k]);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;}
+    // Reuse geometry for repeated furniture and floor details.
+    mats.glass.transparent=true;mats.glass.opacity=.32;mats.glass.depthWrite=false;
+    mats.screen.emissive.setHex(0x327B78);mats.screen.emissiveIntensity=.42;
+    const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=64;
+    const shadowCtx=shadowCanvas.getContext("2d");
+    const grad=shadowCtx.createRadialGradient(32,32,1,32,32,31);
+    grad.addColorStop(0,"rgba(20,42,43,.32)");grad.addColorStop(.55,"rgba(20,42,43,.14)");grad.addColorStop(1,"rgba(20,42,43,0)");
+    shadowCtx.fillStyle=grad;shadowCtx.fillRect(0,0,64,64);
+    const shadowTexture=new T.CanvasTexture(shadowCanvas);
+    const shadowMaterial=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+    function contactShadow(x,z,w,d){
+      const mesh=new T.Mesh(new T.PlaneGeometry(w,d),shadowMaterial);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.237,z);root.add(mesh);return mesh;
+    }
+    function cylinder(parent,r1,r2,h,x,y,z,k){
+      const mesh=new T.Mesh(new T.CylinderGeometry(r1,r2,h,18),mats[k]);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+    }
     function person(x,z,coat,skin="skin"){
       const p=new T.Group();p.position.set(x,.16,z);root.add(p);
       const legs=[-.13,.13].map(x=>{
@@ -207,9 +224,12 @@
         return leg;
       });
       sphere(p,.38,0,.78,0,coat,.8,1.05,.55);
-      sphere(p,.26,0,1.32,0,skin,.9,1, .95);
-      sphere(p,.25,0,1.43,-.025,"slate",1,.62,1);
-      sphere(p,.045,-.085,1.33,.225,"slate");sphere(p,.045,.085,1.33,.225,"slate");
+      const head=new T.Group();head.position.y=1.32;p.add(head);
+      sphere(head,.26,0,0,0,skin,.9,1,.95);
+      sphere(head,.25,0,.11,-.025,"slate",1,.62,1);
+      const eyes=[-.085,.085].map(x=>sphere(head,.034,x,.01,.225,"slate",1,1,.65));
+      sphere(head,.039,0,-.035,.238,skin,.8,.85,.9);
+      const smile=new T.Mesh(new T.TorusGeometry(.065,.009,6,14,Math.PI),mats.slate);smile.rotation.z=Math.PI;smile.position.set(0,-.09,.218);head.add(smile);
       // Articulated upper arm, elbow and forearm for readable greeting gestures.
       function makeArm(side){
         const shoulder=new T.Group();shoulder.position.set(side*.31,.99,0);p.add(shoulder);
@@ -223,7 +243,7 @@
       }
       const arm=makeArm(1),left=makeArm(-1);
       if(coat==="white"){box(p,.13,.05,.018,.10,.91,.21,"teal");}
-      return {p,arm,left,legs};
+      return {p,arm,left,legs,head,eyes,shadow:contactShadow(x,z,.92,.8)};
     }
     // Platform and two low back walls, with a clear cutaway front.
     box(root,7.8,.28,6.1,0,0,0,"teal");
@@ -235,21 +255,40 @@
     box(root,.055,.73,1.49,-3.59,1.12,-1.35,"sage");
     box(root,.065,.73,.045,-3.54,1.12,-1.35,"white");
     box(root,.065,.045,1.49,-3.54,1.12,-1.35,"white");
+    // Architectural trim, tile seams and wall art, all procedural.
+    box(root,7.4,.095,.08,0,.30,-2.79,"trim");
+    box(root,.08,.095,5.6,-3.61,.30,0,"trim");
+    for(let x=-3.1;x<3.6;x+=.78)box(root,.014,.004,5.7,x,.231,0,"trim");
+    for(let z=-2.4;z<2.9;z+=.78)box(root,7.4,.004,.014,0,.231,z,"trim");
+    for(const x of [-2.8,-1.7]){
+      box(root,.7,.55,.055,x,1.33,-2.80,"wood");
+      box(root,.59,.44,.06,x,1.33,-2.76,"white");
+      box(root,.32,.045,.02,x,1.40,-2.72,"teal");
+      box(root,.26,.025,.02,x,1.29,-2.72,"sage");
+    }
     // Reception desk, laptop, and a little medical cross.
     box(root,2.05,.85,.92,-1.95,.65,.65,"teal");
     box(root,2.17,.12,1.06,-1.95,1.12,.65,"white");
     box(root,.51,.04,.31,-1.75,1.21,.43,"slate");
     const laptop=box(root,.51,.34,.045,-1.75,1.38,.29,"slate");laptop.rotation.x=-.18;
-    box(root,.33,.10,.025,-1.95,.68,1.13,"white");
-    box(root,.10,.33,.025,-1.95,.68,1.13,"white");
+    contactShadow(-1.95,.65,2.65,1.55);
+    box(root,1.7,.62,.025,-1.95,.66,1.12,"wood");
+    for(let i=0;i<12;i++)box(root,.025,.58,.028,-2.72+i*.14,.66,1.143,"trim");
+    const display=box(root,.43,.26,.015,-1.75,1.38,.316,"screen");display.rotation.x=-.18;
+    box(root,.24,.035,.30,-2.65,1.20,.72,"sage");
+    box(root,.24,.035,.30,-2.65,1.235,.72,"white");
+    box(root,.33,.10,.025,-1.95,.68,1.17,"white");
+    box(root,.10,.33,.025,-1.95,.68,1.17,"white");
     const nurse=person(-2.05,-.43,"teal");
     nurse.p.rotation.y=.15;
     const doctor=person(.25,-1.75,"white");
     doctor.p.rotation.y=-.10;doctor.arm.rotation.z=.16;
     // Waiting chairs with back rests, seat cushions and four legs.
     function chair(x,z){
-      box(root,.68,.14,.69,x,.45,z,"honey");
-      box(root,.68,.65,.13,x,.78,z-.31,"honey");
+      contactShadow(x,z,.95,.95);
+      box(root,.68,.10,.69,x,.43,z,"wood");
+      sphere(root,.43,x,.50,z,"honey",.81,.16,.80);
+      sphere(root,.43,x,.79,z-.31,"honey",.81,.76,.16);
       [-.25,.25].forEach(dx=>[-.25,.25].forEach(dz=>box(root,.075,.18,.075,x+dx,.32,z+dz,"wood")));
     }
     chair(.3,1.95);chair(1.28,1.95);chair(2.26,1.95);
@@ -270,18 +309,40 @@
     box(root,.44,.16,.75,2.70,1.01,-1.76,"sage");
     box(root,.12,1.27,1.56,1.0,.82,-2.0,"sage");
     box(root,.16,.07,1.56,1.0,1.49,-2.0,"teal");
+    contactShadow(2.24,-1.76,1.65,1.25);
+    // Frosted privacy glass, framed at the top; keep the walking aisle open.
+    box(root,.045,.42,1.48,1.0,1.71,-2.0,"glass");
+    box(root,.07,.055,1.50,1.0,1.94,-2.0,"teal");
+    // Medical trolley and supplies, away from the patient's walking route.
+    box(root,.58,.08,.45,3.10,.74,-1.45,"white");
+    box(root,.58,.08,.45,3.10,.35,-1.45,"sage");
+    for(const dx of [-.23,.23])for(const dz of [-.17,.17]){
+      box(root,.055,.43,.055,3.10+dx,.50,-1.45+dz,"gray");
+      sphere(root,.06,3.10+dx,.26,-1.45+dz,"slate");
+    }
+    cylinder(root,.075,.075,.18,2.96,.87,-1.45,"teal");
+    box(root,.18,.07,.20,3.24,.82,-1.45,"white");
     // Clinic sign and small planter, with no fabricated queue information.
     box(root,.78,.5,.035,-.25,1.2,-2.81,"teal");
     box(root,.36,.11,.045,-.25,1.2,-2.78,"white");box(root,.11,.36,.045,-.25,1.2,-2.78,"white");
     box(root,.43,.40,.43,3.15,.37,.15,"wood");
-    sphere(root,.32,3.15,.78,.15,"teal",.75,1.3,.75);
-    sphere(root,.24,3.01,.69,.20,"teal",1.1,.75,.8);
+    contactShadow(3.15,.15,.9,.9);
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7;
+      const leaf=sphere(root,.22,3.15+Math.sin(a)*.16,.72+(i%3)*.08,.15+Math.cos(a)*.16,"leaf",.55,1.65,.35);
+      leaf.rotation.z=Math.sin(a)*.6;leaf.rotation.x=Math.cos(a)*.6;
+    }
+    cylinder(root,.15,.11,.27,-3.15,.37,1.88,"wood");
+    for(let i=0;i<5;i++)sphere(root,.13,-3.15+Math.sin(i*1.7)*.10,.63+i%2*.07,1.88+Math.cos(i*1.7)*.10,"leaf",.7,1.4,.7);
     // A decorative clinic sign, without public queue information.
     const boardCanvas=document.createElement("canvas");boardCanvas.width=512;boardCanvas.height=256;
     const boardCtx=boardCanvas.getContext("2d");
     const boardTexture=new T.CanvasTexture(boardCanvas);boardTexture.colorSpace=T.SRGBColorSpace;
     const board=new T.Mesh(new T.PlaneGeometry(1.48,.74),new T.MeshBasicMaterial({map:boardTexture}));
     board.position.set(2.22,1.25,-2.80);root.add(board);
+    // Soft screen and interior lighting without real-time shadow maps.
+    const lamp=new T.PointLight(0xFFD7A0,0,5,2);lamp.position.set(1.65,2.4,-1.7);scene.add(lamp);
+    const receptionLamp=new T.PointLight(0xFFE0AB,0,4,2);receptionLamp.position.set(-2.1,2.4,.3);scene.add(receptionLamp);
     let themeDark=false;
     const hemi=new T.HemisphereLight(0xffffff,0x9ab7ad,2.2);scene.add(hemi);
     const key=new T.DirectionalLight(0xffffff,3.0);key.position.set(4,9,6);scene.add(key);
@@ -293,14 +354,24 @@
     let zoom=1,desiredZoom=journeyStops[journeyIndex].zoom,transition=null,greetStart=0,seatAmount=0,pendingPointer=null;
     const GREET_MS=3200, WELCOME_MS=2800, STAND_Y=.23, SEAT_Y=.14, FRONT_Z=2.67;
     let welcomeStart=0,welcomeDone=false;
+    let exploring=false,orbitYaw=0,orbitPitch=0,exploreZoom=1,targetYaw=0,targetPitch=0,targetExploreZoom=1;
+    let drag=null,hadDrag=false;
+    const exploreBtn=document.getElementById("clinicExploreBtn"),toolsBar=document.getElementById("clinicExploreControls");
+    const hotspots=Array.from(stage.querySelectorAll("[data-clinic-hotspot]"));
+    const anchors=[new T.Vector3(-1.95,1.55,.65),new T.Vector3(1.28,1.35,1.95),new T.Vector3(.25,1.95,-1.75)];
+    const projected=new T.Vector3(),orbitVector=new T.Vector3(),spherical=new T.Spherical();
     const welcomeLabel=document.getElementById('clinicWelcomeLabel');
     let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
     const ease=t=>t*t*(3-2*t);
     const lerp=(a,b,t)=>a+(b-a)*t;
     function updateView(){
-      camera.position.copy(look).add(cameraOffset);
+      orbitVector.copy(cameraOffset);
+      spherical.setFromVector3(orbitVector);spherical.theta+=orbitYaw;
+      spherical.phi=T.MathUtils.clamp(spherical.phi+orbitPitch,.50,1.32);
+      orbitVector.setFromSpherical(spherical);
+      camera.position.copy(look).add(orbitVector);
       camera.lookAt(look);
-      camera.zoom=zoom;
+      camera.zoom=zoom*exploreZoom;
       camera.updateProjectionMatrix();
     }
     function updateRings(){
@@ -372,6 +443,7 @@
     }
     function goToJourney(index,replay=false){
       finishWelcome();
+      if(exploring){targetYaw=0;targetPitch=0;targetExploreZoom=1;}
       const item=journeyStops[index];
       desiredLook.set(...item.target);desiredZoom=item.zoom;
       desiredOffset.set(index===2?6.8:9.5,index===2?6.4:7.5,index===2?12:10.5);
@@ -412,7 +484,30 @@
       const hits=raycaster.intersectObjects(floorHits,false);
       return hits.length?floorHits.indexOf(hits[0].object):-1;
     }
-    function render(){if(viewWidth>0&&viewHeight>0&&visible&&!document.hidden)renderer.render(scene,camera);}
+    function render(){
+      if(!viewWidth||!viewHeight||!visible||document.hidden)return;
+      visitor.shadow.position.x=visitor.p.position.x;visitor.shadow.position.z=visitor.p.position.z;
+      renderer.render(scene,camera);
+      hotspots.forEach((button,i)=>{
+        if(!exploring){button.hidden=true;return;}
+        projected.copy(anchors[i]);root.localToWorld(projected);projected.project(camera);
+        const x=(projected.x*.5+.5)*viewWidth,y=(-projected.y*.5+.5)*viewHeight;
+        button.hidden=projected.z>1||x<35||x>viewWidth-35||y<48||y>viewHeight-35;
+        if(!button.hidden){button.style.left=x+"px";button.style.top=y+"px";}
+        button.setAttribute("aria-pressed",String(i===journeyIndex));
+      });
+    }
+    function cameraChange(){
+      if(reduced.matches){orbitYaw=targetYaw;orbitPitch=targetPitch;exploreZoom=targetExploreZoom;updateView();render();}
+      else wake(850);
+    }
+    function resetCamera(){targetYaw=0;targetPitch=0;targetExploreZoom=1;cameraChange();}
+    function setExplore(next){
+      exploring=next;stage.classList.toggle("is-exploring",next);
+      if(exploreBtn){exploreBtn.setAttribute("aria-pressed",String(next));exploreBtn.querySelector("span:last-child").textContent=next?"Exit explore":"Explore in 3D";}
+      if(toolsBar)toolsBar.hidden=!next;
+      if(!next){drag=null;resetCamera();}else {render();wake(3500);}
+    }
     function boardUpdate(){
       if(!boardCtx)return;
       boardCtx.fillStyle="#19343B";boardCtx.fillRect(0,0,512,256);
@@ -432,6 +527,10 @@
       mats.teal.color.setHex(themeDark?0x558D82:palette.teal);
       mats.honey.color.setHex(themeDark?0xC9A370:palette.honey);
       mats.wood.color.setHex(themeDark?0x8D765C:palette.wood);
+      mats.trim.color.setHex(themeDark?0x50605B:palette.trim);
+      lamp.intensity=themeDark?4.5:0;receptionLamp.intensity=themeDark?3:0;
+      mats.screen.emissiveIntensity=themeDark?1.1:.42;
+      shadowMaterial.opacity=themeDark?.66:1;
       lightingTarget={hemi:themeDark?1.65:2.2,key:themeDark?2.05:3.0,fill:themeDark?.65:.8};
       if(!visible||reduced.matches){hemi.intensity=lightingTarget.hemi;key.intensity=lightingTarget.key;fill.intensity=lightingTarget.fill;lightTransition=null;}
       else {lightTransition={start:performance.now(),hemi:hemi.intensity,key:key.intensity,fill:fill.intensity};wake(500);}
@@ -450,8 +549,10 @@
       // Use the display refresh rate, rather than discarding every other frame.
       const dt=last?Math.min((now-last)/1000,.05):1/60;last=now;
       const follow=1-Math.exp(-dt*7);
-      root.rotation.y+=(px*.055+scrollLean*.035-root.rotation.y)*follow;
-      root.rotation.x+=(py*.016-root.rotation.x)*follow;
+      root.rotation.y+=((exploring?0:px*.055+scrollLean*.035)-root.rotation.y)*follow;
+      root.rotation.x+=((exploring?0:py*.016)-root.rotation.x)*follow;
+      orbitYaw+=(targetYaw-orbitYaw)*follow;orbitPitch+=(targetPitch-orbitPitch)*follow;
+      exploreZoom+=(targetExploreZoom-exploreZoom)*follow;
       if(pendingPointer){
         const hover=roomAt(pendingPointer);pendingPointer=null;
         if(hover!==roomHover){roomHover=hover;stage.classList.toggle("is-room-hovered",hover>=0);updateRings();}
@@ -532,9 +633,23 @@
       }else{
         nurse.p.rotation.y=turnToward(nurse.p.rotation.y,journeyIndex===0&&!transition?facePerson(nurse.p,visitor.p):.15,follow);
       }
-      render();
-      if(now<deadline||transition||lightTransition||pendingPointer||Math.abs(root.rotation.y-px*.055-scrollLean*.035)>.001||Math.abs(root.rotation.x-py*.016)>.001)raf=requestAnimationFrame(animate);
-      else {restArms();render();last=0;}
+      // Finite idle behaviour during an active interaction; no endless RAF.
+      const idle=!transition&&!greetingActive&&!welcomeStart;
+      [nurse,doctor,visitor].forEach((person,i)=>{
+        const phase=(now/1000+i*.77)%4.4;
+        const blink=phase>4.25?Math.max(.13,Math.abs(phase-4.325)/.075):1;
+        person.eyes.forEach(eye=>eye.scale.y=blink);
+        person.head.rotation.x=idle?Math.sin(now*.002+i)*.025:0;
+      });
+      if(idle){
+        nurse.arm.rotation.x=-.45+Math.sin(now*.009)*.08;
+        nurse.left.rotation.x=-.40+Math.sin(now*.009+2)*.07;
+        if(journeyIndex===2){doctor.head.rotation.x=.045+Math.sin(now*.003)*.04;visitor.head.rotation.x=-.025;}
+      }
+      updateView();render();
+      const cameraMoving=Math.abs(targetYaw-orbitYaw)+Math.abs(targetPitch-orbitPitch)+Math.abs(targetExploreZoom-exploreZoom)>.002;
+      if(now<deadline||transition||lightTransition||pendingPointer||cameraMoving||Math.abs(root.rotation.y-(exploring?0:px*.055+scrollLean*.035))>.001||Math.abs(root.rotation.x-(exploring?0:py*.016))>.001)raf=requestAnimationFrame(animate);
+      else {restArms();[nurse,doctor,visitor].forEach(person=>{person.head.rotation.x=0;person.eyes.forEach(eye=>eye.scale.y=1);});render();last=0;}
     }
     function wake(ms=750){
       if(!visible||reduced.matches||document.hidden)return;
@@ -564,13 +679,41 @@
     },{passive:true});
     stage.addEventListener("pointerleave",()=>{px=0;py=0;pendingPointer=null;roomHover=-1;stage.classList.remove("is-room-hovered");updateRings();render();wake(700);},{passive:true});
     let pointerStart=null;
-    stage.addEventListener("pointerdown",e=>{pointerStart={x:e.clientX,y:e.clientY};},{passive:true});
-    stage.addEventListener("pointercancel",()=>{pointerStart=null;});
-    stage.addEventListener("click",e=>{
+    const canvas=renderer.domElement;
+    canvas.addEventListener("pointerdown",e=>{
+      if(e.button!==0)return;
+      pointerStart={x:e.clientX,y:e.clientY};hadDrag=false;
+      if(exploring){drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}
+    });
+    canvas.addEventListener("pointermove",e=>{
+      if(!drag||drag.id!==e.pointerId||!exploring)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+      if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>5)hadDrag=true;
+      if(!hadDrag)return;
+      targetYaw=T.MathUtils.clamp(targetYaw-dx*.006,-.72,.72);
+      targetPitch=T.MathUtils.clamp(targetPitch+dy*.004,-.25,.25);cameraChange();
+    });
+    const endDrag=()=>{drag=null;};
+    canvas.addEventListener("pointerup",endDrag);
+    canvas.addEventListener("lostpointercapture",endDrag);
+    canvas.addEventListener("pointercancel",()=>{drag=null;pointerStart=null;});
+    canvas.addEventListener("click",e=>{
       if(!stage.classList.contains("is-ready")||!pointerStart)return;
       const moved=Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y);pointerStart=null;
-      if(moved>9)return;const index=roomAt(e);if(index>=0)selectJourney(index);
+      if(hadDrag||moved>9)return;const index=roomAt(e);if(index>=0)selectJourney(index);
     });
+    canvas.addEventListener("wheel",e=>{
+      if(!exploring)return;e.preventDefault();targetExploreZoom=T.MathUtils.clamp(targetExploreZoom-e.deltaY*.001,.8,1.5);cameraChange();
+    },{passive:false});
+    if(exploreBtn)exploreBtn.addEventListener("click",()=>setExplore(!exploring));
+    if(toolsBar)toolsBar.addEventListener("click",e=>{
+      const action=e.target.closest("[data-clinic-camera]")?.dataset.clinicCamera;if(!action)return;
+      if(action==="reset")resetCamera();
+      else if(action==="left"){targetYaw=T.MathUtils.clamp(targetYaw+.22,-.72,.72);cameraChange();}
+      else if(action==="right"){targetYaw=T.MathUtils.clamp(targetYaw-.22,-.72,.72);cameraChange();}
+      else {targetExploreZoom=T.MathUtils.clamp(targetExploreZoom+(action==="in"?.15:-.15),.8,1.5);cameraChange();}
+    });
+    hotspots.forEach((button,i)=>button.addEventListener("click",()=>selectJourney(i)));
     let scrollFrame=0;
     window.addEventListener("scroll",()=>{
       if(scrollFrame||!visible||reduced.matches)return;
@@ -584,7 +727,7 @@
       new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
       new MutationObserver(()=>{if(!home.classList.contains("active-view"))setVisible(false);}).observe(home,{attributes:true,attributeFilter:["class"]});
     }
-    renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();stop();stage.classList.remove("is-ready");});
+    renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();stop();setExplore(false);stage.classList.remove("is-ready");});
     snapJourney();applyTheme();resize();boardUpdate();
     stage.classList.add("is-ready");
   }

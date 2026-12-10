@@ -112,3 +112,19 @@
 .clinic-welcome-label.is-greeting .material-symbols-outlined { transform-origin:70% 80%;animation:clinic-welcome-wave 850ms ease-in-out 3; }
 @keyframes clinic-welcome-wave { 0%,100%{transform:rotate(0)}25%{transform:rotate(15deg)}65%{transform:rotate(-12deg)} }
 @media(prefers-reduced-motion:reduce){.clinic-welcome-label,.clinic-welcome-label .material-symbols-outlined{transition:none!important;animation:none!important}}
+
+/* Optional interactive 3D tour; normal page scrolling stays available outside explore mode. */
+.clinic-explore-toggle {position:absolute;bottom:12px;right:12px;z-index:3;display:none;align-items:center;gap:6px;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-color);border-radius:12px;padding:9px 12px;font:650 .75rem var(--font-family);cursor:pointer;box-shadow:var(--shadow-card);}
+.clinic-scene-stage.is-ready .clinic-explore-toggle {display:flex;}
+.clinic-explore-toggle .material-symbols-outlined {font-size:18px;color:var(--brand-primary);}
+.clinic-explore-controls {position:absolute;z-index:3;bottom:12px;left:12px;display:flex;gap:3px;padding:3px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;}
+.clinic-explore-controls[hidden],.clinic-hotspot[hidden] {display:none;}
+.clinic-explore-controls button {display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--text-main);cursor:pointer;}
+.clinic-explore-controls button:hover,.clinic-explore-toggle:hover {background:var(--bg-hover);}
+.clinic-explore-controls button .material-symbols-outlined {font-size:18px;}
+.clinic-hotspot {position:absolute;z-index:2;transform:translate(-50%,-100%);white-space:nowrap;font:650 .68rem var(--font-family);color:var(--text-main);background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:6px 9px;cursor:pointer;box-shadow:var(--shadow-card);}
+.clinic-hotspot[aria-pressed="true"] {border-color:var(--brand-primary);color:var(--brand-primary);}
+.clinic-hotspot:focus-visible,.clinic-explore-toggle:focus-visible,.clinic-explore-controls button:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;}
+.clinic-scene-stage.is-exploring .clinic-scene-canvas {touch-action:none;cursor:grab;}
+.clinic-scene-stage.is-exploring .clinic-scene-canvas:active {cursor:grabbing;}
+@media(max-width:600px){.clinic-explore-controls{left:6px;bottom:6px;gap:0}.clinic-explore-controls button{width:29px;height:34px}.clinic-explore-toggle{bottom:6px;right:6px;padding:9px 7px;font-size:.68rem}.clinic-hotspot{font-size:.62rem;padding:5px 6px}}
