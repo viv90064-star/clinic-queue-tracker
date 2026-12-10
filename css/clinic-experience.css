@@ -128,3 +128,13 @@
 .clinic-scene-stage.is-exploring .clinic-scene-canvas {touch-action:none;cursor:grab;}
 .clinic-scene-stage.is-exploring .clinic-scene-canvas:active {cursor:grabbing;}
 @media(max-width:600px){.clinic-explore-controls{left:6px;bottom:6px;gap:0}.clinic-explore-controls button{width:29px;height:34px}.clinic-explore-toggle{bottom:6px;right:6px;padding:9px 7px;font-size:.68rem}.clinic-hotspot{font-size:.62rem;padding:5px 6px}}
+
+/* Object-level contextual hints and optional action links. */
+.clinic-object-hint {position:absolute;z-index:2;bottom:54px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);width:max-content;padding:7px 11px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-main);border-radius:10px;font:600 .72rem var(--font-family);pointer-events:none;box-shadow:var(--shadow-card);}
+.clinic-object-hint[hidden],.clinic-journey-action[hidden]{display:none;}
+.clinic-hotspot {transition:border-color .2s ease,box-shadow .2s ease;}
+.clinic-hotspot.is-object-hovered,.clinic-hotspot:hover {border-color:var(--brand-primary);box-shadow:0 0 0 3px var(--accent-blue-soft-bg),var(--shadow-card);}
+.clinic-journey-action {display:inline-flex;align-items:center;justify-content:flex-start;width:fit-content;font-size:.75rem;font-weight:700;color:var(--brand-primary);text-decoration:none;margin-top:2px;}
+.clinic-journey-action:hover{text-decoration:underline;}
+.clinic-journey-action:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.clinic-hotspot{transition:none;}}

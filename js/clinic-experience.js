@@ -26,6 +26,8 @@
     if(title&&title.textContent!==item.title)title.textContent=item.title;
     if(description&&description.textContent!==item.description)description.textContent=item.description;
     if(count)count.textContent=String(index+1).padStart(2,"0")+" / 03";
+    const action=document.getElementById("clinicJourneyAction");
+    if(action){action.hidden=index===2;action.href=index===0?"?tab=patient&intent=book":"?tab=patient&intent=track";action.textContent=index===0?"Book appointment →":"Track your token →";}
     if(onJourneyChange)onJourneyChange(index,!changed);
   }
   function initJourney(){
@@ -196,7 +198,37 @@
     const mats={}; Object.keys(palette).forEach(k=>mats[k]=new T.MeshStandardMaterial({color:palette[k],roughness:.8,metalness:0}));
     function box(parent,w,h,d,x,y,z,k){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mats[k]);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
     function sphere(parent,r,x,y,z,k,sx=1,sy=1,sz=1){const mesh=new T.Mesh(new T.SphereGeometry(r,16,12),mats[k]);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;}
-    // Reuse geometry for repeated furniture and floor details.
+    // Rounded furniture is bevelled procedurally; no model downloads.
+    const roundedCache=new Map();
+    function rounded(parent,w,h,d,x,y,z,k,r=.055){
+      r=Math.min(r,w*.24,h*.24,d*.24);
+      const id=[w,h,d,r].join(":");
+      if(!roundedCache.has(id)){
+        const shape=new T.Shape(),a=w/2-r,b=h/2-r;
+        shape.moveTo(-a,-b);shape.lineTo(a,-b);shape.lineTo(a,b);shape.lineTo(-a,b);shape.closePath();
+        const depth=d-2*r;
+        const geometry=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:3,steps:1,curveSegments:2});
+        geometry.translate(0,0,-depth/2);
+        // Normalized planar UVs keep the wood grain consistent on the desk face.
+        const pos=geometry.attributes.position,uv=geometry.attributes.uv;
+        for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/w+.5,pos.getY(i)/h+.5);
+        uv.needsUpdate=true;roundedCache.set(id,geometry);
+      }
+      const mesh=new T.Mesh(roundedCache.get(id),mats[k]);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+    }
+    const woodCanvas=document.createElement("canvas");woodCanvas.width=256;woodCanvas.height=128;
+    const woodCtx=woodCanvas.getContext("2d");
+    if(woodCtx){
+      woodCtx.fillStyle="#eee6d7";woodCtx.fillRect(0,0,256,128);
+      for(let y=0;y<128;y+=2){
+        woodCtx.strokeStyle="rgba(115,82,50,"+(0.025+.035*(1+Math.sin(y*.71))/2)+")";
+        woodCtx.beginPath();for(let x=0;x<=256;x+=8){const v=y+1.8*Math.sin(x*.032+y*.09)+.8*Math.sin(x*.11+y);if(x===0)woodCtx.moveTo(x,v);else woodCtx.lineTo(x,v);}woodCtx.stroke();
+      }
+      const grain=new T.CanvasTexture(woodCanvas);grain.colorSpace=T.SRGBColorSpace;grain.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());mats.wood.map=grain;mats.wood.needsUpdate=true;
+    }
+    const objectHits=[];
+    function pickable(mesh,index){mesh.userData.clinicArea=index;objectHits.push(mesh);return mesh;}
+    // Soft floor contact shadows, shared by all objects.
     mats.glass.transparent=true;mats.glass.opacity=.32;mats.glass.depthWrite=false;
     mats.screen.emissive.setHex(0x327B78);mats.screen.emissiveIntensity=.42;
     const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=64;
@@ -223,7 +255,7 @@
         leg.userData.knee=knee;
         return leg;
       });
-      sphere(p,.38,0,.78,0,coat,.8,1.05,.55);
+      const torso=sphere(p,.38,0,.78,0,coat,.8,1.05,.55);
       const head=new T.Group();head.position.y=1.32;p.add(head);
       sphere(head,.26,0,0,0,skin,.9,1,.95);
       sphere(head,.25,0,.11,-.025,"slate",1,.62,1);
@@ -243,7 +275,7 @@
       }
       const arm=makeArm(1),left=makeArm(-1);
       if(coat==="white"){box(p,.13,.05,.018,.10,.91,.21,"teal");}
-      return {p,arm,left,legs,head,eyes,shadow:contactShadow(x,z,.92,.8)};
+      return {p,arm,left,legs,head,eyes,torso,shadow:contactShadow(x,z,.92,.8)};
     }
     // Platform and two low back walls, with a clear cutaway front.
     box(root,7.8,.28,6.1,0,0,0,"teal");
@@ -267,28 +299,38 @@
       box(root,.26,.025,.02,x,1.29,-2.72,"sage");
     }
     // Reception desk, laptop, and a little medical cross.
-    box(root,2.05,.85,.92,-1.95,.65,.65,"teal");
-    box(root,2.17,.12,1.06,-1.95,1.12,.65,"white");
-    box(root,.51,.04,.31,-1.75,1.21,.43,"slate");
-    const laptop=box(root,.51,.34,.045,-1.75,1.38,.29,"slate");laptop.rotation.x=-.18;
+    pickable(rounded(root,2.05,.85,.92,-1.95,.65,.65,"teal",.11),0);
+    pickable(rounded(root,2.17,.12,1.06,-1.95,1.12,.65,"white",.04),0);
+    // Keyboard close to the receptionist, screen facing the receptionist.
+    const keyboard=pickable(rounded(root,.55,.035,.28,-2.05,1.202,.27,"slate",.012),0);
+    for(let row=0;row<3;row++)for(let col=0;col<9;col++)box(root,.041,.008,.045,-2.25+col*.05,1.224,.18+row*.065,"gray");
+    const laptop=pickable(rounded(root,.56,.35,.05,-2.05,1.39,.48,"slate",.018),0);laptop.rotation.x=.15;
     contactShadow(-1.95,.65,2.65,1.55);
-    box(root,1.7,.62,.025,-1.95,.66,1.12,"wood");
+    pickable(rounded(root,1.7,.62,.035,-1.95,.66,1.105,"wood",.008),0);
     for(let i=0;i<12;i++)box(root,.025,.58,.028,-2.72+i*.14,.66,1.143,"trim");
-    const display=box(root,.43,.26,.015,-1.75,1.38,.316,"screen");display.rotation.x=-.18;
+    const display=pickable(box(root,.47,.27,.012,-2.05,1.39,.447,"screen"),0);display.rotation.x=.15;
     box(root,.24,.035,.30,-2.65,1.20,.72,"sage");
     box(root,.24,.035,.30,-2.65,1.235,.72,"white");
     box(root,.33,.10,.025,-1.95,.68,1.17,"white");
     box(root,.10,.33,.025,-1.95,.68,1.17,"white");
-    const nurse=person(-2.05,-.43,"teal");
+    const nurse=person(-2.05,-.22,"teal");
     nurse.p.rotation.y=.15;
     const doctor=person(.25,-1.75,"white");
     doctor.p.rotation.y=-.10;doctor.arm.rotation.z=.16;
+    // A clipboard is parented to the doctor's forearm so it never floats.
+    const clipboard=new T.Group();doctor.left.userData.elbow.add(clipboard);
+    clipboard.position.set(0,-.19,.10);clipboard.rotation.x=-.20;
+    rounded(clipboard,.30,.38,.035,0,0,0,"wood",.012);
+    box(clipboard,.25,.32,.008,0,0,.022,"white");
+    box(clipboard,.12,.035,.017,0,.155,.027,"gray");
+    for(let i=0;i<4;i++)box(clipboard,.17,.008,.008,0,.08-i*.055,.031,"teal");
+    clipboard.visible=false;
     // Waiting chairs with back rests, seat cushions and four legs.
     function chair(x,z){
       contactShadow(x,z,.95,.95);
-      box(root,.68,.10,.69,x,.43,z,"wood");
-      sphere(root,.43,x,.50,z,"honey",.81,.16,.80);
-      sphere(root,.43,x,.79,z-.31,"honey",.81,.76,.16);
+      pickable(rounded(root,.68,.10,.69,x,.43,z,"wood",.025),1);
+      pickable(rounded(root,.68,.13,.68,x,.50,z,"honey",.055),1);
+      pickable(rounded(root,.68,.62,.15,x,.79,z-.31,"honey",.055),1);
       [-.25,.25].forEach(dx=>[-.25,.25].forEach(dz=>box(root,.075,.18,.075,x+dx,.32,z+dz,"wood")));
     }
     chair(.3,1.95);chair(1.28,1.95);chair(2.26,1.95);
@@ -304,9 +346,15 @@
       hit.rotation.x=-Math.PI/2;hit.position.set(item.zone[0],.245,item.zone[1]);root.add(hit);return hit;
     });
     // Consultation table, examination couch and privacy partition.
-    box(root,1.2,.55,.82,2.24,.48,-1.76,"sage");
-    box(root,1.32,.18,.92,2.24,.86,-1.76,"white");
-    box(root,.44,.16,.75,2.70,1.01,-1.76,"sage");
+    pickable(rounded(root,1.2,.55,.82,2.24,.48,-1.76,"sage",.07),2);
+    pickable(rounded(root,1.32,.18,.92,2.24,.86,-1.76,"white",.06),2);
+    pickable(rounded(root,.44,.16,.75,2.70,1.01,-1.76,"sage",.055),2);
+    // Patient-side monitor on a small stand outside the walking aisle.
+    cylinder(root,.13,.16,.06,2.87,.27,-2.43,"gray");
+    cylinder(root,.035,.035,.85,2.87,.72,-2.43,"gray");
+    pickable(rounded(root,.48,.32,.085,2.87,1.20,-2.43,"slate",.025),2);
+    pickable(box(root,.40,.24,.015,2.87,1.20,-2.38,"screen"),2);
+    for(let i=0;i<3;i++)box(root,.08,.014,.018,2.74+i*.10,1.20,-2.365,"white");
     box(root,.12,1.27,1.56,1.0,.82,-2.0,"sage");
     box(root,.16,.07,1.56,1.0,1.49,-2.0,"teal");
     contactShadow(2.24,-1.76,1.65,1.25);
@@ -314,7 +362,7 @@
     box(root,.045,.42,1.48,1.0,1.71,-2.0,"glass");
     box(root,.07,.055,1.50,1.0,1.94,-2.0,"teal");
     // Medical trolley and supplies, away from the patient's walking route.
-    box(root,.58,.08,.45,3.10,.74,-1.45,"white");
+    pickable(rounded(root,.58,.08,.45,3.10,.74,-1.45,"white",.022),2);
     box(root,.58,.08,.45,3.10,.35,-1.45,"sage");
     for(const dx of [-.23,.23])for(const dz of [-.17,.17]){
       box(root,.055,.43,.055,3.10+dx,.50,-1.45+dz,"gray");
@@ -360,6 +408,16 @@
     const hotspots=Array.from(stage.querySelectorAll("[data-clinic-hotspot]"));
     const anchors=[new T.Vector3(-1.95,1.55,.65),new T.Vector3(1.28,1.35,1.95),new T.Vector3(.25,1.95,-1.75)];
     const projected=new T.Vector3(),orbitVector=new T.Vector3(),spherical=new T.Spherical();
+    const hotspotText=["Book an appointment at reception","Track your token in the waiting area","Meet your doctor in consultation"];
+    const hint=document.getElementById("clinicObjectHint");
+    let idleStart=0,idleUntil=0;
+    function startIdle(now=performance.now()){
+      idleStart=now;idleUntil=now+2800;wake(2850);
+    }
+    function resetIdle(){
+      idleStart=idleUntil=0;clipboard.visible=false;
+      [nurse,doctor,visitor].forEach(p=>{p.torso.scale.set(.8,1.05,.55);p.head.rotation.x=0;p.eyes.forEach(e=>e.scale.y=1);});
+    }
     const welcomeLabel=document.getElementById('clinicWelcomeLabel');
     let lightingTarget={hemi:2.2,key:3,fill:.8},lightTransition=null;
     const ease=t=>t*t*(3-2*t);
@@ -406,7 +464,8 @@
         person.arm.userData.elbow.rotation.set(0,0,0);
         person.left.userData.elbow.rotation.set(0,0,0);
       });
-      nurse.arm.rotation.x=0;doctor.arm.rotation.x=0;
+      nurse.arm.rotation.x=0;nurse.left.rotation.x=0;doctor.arm.rotation.x=0;doctor.left.rotation.x=0;
+      resetIdle();
       nurse.p.rotation.y=journeyIndex===0?facePerson(nurse.p,visitor.p):.15;
       doctor.p.rotation.y=journeyIndex===2?facePerson(doctor.p,visitor.p):-.10;
       // Keep the seated pose intact when the animation settles.
@@ -448,7 +507,8 @@
       desiredLook.set(...item.target);desiredZoom=item.zoom;
       desiredOffset.set(index===2?6.8:9.5,index===2?6.4:7.5,index===2?12:10.5);
       if(reduced.matches||!visible||document.hidden){snapJourney();render();return;}
-      if(replay){if(!transition&&index!==1)beginGreeting();return;}
+      if(replay){if(!transition){if(index!==1)beginGreeting();else startIdle();}return;}
+      resetIdle();
       const from=visitor.p.position.clone(), initialSeat=seatAmount;
       const standPoint=new T.Vector3(from.x,STAND_Y,from.z);
       const leavingChair=initialSeat>.01;
@@ -481,6 +541,8 @@
       pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
       scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
       raycaster.setFromCamera(pointer,camera);
+      const object=raycaster.intersectObjects(objectHits,false)[0];
+      if(object)return object.object.userData.clinicArea;
       const hits=raycaster.intersectObjects(floorHits,false);
       return hits.length?floorHits.indexOf(hits[0].object):-1;
     }
@@ -489,14 +551,16 @@
       visitor.shadow.position.x=visitor.p.position.x;visitor.shadow.position.z=visitor.p.position.z;
       renderer.render(scene,camera);
       hotspots.forEach((button,i)=>{
-        if(!exploring){button.hidden=true;return;}
+        if(!exploring&&roomHover!==i&&document.activeElement!==button){button.hidden=true;return;}
         projected.copy(anchors[i]);root.localToWorld(projected);projected.project(camera);
         const x=(projected.x*.5+.5)*viewWidth,y=(-projected.y*.5+.5)*viewHeight;
         button.hidden=projected.z>1||x<35||x>viewWidth-35||y<48||y>viewHeight-35;
         if(!button.hidden){button.style.left=x+"px";button.style.top=y+"px";}
         button.setAttribute("aria-pressed",String(i===journeyIndex));
+        button.classList.toggle("is-object-hovered",roomHover===i);
       });
     }
+    function syncObjectHint(){if(hint){hint.hidden=roomHover<0;hint.textContent=roomHover<0?"":hotspotText[roomHover];}}
     function cameraChange(){
       if(reduced.matches){orbitYaw=targetYaw;orbitPitch=targetPitch;exploreZoom=targetExploreZoom;updateView();render();}
       else wake(850);
@@ -555,7 +619,7 @@
       exploreZoom+=(targetExploreZoom-exploreZoom)*follow;
       if(pendingPointer){
         const hover=roomAt(pendingPointer);pendingPointer=null;
-        if(hover!==roomHover){roomHover=hover;stage.classList.toggle("is-room-hovered",hover>=0);updateRings();}
+        if(hover!==roomHover){roomHover=hover;stage.classList.toggle("is-room-hovered",hover>=0);syncObjectHint();updateRings();}
       }
       if(lightTransition){
         const t=ease(Math.min(1,(now-lightTransition.start)/420));
@@ -591,7 +655,7 @@
           if(t>=1){
             transition=null;look.copy(desiredLook);cameraOffset.copy(desiredOffset);zoom=desiredZoom;updateView();
             visitor.p.rotation.y=facing(journeyIndex);setSeat(journeyIndex===1?1:0);
-            if(journeyIndex!==1){greetStart=now;deadline=Math.max(deadline,now+GREET_MS+100);}
+            if(journeyIndex!==1){greetStart=now;deadline=Math.max(deadline,now+GREET_MS+100);}else startIdle(now);
           }
         }
       }
@@ -601,15 +665,16 @@
       const staffT=Math.max(0,Math.min(1,elapsedGreeting/2550));
       const patientT=Math.max(0,Math.min(1,(elapsedGreeting-420)/2600));
       const greetingActive=!!greetStart&&!transition&&elapsedGreeting<GREET_MS;
+      if(greetStart&&!greetingActive&&!transition){greetStart=0;startIdle(now);}
       if(!transition){
         setSeat(journeyIndex===1?1:0);
         if(journeyIndex!==1)visitor.p.rotation.y=turnToward(visitor.p.rotation.y,facing(journeyIndex),follow);
       }
       [nurse,doctor,visitor].forEach(person=>{
         person.arm.rotation.z=.12;person.left.rotation.z=-.12;
-        person.arm.userData.elbow.rotation.z=0;person.left.userData.elbow.rotation.z=0;
+        person.arm.userData.elbow.rotation.set(0,0,0);person.left.userData.elbow.rotation.set(0,0,0);
       });
-      nurse.arm.rotation.x=0;doctor.arm.rotation.x=0;
+      nurse.arm.rotation.x=0;nurse.left.rotation.x=0;doctor.arm.rotation.x=0;doctor.left.rotation.x=0;clipboard.visible=false;
       if(greetingActive&&journeyIndex!==1){
         greetingArm(journeyIndex===0?nurse.arm:doctor.arm,1,staffT);
         greetingArm(visitor.left,-1,patientT);
@@ -633,19 +698,36 @@
       }else{
         nurse.p.rotation.y=turnToward(nurse.p.rotation.y,journeyIndex===0&&!transition?facePerson(nurse.p,visitor.p):.15,follow);
       }
-      // Finite idle behaviour during an active interaction; no endless RAF.
-      const idle=!transition&&!greetingActive&&!welcomeStart;
+      // Short, eased action sequences. No permanent render loop.
+      const idle=!transition&&!greetingActive&&!welcomeStart&&now<idleUntil;
+      const idleT=idle?Math.max(0,(now-idleStart)/(idleUntil-idleStart)):0;
+      const weight=idle?ease(Math.min(1,idleT/.17))*ease(Math.min(1,(1-idleT)/.22)):0;
       [nurse,doctor,visitor].forEach((person,i)=>{
-        const phase=(now/1000+i*.77)%4.4;
-        const blink=phase>4.25?Math.max(.13,Math.abs(phase-4.325)/.075):1;
+        const phase=(now/1000+i*.77)%3.1;
+        const blink=phase>2.94?Math.max(.13,Math.abs(phase-3.02)/.08):1;
         person.eyes.forEach(eye=>eye.scale.y=blink);
-        person.head.rotation.x=idle?Math.sin(now*.002+i)*.025:0;
+        const breath=idle?Math.sin((now-idleStart)*.003+i)*.014*weight:0;
+        person.torso.scale.set(.8*(1+breath),1.05*(1+breath*.5),.55*(1+breath));
+        person.head.rotation.x=idle?Math.sin(now*.002+i)*.025*weight:0;
       });
       if(idle){
-        nurse.arm.rotation.x=-.45+Math.sin(now*.009)*.08;
-        nurse.left.rotation.x=-.40+Math.sin(now*.009+2)*.07;
-        if(journeyIndex===2){doctor.head.rotation.x=.045+Math.sin(now*.003)*.04;visitor.head.rotation.x=-.025;}
-      }
+        // Receptionist's articulated forearms reach toward the keyboard.
+        nurse.p.rotation.y=turnToward(nurse.p.rotation.y,0,weight*.18);
+        nurse.head.rotation.x=.15*weight;
+        [nurse.arm,nurse.left].forEach((arm,i)=>{
+          arm.rotation.z=(i===0?-.08:.08)*weight;
+          arm.rotation.x=(-1.22+.07*Math.sin(now*.018+i*2))*weight;
+          arm.userData.elbow.rotation.x=(-.36+.08*Math.sin(now*.019+i*2))*weight;
+        });
+        // Doctor looks down at the clipboard, then nods to the visitor.
+        if(journeyIndex===2){
+          clipboard.visible=weight>.18;
+          doctor.left.rotation.x=-.83*weight;doctor.left.rotation.z=-.18;
+          doctor.left.userData.elbow.rotation.x=-.95*weight;
+          doctor.head.rotation.x=(.16+.06*Math.sin(idleT*Math.PI*4))*weight;
+          visitor.head.rotation.x=(.04+.09*Math.sin(idleT*Math.PI*3))*weight;
+        }else if(journeyIndex===1)visitor.head.rotation.y=.08*Math.sin(idleT*Math.PI*2)*weight;
+      }else visitor.head.rotation.y=0;
       updateView();render();
       const cameraMoving=Math.abs(targetYaw-orbitYaw)+Math.abs(targetPitch-orbitPitch)+Math.abs(targetExploreZoom-exploreZoom)>.002;
       if(now<deadline||transition||lightTransition||pendingPointer||cameraMoving||Math.abs(root.rotation.y-(exploring?0:px*.055+scrollLean*.035))>.001||Math.abs(root.rotation.x-(exploring?0:py*.016))>.001)raf=requestAnimationFrame(animate);
@@ -663,7 +745,7 @@
     }
     function setVisible(next){
       const was=visible;visible=next;
-      if(visible){resize();boardUpdate();render();if(!was){if(!welcomeDone&&journeyIndex===0)beginWelcome();else if(journeyIndex!==1)beginGreeting();}}
+      if(visible){resize();boardUpdate();render();if(!was){if(!welcomeDone&&journeyIndex===0)beginWelcome();else if(journeyIndex!==1)beginGreeting();else startIdle();}}
       else stop();
     }
     if("IntersectionObserver" in window)new IntersectionObserver(e=>setVisible(e[0].isIntersecting&&home.classList.contains("active-view")),{threshold:.03}).observe(stage);
@@ -672,12 +754,13 @@
     else window.addEventListener("resize",resize,{passive:true});
     stage.addEventListener("pointermove",e=>{
       if(!fine.matches||e.pointerType!=="mouse")return;
-      if(reduced.matches){roomHover=roomAt(e);stage.classList.toggle("is-room-hovered",roomHover>=0);updateRings();render();return;}
+      if(e.target!==renderer.domElement)return;
+      if(reduced.matches){roomHover=roomAt(e);stage.classList.toggle("is-room-hovered",roomHover>=0);syncObjectHint();updateRings();render();return;}
       const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
       pendingPointer={clientX:e.clientX,clientY:e.clientY};
       px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;wake(600);
     },{passive:true});
-    stage.addEventListener("pointerleave",()=>{px=0;py=0;pendingPointer=null;roomHover=-1;stage.classList.remove("is-room-hovered");updateRings();render();wake(700);},{passive:true});
+    stage.addEventListener("pointerleave",()=>{px=0;py=0;pendingPointer=null;roomHover=-1;stage.classList.remove("is-room-hovered");syncObjectHint();updateRings();render();wake(700);},{passive:true});
     let pointerStart=null;
     const canvas=renderer.domElement;
     canvas.addEventListener("pointerdown",e=>{
@@ -713,7 +796,11 @@
       else if(action==="right"){targetYaw=T.MathUtils.clamp(targetYaw-.22,-.72,.72);cameraChange();}
       else {targetExploreZoom=T.MathUtils.clamp(targetExploreZoom+(action==="in"?.15:-.15),.8,1.5);cameraChange();}
     });
-    hotspots.forEach((button,i)=>button.addEventListener("click",()=>selectJourney(i)));
+    hotspots.forEach((button,i)=>{
+      button.addEventListener("click",()=>selectJourney(i));
+      button.addEventListener("pointerenter",()=>{roomHover=i;syncObjectHint();updateRings();render();});
+      button.addEventListener("focus",()=>{roomHover=i;syncObjectHint();updateRings();render();});
+    });
     let scrollFrame=0;
     window.addEventListener("scroll",()=>{
       if(scrollFrame||!visible||reduced.matches)return;

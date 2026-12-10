@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="css/motion.css?v=clinic-functional-2">
   <link rel="stylesheet" href="css/elastic-nav.css?v=midnight-sage-1">
   <link rel="stylesheet" href="css/landing.css?v=midnight-sage-1">
-  <link rel="stylesheet" href="css/clinic-experience.css?v=clinic-explore-1">
+  <link rel="stylesheet" href="css/clinic-experience.css?v=clinic-detail-2">
 </head>
 <body class="unified-page public-entry public-home" data-i18n-title="doc_title_portal">
   <a href="#mainWorkspace" class="skip-link" data-i18n="skip_to_main">Skip to main content</a>
@@ -187,7 +187,7 @@
                 <div id="clinicExploreControls" class="clinic-explore-controls" role="group" aria-label="3D camera controls" hidden>
                   <button type="button" data-clinic-camera="left" aria-label="Rotate left"><span class="material-symbols-outlined" aria-hidden="true">rotate_left</span></button><button type="button" data-clinic-camera="right" aria-label="Rotate right"><span class="material-symbols-outlined" aria-hidden="true">rotate_right</span></button><button type="button" data-clinic-camera="out" aria-label="Zoom out"><span class="material-symbols-outlined" aria-hidden="true">remove</span></button><button type="button" data-clinic-camera="in" aria-label="Zoom in"><span class="material-symbols-outlined" aria-hidden="true">add</span></button><button type="button" data-clinic-camera="reset" aria-label="Reset camera"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span></button>
                 </div>
-                <button type="button" class="clinic-hotspot" data-clinic-hotspot="0" hidden>Reception</button><button type="button" class="clinic-hotspot" data-clinic-hotspot="1" hidden>Waiting area</button><button type="button" class="clinic-hotspot" data-clinic-hotspot="2" hidden>Consultation</button>
+                <div id="clinicObjectHint" class="clinic-object-hint" hidden aria-hidden="true"></div><button type="button" class="clinic-hotspot" data-clinic-hotspot="0" aria-label="Reception: explore booking" hidden>Reception</button><button type="button" class="clinic-hotspot" data-clinic-hotspot="1" aria-label="Waiting area: explore queue tracking" hidden>Waiting area</button><button type="button" class="clinic-hotspot" data-clinic-hotspot="2" aria-label="Consultation: meet your doctor" hidden>Consultation</button>
               </div>
               <div class="clinic-journey" aria-label="Explore the patient journey">
                 <div class="clinic-journey-heading"><span class="clinic-journey-kicker">YOUR PATIENT JOURNEY</span><span id="clinicJourneyCount" class="clinic-journey-count">01 / 03</span></div>
@@ -196,7 +196,7 @@
                   <button type="button" data-journey-stop="1" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">event_seat</span><span>Waiting</span></button>
                   <button type="button" data-journey-stop="2" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">medical_services</span><span>Consultation</span></button>
                 </div>
-                <div id="clinicJourneyCaption" class="clinic-journey-caption" aria-live="polite" aria-atomic="true"><strong id="clinicJourneyTitle">Book your appointment</strong><span id="clinicJourneyDescription">Choose a specialist and a suitable time before visiting the clinic.</span></div>
+                <div id="clinicJourneyCaption" class="clinic-journey-caption" aria-live="polite" aria-atomic="true"><strong id="clinicJourneyTitle">Book your appointment</strong><span id="clinicJourneyDescription">Choose a specialist and a suitable time before visiting the clinic.</span></div><a id="clinicJourneyAction" class="clinic-journey-action" href="?tab=patient&amp;intent=book">Book appointment →</a>
               </div>
               
             </div>
@@ -1289,6 +1289,6 @@
   <script src="js/firebase-config.js"></script>
   <script src="js/queue-service.js"></script>
   <script src="js/unified-portal.js?v=clinic-functional-2"></script>
-  <script src="js/clinic-experience.js?v=clinic-explore-1"></script>
+  <script src="js/clinic-experience.js?v=clinic-detail-2"></script>
 </body>
 </html>
